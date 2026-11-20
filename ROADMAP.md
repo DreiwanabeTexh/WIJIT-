@@ -1,0 +1,54 @@
+# ROADMAP
+
+Agents: the first unchecked item in the **current milestone** is "what's next". Tick items when their Definition of Done (see AGENTS.md) is met. Owners are TBD until the lead assigns roles.
+
+**Status legend:** `[ ]` todo · `[~]` in progress · `[x]` done
+
+## Milestone 0: Foundations *(current)*
+- [~] Project scaffolding: `flutter create` ✓, drift ✓, patrol ✓ (Gradle runner + `patrol_test/app_smoke_test.dart`; emulator run still unverified, needs `ANDROID_HOME`/`adb`), Kotlin channel stub, local check script
+- [x] Spec Kit initialised (Claude + Codex) and agent skills installed
+- [ ] Constitution confirmed by lead (draft v1.0 in place)
+- [ ] ADR-0001 overlay mechanism decided (spike)
+- [ ] Role split + owners assigned (lead)
+
+## Milestone 1: Core Engine (PDF Phase 1)
+- [ ] 001 drift data model (reminders, notes, timers, meds, events, queue, quiet apps)
+- [ ] 004 `context_gate` native bridge: contract + fake + Kotlin impl
+- [ ] 005 corner overlay engine: spawns, non-focusable, auto-retract 8–12 s
+- [ ] 007 Sanctuary hub UI shell (`MyApp → MaterialApp → MyHomePage → Scaffold`)
+- **Exit:** tapping a debug button spawns OJO over another app and it retracts on its own.
+
+## Milestone 2: Logic and Gaming Gate (PDF Phase 2)
+- [ ] 002 reminder scheduler (soft vs hard)
+- [ ] 003 OJO FSM + dialogue selection (pure Dart)
+- [ ] 006 deferred queue (suppressed soft nudges resurface later)
+- [ ] Suppression verified for: game, fullscreen video, call, DND
+- **Exit:** zero soft nudges during a game session in manual + Patrol test; queue shows them afterwards.
+
+## Milestone 3: Feature completeness
+- [ ] 008 notes / alarm / timer / meds / events (birthdays)
+- [ ] 009 progressive permission onboarding (`SYSTEM_ALERT_WINDOW`, `PACKAGE_USAGE_STATS`)
+- [ ] Quick-reminder bar (`Container → Row → Columns → (Icon, Container → Text)`)
+
+## Milestone 4: Closed Campus Beta (PDF Phase 3)
+- [ ] Release APK build
+- [ ] Feedback form: pop-up timing, interaction rate, non-intrusiveness
+- [ ] Fixes from beta
+
+## Milestone 5: Final Defense (PDF Phase 4)
+- [ ] Demo script + rehearsed flow
+- [ ] Slides tying to class schemas, SDG 3, privacy
+- [ ] Freeze, final APK
+
+## Spec index
+| ID | Name | Depends on | Owner | Status |
+|---|---|---|---|---|
+| 001 | drift data model | none | TBD | todo |
+| 002 | reminder scheduler | 001 | TBD | todo |
+| 003 | OJO FSM + dialogue | none | TBD | todo |
+| 004 | context_gate bridge | none | TBD | todo |
+| 005 | overlay engine | 004, ADR-0001 | TBD | todo |
+| 006 | deferred queue | 001, 002, 004 | TBD | todo |
+| 007 | Sanctuary hub UI | 001 | TBD | todo |
+| 008 | notes/alarm/timer/meds/events | 001, 002 | TBD | todo |
+| 009 | permission onboarding | 004, 005 | TBD | todo |
