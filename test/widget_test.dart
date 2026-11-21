@@ -68,7 +68,7 @@ void main() {
     gate.hasOverlay = true;
     await pump(tester);
     gate.emitOverlayEvent(OverlayEvent.actionTapped);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.textContaining('tapped'), findsOneWidget);
   });
 }
