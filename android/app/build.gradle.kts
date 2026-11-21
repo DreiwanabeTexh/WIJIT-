@@ -52,4 +52,6 @@ flutter {
 
 dependencies {
     androidTestUtil("androidx.test:orchestrator:1.5.1")
+    // Test-only: lets `./gradlew test` run the pure Kotlin logic (spec 004 plan).
+    testImplementation("junit:junit:4.13.2")
 }
