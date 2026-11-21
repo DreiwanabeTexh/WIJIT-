@@ -58,7 +58,7 @@ Once frozen, changes need a note in the spec and a heads-up to the consumers.
 - **UI blocked on view-models:** D3 ships fake view-models in week one, before the real data layer exists.
 - **D2 has spare time early:** their first deliverables are small, so they can take extra tasks from D1 or D3.
 
-## Open questions for the lead
-1. Does Karl want to own the overlay, or hand it off and take a pure integration/QA role?
-2. Is Patrol E2E owned by D2 (suppression) and D1 (overlay), or one person for all E2E?
-3. Who handles the closed beta logistics (APK distribution, feedback collection)? Proposed: U2.
+## Decisions (answered by the lead)
+1. The lead holds the Dev 1 role (native + overlay).
+2. Patrol E2E: Dev 2 owns the game-suppression test (Milestone 2 exit); Dev 1 owns the overlay test.
+3. Closed beta logistics (APK distribution, feedback collection): Assets 2.
