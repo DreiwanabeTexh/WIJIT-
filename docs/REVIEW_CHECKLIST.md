@@ -27,7 +27,7 @@ Use this on every pull request. Pairs: Dev 1 ↔ Dev 2, Dev 3 reviews Assets 1 a
 - [ ] For anything that touches the device: install the release build on a clean phone and run the relevant flow (see `docs/SETUP.md` Verify and the spec's `verification.md`).
 
 ## 5. Role-specific
-- **Dev 2's PRs:** the author wrote the code themselves (low-AI role); each checkpoint has their short note in `docs/roles/dev2-notes.md`.
+- **Dev 2's PRs:** the behaviour decisions (rules, tone, edge cases) are recorded in `docs/roles/dev2-notes.md` and Dev 2 can explain the code.
 - **Assets PRs:** placeholder file names unchanged; the speech bubble still takes only text, a button label and a callback.
 
 ## 6. Before merging
