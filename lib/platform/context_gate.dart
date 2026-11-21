@@ -25,4 +25,11 @@ abstract class ContextGate {
   /// What happened to bubbles: tapped, or left on its own. Hiding on request
   /// sends no event.
   Stream<OverlayEvent> get overlayEvents;
+
+  /// Background mode (spec 011): a foreground service keeps OJO's Dart code
+  /// alive after the app is closed so the bubble can still appear. Opt-in:
+  /// only the user's switch calls [startBackground]. Starting twice is safe.
+  Future<void> startBackground();
+  Future<void> stopBackground();
+  Future<bool> isBackgroundRunning();
 }
