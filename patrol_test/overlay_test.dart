@@ -1,3 +1,7 @@
+// Patrol deprecated `$.native` in favour of `platformAutomator`; this test was
+// verified with `$.native` (2026-11-21). Migrate when upgrading Patrol.
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:patrol/patrol.dart';
 import 'package:wijit/main.dart';
