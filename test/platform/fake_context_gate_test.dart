@@ -78,6 +78,15 @@ void main() {
       await sub.cancel();
     });
 
+    test('notification permission: flag and request count', () async {
+      final gate = FakeContextGate(const []);
+      expect(await gate.hasNotificationPermission(), isFalse);
+      await gate.requestNotificationPermission();
+      expect(gate.notificationPermissionRequests, 1);
+      gate.hasNotifications = true;
+      expect(await gate.hasNotificationPermission(), isTrue);
+    });
+
     test('background mode: state and calls are tracked, start is idempotent',
         () async {
       final gate = FakeContextGate(const []);

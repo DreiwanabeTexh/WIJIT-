@@ -56,6 +56,13 @@ class MethodChannelContextGate implements ContextGate {
   Future<bool> hasUsageAccess() => _bool('hasUsageAccess');
 
   @override
+  Future<bool> hasNotificationPermission() => _bool('hasNotificationPermission');
+
+  @override
+  Future<void> requestNotificationPermission() =>
+      _channel.invokeMethod<void>('requestNotificationPermission');
+
+  @override
   Future<void> requestOverlayPermission() =>
       _channel.invokeMethod<void>('requestOverlayPermission');
 

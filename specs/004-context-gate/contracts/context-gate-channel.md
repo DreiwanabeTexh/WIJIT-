@@ -18,6 +18,11 @@
 - New native-to-Dart call `overlayEvent` with the argument `actionTapped` or `retracted` (exactly one per bubble that ends by tap or by timeout). In Dart this is `ContextGate.overlayEvents` (`Stream<OverlayEvent>`); `FakeContextGate.emitOverlayEvent` simulates it. Unknown names are ignored.
 - A bubble always leaves within 8 to 12 s (default 10 s).
 
+## Additions in specs 009/011 (additive; announce to Dev 2)
+- `hasNotificationPermission` (bool) and `requestNotificationPermission` (opens the app's notification settings). Dart: `ContextGate.hasNotificationPermission()` / `requestNotificationPermission()`.
+- `startBackground`, `stopBackground`, `isBackgroundRunning`: opt-in foreground service that keeps a headless Dart engine alive (`backgroundMain` in `lib/background/background_entrypoint.dart`). **Dev 2's scheduler and OJO state machine plug in there.** Starting twice is safe. `startBackground` also accepts an optional `demoNudgeInSeconds` argument on the raw channel for development only; the app never sends it.
+- Several Dart engines (the app screen, the background service) may register the same channel; there is one shared bubble, and bubble events go to every registered side.
+
 Rules:
 - Native reports facts only. No suppression decisions cross this channel.
 - A fact that cannot be determined is sent as `null`, never as `false`.

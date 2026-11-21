@@ -31,6 +31,24 @@ void main() {
     expect(gate.usageAccessRequests, 0);
   });
 
+  test('notifications: refresh reflects the gate; confirm requests only that',
+      () async {
+    gate.hasNotifications = true;
+    await vm.refresh();
+    expect(vm.notificationsGranted, isTrue);
+    expect(gate.notificationPermissionRequests, 0);
+
+    gate.hasNotifications = false;
+    vm.explain(AppPermission.notifications);
+    await vm.confirm();
+    expect(gate.notificationPermissionRequests, 1);
+    expect(gate.overlayPermissionRequests, 0);
+    expect(gate.usageAccessRequests, 0);
+    gate.hasNotifications = true;
+    await vm.onResumed();
+    expect(vm.notificationsGranted, isTrue);
+  });
+
   test('explain alone requests nothing (progressive permissions)', () async {
     vm.explain(AppPermission.overlay);
     expect(vm.explaining, AppPermission.overlay);

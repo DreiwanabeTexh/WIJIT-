@@ -12,10 +12,15 @@ abstract class ContextGate {
   Future<bool> hasOverlayPermission();
   Future<bool> hasUsageAccess();
 
+  /// Notifications for this app are allowed (Android 13+ needs the user's OK;
+  /// background mode's keep-watch notice is hidden without it).
+  Future<bool> hasNotificationPermission();
+
   /// Opens the matching system settings screen. Call only after the app has
   /// shown its own explanation (constitution VI); the gate never asks by itself.
   Future<void> requestOverlayPermission();
   Future<void> requestUsageAccess();
+  Future<void> requestNotificationPermission();
 
   /// Shows one bubble over other apps (spec 005). Refused with a
   /// `PlatformException(code: 'no_overlay_permission')` when the permission is off.

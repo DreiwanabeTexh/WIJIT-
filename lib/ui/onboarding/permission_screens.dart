@@ -27,6 +27,14 @@ const _info = {
     'Without it, OJO cannot tell when you are gaming, so it may pop up at a '
         'bad time. Everything else still works.',
   ),
+  AppPermission.notifications: _Info(
+    'Notifications',
+    'When you turn on background mode, Android shows a small notification so '
+        'you always know OJO is running and can switch it off. It is only '
+        'that one notification.',
+    'Without it, background mode still works but the notice is hidden. '
+        'Everything else still works.',
+  ),
 };
 
 /// The two permissions with their state. Opening it requests nothing; the user
@@ -54,6 +62,11 @@ class PermissionsSection extends StatelessWidget {
               permission: AppPermission.usageAccess,
               granted: viewModel.usageGranted,
               onTap: () => viewModel.explain(AppPermission.usageAccess),
+            ),
+            _PermissionTile(
+              permission: AppPermission.notifications,
+              granted: viewModel.notificationsGranted,
+              onTap: () => viewModel.explain(AppPermission.notifications),
             ),
             if (viewModel.requestFailed)
               const Padding(
