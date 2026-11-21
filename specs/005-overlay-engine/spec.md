@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-21
 
-**Status**: Draft
+**Status**: Implemented (see verification.md)
 
 **Input**: User description: "Spec 005: corner overlay engine. Shows a non-focusable translucent overlay anchored bottom-left or bottom-right over other apps and auto-retracts after 8 to 12 seconds. Content is a replaceable widget. Depends on 004 and docs/adr/0001-overlay-mechanism.md (hybrid: native window hosting a short-lived second Flutter engine)."
 

@@ -12,6 +12,12 @@
 | `showOverlay` | map: `pose` (string), `text` (string), `actionLabel` (string), `corner` (`bottomLeft` or `bottomRight`) | null; **not implemented in spec 004** (native answers "not implemented"; real behaviour in spec 005) |
 | `hideOverlay` | none | null; same note as `showOverlay` |
 
+## Additions in spec 005 (additive; announced to Dev 2)
+- `showOverlay` is now real: it shows one bubble. With the overlay permission off it fails with error code `no_overlay_permission` and shows nothing. Any other failure uses code `overlay_failed`.
+- `hideOverlay` removes the bubble and sends no event.
+- New native-to-Dart call `overlayEvent` with the argument `actionTapped` or `retracted` (exactly one per bubble that ends by tap or by timeout). In Dart this is `ContextGate.overlayEvents` (`Stream<OverlayEvent>`); `FakeContextGate.emitOverlayEvent` simulates it. Unknown names are ignored.
+- A bubble always leaves within 8 to 12 s (default 10 s).
+
 Rules:
 - Native reports facts only. No suppression decisions cross this channel.
 - A fact that cannot be determined is sent as `null`, never as `false`.
