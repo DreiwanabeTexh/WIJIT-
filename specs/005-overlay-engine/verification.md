@@ -33,3 +33,6 @@ Date: 2026-11-21. Device: physical phone (TECNO CL8, Android 15). Dev screen: `t
 - **Rotation, small screens, other phones and Android versions:** one phone only.
 - **10-of-10 trial counts:** each check ran 1 to 3 times, not 10.
 - The bubble is a placeholder; the final speech bubble and art come from Assets 2.
+
+## Addendum 2026-11-21: automated end-to-end test
+`patrol_test/overlay_test.dart` (Pixel 8 emulator, Android 17): on a fresh install the app shows "Not granted"; the test grants "Display over other apps" through the app's own explanation and Android's settings screen with native automation, returns to the app, taps Show OJO, and asserts the app reports "Last bubble: it left on its own" between 8.0 and 12.0 seconds later. Passed (52 s). This covers retract timing, the permission flow and the event reaching the app on a second Android version.

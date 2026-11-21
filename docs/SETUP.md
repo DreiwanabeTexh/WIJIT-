@@ -45,12 +45,19 @@ If you only write pure Dart (Dev 2, Dev 3), `dart analyze` and `flutter test` pa
 4. `adb devices` should list it. Then `flutter run`.
 5. For the overlay later: Settings → Apps → WIJIT → **Display over other apps** (Dev 1's permission flow will ask for this).
 
-## 6. Optional: the first Patrol run
-Patrol is wired in (`patrol_test/app_smoke_test.dart`) but the first emulator run has not been verified yet. Whoever gets it working first (probably Dev 1) should write the exact steps that worked at the bottom of this file.
+## 6. Patrol end-to-end tests (verified 2026-11-21 on the Pixel 8 emulator, Android 17)
+Tests live in `patrol_test/`: `app_smoke_test.dart` (app launches) and `overlay_test.dart` (grants the overlay permission through the app's own flow with native automation, then checks the bubble retracts in 8 to 12 s and the app is told).
 
 ```bash
-patrol test
+# start the emulator once (headless is fine), wait for it to boot
+%LOCALAPPDATA%\Android\Sdk\emulator\emulator.exe -avd Pixel_8 -no-window -no-audio -no-snapshot
+# run (PATROL_ANALYTICS_ENABLED=false, ANDROID_HOME set, patrol_cli on PATH)
+patrol test --target patrol_test/overlay_test.dart --device emulator-5554
 ```
+Notes:
+- Patrol uninstalls the app after a run, so you cannot pre-grant permissions with `adb`; the overlay test grants through the UI. The settings text ("Allow display over other apps", the app name `wijit`) can differ on other Android versions or manufacturers; adjust the constants at the top of the test.
+- `patrol_test/test_bundle.dart` is generated and git-ignored.
+- **If Patrol hangs at startup** ("UiAutomation ... connectWithTimeout" in the log), a stale automation session is stuck: stop the run, `adb -s emulator-5554 reboot`, wait for boot, run again. Running `adb shell uiautomator dump` just before a Patrol run can trigger this.
 
 ## 7. Common problems
 | Symptom | Fix |
