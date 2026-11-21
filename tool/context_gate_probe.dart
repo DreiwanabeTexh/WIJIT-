@@ -5,7 +5,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:wijit/platform/method_channel_context_gate.dart';
+
+/// Build with `--dart-define=PROBE_SCRIPT=true` to run the scripted detection harness (debug builds only).
+const _script = bool.fromEnvironment('PROBE_SCRIPT');
+
+const _gateChannel = MethodChannel(MethodChannelContextGate.channelName);
 
 void main() => runApp(const _Probe());
 
@@ -22,9 +28,28 @@ class _ProbeState extends State<_Probe> {
   Timer? _timer;
   var _runs = 0;
 
+  /// Scripted harness: in-call mode 5-14 s, silent media 23-35 s. Rotate the screen with
+  /// `adb` in between (landscape 16-30 s) to check the fullscreen-video heuristic.
+  void _startScript() {
+    Future<void> at(int s, String m, [Map<String, Object?>? a]) =>
+        Future<void>.delayed(Duration(seconds: s), () async {
+          try {
+            await _gateChannel.invokeMethod<void>(m, a);
+            debugPrint('SCRIPT t+${s}s $m ${a ?? ""} ok');
+          } catch (e) {
+            debugPrint('SCRIPT t+${s}s $m failed: $e');
+          }
+        });
+    at(5, 'debugSetAudioMode', {'mode': 3}); // MODE_IN_COMMUNICATION
+    at(14, 'debugSetAudioMode', {'mode': 0}); // MODE_NORMAL
+    at(23, 'debugPlaySilence', {'on': true});
+    at(35, 'debugPlaySilence', {'on': false});
+  }
+
   @override
   void initState() {
     super.initState();
+    if (_script) _startScript();
     _timer = Timer.periodic(const Duration(seconds: 3), (t) async {
       if (++_runs > 40) {
         t.cancel();
