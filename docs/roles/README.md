@@ -11,8 +11,9 @@ The team is **3 developers + 2 assets members**. Each role has its own file with
 | **Assets 2: Art + Product** | [assets2-art-product.md](assets2-art-product.md) | OJO's look, speech bubble, beta form, demo and slides | `assets/`, `docs/` |
 
 ## How to start (everyone)
-1. Clone the repo and run `flutter pub get`, then `dart analyze` and `flutter test`. Setup details are in the root `README.md` (Getting started).
-2. Open **your role file** and read it fully.
+1. Follow **[`docs/SETUP.md`](../SETUP.md)** to get your machine ready and pass every check in its "Verify" table.
+2. Open **your role file** and read it fully, including its "First step" section (the ready-to-paste `/speckit-specify` prompts).
+   - Spec numbers must match `ROADMAP.md` (Spec Kit auto-numbers otherwise, and parallel branches would all become `001`).
 3. Make a branch for your first spec: `feat/NNN-short-name`. Never commit to `main`.
 4. Start your AI agent in the repo and paste this prompt (change the role file name):
 
@@ -44,6 +45,9 @@ Rule: when a real part is ready, it replaces the fake **without changing the int
 | Asset file names and the speech-bubble inputs | Assets 2 | Dev 1, Assets 1 |
 
 After a contract is frozen, changing it needs a note in the spec and a heads-up to everyone who uses it.
+
+## Freedom within your role
+You decide how to build your own part, as long as it completes the app, matches the project proposal (`docs/PRD.md`, `docs/ARCHITECTURE.md`, `AGENTS.md`) and stays inside your role and folders. Changing a written rule needs a short ADR and the lead's approval. Touching another role's folders needs that person's agreement.
 
 ## Shared rules
 - One branch per spec. Write the test first and watch it fail.

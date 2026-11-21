@@ -27,6 +27,16 @@ ADR-0001 (spike), **004** `context_gate`, **005** overlay engine, **009** permis
 - Overlay content is a **replaceable** widget or image. Use a plain placeholder box until Assets 2 delivers the speech bubble and art.
 - Follow the Spec Kit flow (`/speckit-specify` → `plan` → `tasks` → `implement`) and write the failing test first.
 
+## First step (do this before coding each spec)
+Checkpoints 1 and 2 need no spec. Before checkpoint 3 and 4, write the spec with Spec Kit, then plan, tasks, implement:
+```
+/speckit-specify Spec 004: context_gate native bridge. Dart interface ContextGate + ContextSnapshot + OverlayRequest, FakeContextGate with scripted snapshots, and a Kotlin implementation behind MethodChannel "com.wijit/context_gate" that reports facts only (foreground package, isGameLikely, fullscreen landscape video, in call, DND). Use feature number 004 and short name context-gate. Source: docs/ARCHITECTURE.md (ContextGate contract), docs/PRD.md.
+```
+```
+/speckit-specify Spec 005: corner overlay engine. Shows a non-focusable translucent overlay anchored bottom-left or bottom-right over other apps and auto-retracts after 8 to 12 seconds. Content is a replaceable widget. Use feature number 005 and short name overlay-engine. Depends on 004 and docs/adr/0001-overlay-mechanism.md.
+```
+Later: spec 009 (permission flow) the same way. **Spec numbers must match `ROADMAP.md`.** Spec Kit auto-numbers specs, and parallel branches would all become `001`. Always tell it the number explicitly (for example "use feature number 004 and short name context-gate"; the script supports `-Number`).
+
 ## Checkpoints
 - [ ] **1. Environment works.** `flutter run` and `adb devices` both work; `ANDROID_HOME` is set. *Done when:* the app launches on an emulator or phone.
 - [ ] **2. ADR-0001 spike decided.** Build a throwaway non-focusable window over another app, measure how heavy it is, pick the mechanism. *Done when:* `docs/adr/0001-overlay-mechanism.md` records the decision and the numbers.

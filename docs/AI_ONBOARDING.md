@@ -11,7 +11,7 @@ WIJIT is an Android reminder companion. A mascot called **OJO** peeks in through
 - Dependencies present but unused so far: `drift`, `sqlite3_flutter_libs`, `path_provider`, `path`, `patrol` (dev).
 - Patrol is wired for Android (`patrol_test/app_smoke_test.dart`, instrumentation runner in Gradle). The first emulator run is still unverified.
 - Nothing is specified yet: there is no `specs/` folder. The repo may have no commits yet; check `git log`.
-- The team role split is **proposed in `docs/TEAM_PROPOSAL.md` but NOT approved.** Ask the user which role they have been given, and confirm with the lead before touching `platform/` or `android/`.
+- The team role split is **locked** (3 devs + 2 assets). Ask the user which role they have, read that role's file in `docs/roles/`, and follow its checkpoints and AI instructions. Only Dev 1 edits `platform/`, `android/` and `AndroidManifest.xml`.
 
 ## 3. Read order (do this first)
 1. `ROADMAP.md`: current milestone; the first unchecked item is "what's next".

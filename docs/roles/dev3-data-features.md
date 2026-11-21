@@ -25,6 +25,15 @@ Repository interfaces (`ReminderRepository`, `DeferredQueueRepository`, and one 
 - Publish fakes **before** the real implementation, and keep the interface identical when swapping them.
 - Follow the Spec Kit flow and write the failing test first. Note why for any new dependency in the plan.
 
+## First step (do this before coding each spec)
+```
+/speckit-specify Spec 001: drift data model and repositories for reminders, reminder_instances, deferred_queue, notes, timers, meds, events, quiet_apps and settings, 100% local, with in-memory fakes for tests and one fake view-model per screen. Use feature number 001 and short name data-model. Source: docs/ARCHITECTURE.md (Data model).
+```
+```
+/speckit-specify Spec 008 (logic): notes, alarm, timer, meds and events including birthdays: create, edit, delete and what is due. Use feature number 008 and short name features-logic. Depends on 001 and 002. Assets 1 builds the screens.
+```
+**Spec numbers must match `ROADMAP.md`.** Spec Kit auto-numbers specs, and parallel branches would all become `001`. Always tell it the number explicitly (for example "use feature number 004 and short name context-gate"; the script supports `-Number`).
+
 ## Checkpoints
 - [ ] **1. Fakes first (week 1).** Repository interfaces with in-memory fakes, plus a fake view-model for the hub, notes, alarm, timer, meds and events screens. *Done when:* Dev 2 and Assets 1 can build against them. Announce it to the team.
 - [ ] **2. drift schema.** Tables for `reminders`, `reminder_instances`, `deferred_queue`, `notes`, `timers`, `meds`, `events`, `quiet_apps`, `settings`, with repositories. *Done when:* repository tests pass on an in-memory DB.
