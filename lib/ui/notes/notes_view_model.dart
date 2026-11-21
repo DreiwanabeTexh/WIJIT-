@@ -24,10 +24,10 @@ abstract class NotesViewModel extends ChangeNotifier {
 /// Checkpoint 1 fake implementation for Assets 1's Notes screen.
 class FakeNotesViewModel extends NotesViewModel {
   FakeNotesViewModel({
-    Clock clock = const SystemClock(),
+    Clock? clock,
     bool seeded = true,
     List<Note>? initialNotes,
-  }) : _clock = clock {
+  }) : _clock = clock ?? const SystemClock() {
     final now = _clock.now();
     final seed = initialNotes ?? (seeded ? _defaultNotes(now) : const []);
     _repo = InMemoryNoteRepository(initialNotes: seed);

@@ -52,13 +52,13 @@ abstract class HubViewModel extends ChangeNotifier {
 /// realistic default sample data so Assets 1 can build the Sanctuary hub now.
 class FakeHubViewModel extends HubViewModel {
   FakeHubViewModel({
-    Clock clock = const SystemClock(),
+    Clock? clock,
     bool seeded = true,
     List<Reminder>? initialQuickReminders,
     List<DeferredNudge>? initialDeferredQueue,
     List<QuietApp>? initialQuietApps,
     AppSettings initialSettings = const AppSettings.defaults(),
-  }) : _clock = clock {
+  }) : _clock = clock ?? const SystemClock() {
     final now = _clock.now();
     final reminders =
         initialQuickReminders ?? (seeded ? _defaultQuickReminders(now) : []);

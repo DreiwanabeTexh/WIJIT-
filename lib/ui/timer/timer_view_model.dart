@@ -24,10 +24,10 @@ abstract class TimerViewModel extends ChangeNotifier {
 /// Checkpoint 1 fake implementation for Assets 1's Timer screen.
 class FakeTimerViewModel extends TimerViewModel {
   FakeTimerViewModel({
-    Clock clock = const SystemClock(),
+    Clock? clock,
     bool seeded = true,
     List<TimerEntry>? initialTimers,
-  }) : _clock = clock {
+  }) : _clock = clock ?? const SystemClock() {
     final now = _clock.now();
     final seed = initialTimers ?? (seeded ? _defaultTimers(now) : const []);
     _repo = InMemoryTimerRepository(initialTimers: seed);
