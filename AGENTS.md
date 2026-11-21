@@ -2,6 +2,9 @@
 
 Single source of truth for every coding agent (Codex CLI, Claude Code, others). `CLAUDE.md` just imports this file.
 
+## First thing every AI agent must do: ask who the user is
+Before reading further, answering questions or touching any file, **ask the user which role they are: Dev 1, Dev 2, Dev 3, Assets 1 or Assets 2.** Do not guess and do not continue until they answer. Then read that role's file in `docs/roles/` and follow its checkpoints and "AI instructions". Stay inside that role's folders. Roles are identified by number only, never by personal names; do not ask for or write real names into the repo.
+
 ## What this is
 WIJIT is an Android reminder companion. A mascot (**OJO**) peeks in through a translucent corner overlay with short, non-intrusive nudges, and stays quiet while the user is gaming, on a call, in fullscreen video or in DND. Full requirements: `docs/PRD.md`. Architecture: `docs/ARCHITECTURE.md`. What to do next: `ROADMAP.md`.
 

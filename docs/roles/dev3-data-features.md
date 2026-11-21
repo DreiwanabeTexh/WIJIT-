@@ -1,6 +1,6 @@
 # Dev 3: Data + Features + View-models
 
-**Assigned to:** ____________ 
+**Assigned to:** Dev 3
 
 ## What this role is
 Dev 3 builds the local database and the logic behind notes, alarm, timer, meds and events. You also build the view-models that connect each screen to the data, so the UI members never touch the database directly. In week 1 you publish fake repositories and fake view-models so everyone else can start immediately.

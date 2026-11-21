@@ -1,6 +1,6 @@
 # WIJIT Constitution
 
-Version 1.0 · Ratified 2026-11-20 (pending lead confirmation) · Applies to every spec, plan and task.
+Version 1.0 · Ratified 2026-11-20, confirmed by the lead 2026-11-21 · Applies to every spec, plan and task.
 
 ## I. Test-first (non-negotiable)
 Every behaviour starts as a failing test. Write the test, run it, see it fail for the right reason, then write the minimum code to pass. No production code without a failing test that demanded it.
