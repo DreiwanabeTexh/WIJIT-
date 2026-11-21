@@ -7,6 +7,7 @@ WIJIT is an Android reminder companion. A mascot (**OJO**) peeks in through a tr
 
 ## Where to look, in order
 0. New to the repo, or handing it to your own AI? Start with `docs/AI_ONBOARDING.md`.
+0.5. `docs/roles/README.md` and your role file: your checkpoints and what you own.
 1. `ROADMAP.md`: the current milestone and the next unchecked spec. **"What's next?" is answered from here.**
 2. `.specify/memory/constitution.md`: non-negotiable rules.
 3. `specs/NNN-*/spec.md`, `plan.md`, `tasks.md`: the active feature.
@@ -67,4 +68,16 @@ specs/  docs/  .specify/
 Keep these widget hierarchies recognisable in code: speech bubble `Container -> Row -> (Text, Button)`; app shell `MyApp -> MaterialApp -> MyHomePage -> Scaffold`; quick-reminder bar `Container -> Row -> Columns -> (Icon, Container -> Text)`.
 
 ## Team and ownership
-5 members; role split is **TBD** (the lead will update this section). Until then, ask the lead before starting work that touches `platform/` or `android/`.
+5 members, roles **locked**: 3 developers + 2 assets members. Each member has a role file in `docs/roles/` (start at `docs/roles/README.md`) with their description, checkpoints and AI instructions. **If you are an agent, ask which role the user has, read that role file, and follow its "AI instructions".**
+
+| Role | File | Owns |
+|---|---|---|
+| Dev 1: Native + Overlay | `docs/roles/dev1-native-overlay.md` | `android/`, `lib/platform/`, ADRs |
+| Dev 2: Brain + Scheduler (low-AI) | `docs/roles/dev2-brain-scheduler.md` | `lib/domain/` |
+| Dev 3: Data + Features | `docs/roles/dev3-data-features.md` | `lib/data/`, view-models |
+| Assets 1: Screens | `docs/roles/assets1-screens.md` | screens and widgets in `lib/ui/` |
+| Assets 2: Art + Product | `docs/roles/assets2-art-product.md` | `assets/`, speech bubble, docs and slides |
+
+Stay in your own folders. Only Dev 1 edits `android/` and `AndroidManifest.xml`.
+
+**Dev 2 is a low-AI role.** After Dev 2's checkpoint 1, an agent working for Dev 2 must not write implementation or test code. It may only explain, ask guiding questions, review code Dev 2 wrote, and suggest edge cases. See `docs/roles/dev2-brain-scheduler.md`.
