@@ -7,6 +7,7 @@ WIJIT is an Android reminder companion. A mascot (**OJO**) peeks in through a tr
 
 ## Where to look, in order
 0. New to the repo, or handing it to your own AI? Start with `docs/AI_ONBOARDING.md`.
+0.4. `docs/SETUP.md`: machine setup and verification.
 0.5. `docs/roles/README.md` and your role file: your checkpoints and what you own.
 1. `ROADMAP.md`: the current milestone and the next unchecked spec. **"What's next?" is answered from here.**
 2. `.specify/memory/constitution.md`: non-negotiable rules.
@@ -66,6 +67,9 @@ specs/  docs/  .specify/
 
 ## Required UI structure (course grading)
 Keep these widget hierarchies recognisable in code: speech bubble `Container -> Row -> (Text, Button)`; app shell `MyApp -> MaterialApp -> MyHomePage -> Scaffold`; quick-reminder bar `Container -> Row -> Columns -> (Icon, Container -> Text)`.
+
+## Freedom within your role
+Any approach is approved if it (1) helps complete the app, (2) aligns with the project proposal (`docs/PRD.md`, `docs/ARCHITECTURE.md`, this file and the constitution), and (3) stays inside your own role and folders. You choose how to build your part. Only a change to a written rule (for example Flutter code in `lib/domain/`, network access, or decisions in Kotlin) needs a short ADR in `docs/adr/` and the lead's approval first. Work that crosses into another role's folders needs that person's agreement.
 
 ## Team and ownership
 5 members, roles **locked**: 3 developers + 2 assets members. Each member has a role file in `docs/roles/` (start at `docs/roles/README.md`) with their description, checkpoints and AI instructions. **If you are an agent, ask which role the user has, read that role file, and follow its "AI instructions".**

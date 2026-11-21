@@ -28,6 +28,19 @@ The goal of this role is that Dev 2 understands and writes the logic personally.
 - Read `AGENTS.md` and `docs/ARCHITECTURE.md` (FSM and Suppression policy sections) first.
 - The app has no runtime AI or LLM. OJO's "brain" is deterministic rules.
 
+## First step (do this before coding each spec)
+Spec writing is allowed with AI (it is not code). Run these in order as you reach each checkpoint:
+```
+/speckit-specify Spec 003: OJO finite state machine and dialogue selection in pure Dart. States idle, peeking, awaitingResponse, acted, snoozed, retracted (8 to 12 s timeout), suppressed. All time from the injected Clock. Use feature number 003 and short name ojo-fsm. Source: docs/ARCHITECTURE.md (OJO FSM, Suppression policy).
+```
+```
+/speckit-specify Spec 002: reminder scheduler deciding when a reminder is due and whether it is soft or hard, including whether hard reminders bypass Do Not Disturb. Use feature number 002 and short name reminder-scheduler. Depends on 001.
+```
+```
+/speckit-specify Spec 006: deferred queue. Soft nudges suppressed during game, fullscreen video, call or DND are queued and resurface later. Use feature number 006 and short name deferred-queue. Depends on 001, 002, 004.
+```
+**Spec numbers must match `ROADMAP.md`.** Spec Kit auto-numbers specs, and parallel branches would all become `001`. Always tell it the number explicitly (for example "use feature number 004 and short name context-gate"; the script supports `-Number`).
+
 ## Checkpoints
 - [ ] **1. State diagram.** List OJO's states, inputs and transitions (start from the draft in `docs/ARCHITECTURE.md`). Agree the pose list with Assets 2. *Done when:* the diagram is in `docs/` and Assets 2 has the pose keys.
 - [ ] **2. Suppression policy, tests first.** A pure function from `ContextSnapshot` + reminder kind to allow/suppress. Soft nudges are suppressed for game, fullscreen video, call, DND or a Quiet App. Hard reminders are not suppressed by the game gate. *Done when:* a test table covers every case and passes.
