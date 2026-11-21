@@ -3,7 +3,10 @@
 ## Why
 Until now the release APK was signed with the **debug** key, which is fine for testing but not for handing to beta testers: updates must be signed with the same key every time, and a lost or leaked key cannot be replaced. This page sets up a real key. **The key and its passwords are secrets: never commit them, never paste them in chat, and back them up somewhere safe.**
 
-## One-time setup (only the person who owns the release does this)
+## Current state (2026-11-21)
+A release key was generated on Dev 1's machine with a random password: keystore `%USERPROFILE%\wijit-release.jks`, settings in `android/key.properties` (git-ignored). The release APK `build/app/outputs/flutter-apk/app-release.apk` is signed with it (`CN=WIJIT Beta`). **Back up both files somewhere safe outside the repo; if they are lost, installed beta copies can never be updated, only reinstalled.** A phone that has a debug-signed WIJIT must uninstall it first.
+
+## One-time setup (only the person who owns the release does this; already done above)
 1. Create the key (pick your own strong passwords; remember them):
    ```bash
    keytool -genkey -v -keystore %USERPROFILE%\wijit-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias wijit

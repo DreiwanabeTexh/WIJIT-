@@ -9,7 +9,10 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
+import android.media.AudioAttributes
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioTrack
 import android.net.Uri
 import android.os.Build
 import android.os.Process
@@ -90,6 +93,12 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
                 overlay.hide()
                 result.success(null)
             }
+            // Development harness only (tool/context_gate_probe.dart); refused in release builds.
+            "debugSetAudioMode" -> debugOnly(result) {
+                (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).mode =
+                    call.argument<Int>("mode") ?: AudioManager.MODE_NORMAL
+            }
+            "debugPlaySilence" -> debugOnly(result) { debugSilence(call.argument<Boolean>("on") == true) }
             "startBackground" -> startBackground(call, result)
             "stopBackground" -> {
                 OjoService.stop(context)
@@ -98,6 +107,56 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
             "isBackgroundRunning" -> result.success(OjoService.running)
             else -> result.notImplemented()
         }
+    }
+
+    /** Runs [block] only when this app is debuggable (never in a release build). */
+    private fun debugOnly(result: MethodChannel.Result, block: () -> Unit) {
+        val debuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (!debuggable) {
+            result.notImplemented()
+            return
+        }
+        try {
+            block()
+            result.success(null)
+        } catch (e: Exception) {
+            result.error("debug_failed", e.message, null)
+        }
+    }
+
+    private var silenceTrack: AudioTrack? = null
+
+    /** Plays endless silent media so `AudioManager.isMusicActive` is true, without any sound. */
+    private fun debugSilence(on: Boolean) {
+        silenceTrack?.let {
+            it.stop()
+            it.release()
+        }
+        silenceTrack = null
+        if (!on) return
+        val rate = 8000
+        val silence = ByteArray(rate * 2) // one second of 16-bit mono zeros
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(rate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build()
+            )
+            .setBufferSizeInBytes(silence.size)
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .build()
+        track.write(silence, 0, silence.size)
+        track.setLoopPoints(0, rate, -1)
+        track.play()
+        silenceTrack = track
     }
 
     private fun startBackground(call: MethodCall, result: MethodChannel.Result) {
