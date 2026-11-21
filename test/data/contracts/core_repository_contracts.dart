@@ -19,132 +19,138 @@ void runReminderRepositoryContractTests(
   final t2 = DateTime(2026, 11, 22, 10, 0);
 
   group('ReminderRepository contract', () {
-    test('creates, reads, filters by kind/enabled, updates and deletes', () async {
-      final repo = await createRepo();
+    test(
+      'creates, reads, filters by kind/enabled, updates and deletes',
+      () async {
+        final repo = await createRepo();
 
-      final water = await repo.create(
-        ReminderDraft(
-          title: 'Drink water',
-          message: 'Had some water lately?',
-          kind: ReminderKind.water,
-          priority: ReminderPriority.soft,
-          scheduleType: ReminderScheduleType.interval,
-          intervalMinutes: 60,
-          createdAt: t0,
-        ),
-      );
-      final alarm = await repo.create(
-        ReminderDraft(
-          title: 'Morning alarm',
-          kind: ReminderKind.alarm,
-          priority: ReminderPriority.hard,
-          scheduleType: ReminderScheduleType.dailyTime,
-          timeOfDayMinutes: 420,
-          enabled: false,
-          createdAt: t0,
-        ),
-      );
+        final water = await repo.create(
+          ReminderDraft(
+            title: 'Drink water',
+            message: 'Had some water lately?',
+            kind: ReminderKind.water,
+            priority: ReminderPriority.soft,
+            scheduleType: ReminderScheduleType.interval,
+            intervalMinutes: 60,
+            createdAt: t0,
+          ),
+        );
+        final alarm = await repo.create(
+          ReminderDraft(
+            title: 'Morning alarm',
+            kind: ReminderKind.alarm,
+            priority: ReminderPriority.hard,
+            scheduleType: ReminderScheduleType.dailyTime,
+            timeOfDayMinutes: 420,
+            enabled: false,
+            createdAt: t0,
+          ),
+        );
 
-      expect(water.id, greaterThan(0));
-      expect(alarm.id, isNot(water.id));
-      expect(await repo.getById(water.id), water);
-      expect(await repo.getById(9999), isNull);
-      expect(await repo.getAll(), hasLength(2));
-      expect(await repo.getEnabled(), [water]);
-      expect(await repo.getByKind(ReminderKind.alarm), [alarm]);
+        expect(water.id, greaterThan(0));
+        expect(alarm.id, isNot(water.id));
+        expect(await repo.getById(water.id), water);
+        expect(await repo.getById(9999), isNull);
+        expect(await repo.getAll(), hasLength(2));
+        expect(await repo.getEnabled(), [water]);
+        expect(await repo.getByKind(ReminderKind.alarm), [alarm]);
 
-      await repo.setEnabled(alarm.id, true, updatedAt: t1);
-      final enabledAlarm = await repo.getById(alarm.id);
-      expect(enabledAlarm?.enabled, isTrue);
-      expect(enabledAlarm?.updatedAt, t1);
-      expect(await repo.getEnabled(), hasLength(2));
+        await repo.setEnabled(alarm.id, true, updatedAt: t1);
+        final enabledAlarm = await repo.getById(alarm.id);
+        expect(enabledAlarm?.enabled, isTrue);
+        expect(enabledAlarm?.updatedAt, t1);
+        expect(await repo.getEnabled(), hasLength(2));
 
-      final editedWater = water.copyWith(intervalMinutes: 45, updatedAt: t2);
-      await repo.update(editedWater);
-      expect(await repo.getById(water.id), editedWater);
+        final editedWater = water.copyWith(intervalMinutes: 45, updatedAt: t2);
+        await repo.update(editedWater);
+        expect(await repo.getById(water.id), editedWater);
 
-      expect(
-        () => repo.update(editedWater.copyWith(id: 9999)),
-        throwsStateError,
-      );
+        expect(
+          () => repo.update(editedWater.copyWith(id: 9999)),
+          throwsStateError,
+        );
 
-      await repo.delete(water.id);
-      expect(await repo.getById(water.id), isNull);
-      // Deleting missing ID is a safe no-op.
-      await repo.delete(water.id);
-    });
+        await repo.delete(water.id);
+        expect(await repo.getById(water.id), isNull);
+        // Deleting missing ID is a safe no-op.
+        await repo.delete(water.id);
+      },
+    );
 
-    test('manages reminder instances, due queries, snooze and cascade delete', () async {
-      final repo = await createRepo();
+    test(
+      'manages reminder instances, due queries, snooze and cascade delete',
+      () async {
+        final repo = await createRepo();
 
-      final r1 = await repo.create(
-        ReminderDraft(
-          title: 'Stretch',
-          kind: ReminderKind.stretch,
-          priority: ReminderPriority.soft,
-          scheduleType: ReminderScheduleType.interval,
-          intervalMinutes: 45,
-          createdAt: t0,
-        ),
-      );
+        final r1 = await repo.create(
+          ReminderDraft(
+            title: 'Stretch',
+            kind: ReminderKind.stretch,
+            priority: ReminderPriority.soft,
+            scheduleType: ReminderScheduleType.interval,
+            intervalMinutes: 45,
+            createdAt: t0,
+          ),
+        );
 
-      final duePending = await repo.createInstance(
-        ReminderInstanceDraft(
-          reminderId: r1.id,
-          scheduledFor: t0,
-          updatedAt: t0,
-        ),
-      );
-      final futurePending = await repo.createInstance(
-        ReminderInstanceDraft(
-          reminderId: r1.id,
-          scheduledFor: t2,
-          updatedAt: t0,
-        ),
-      );
-      final snoozedNow = await repo.createInstance(
-        ReminderInstanceDraft(
-          reminderId: r1.id,
-          scheduledFor: t0,
-          status: ReminderInstanceStatus.snoozed,
-          snoozedUntil: t1,
-          updatedAt: t0,
-        ),
-      );
-      final acted = await repo.createInstance(
-        ReminderInstanceDraft(
-          reminderId: r1.id,
-          scheduledFor: t0,
-          status: ReminderInstanceStatus.acted,
-          actedAt: t0,
-          updatedAt: t0,
-        ),
-      );
+        final duePending = await repo.createInstance(
+          ReminderInstanceDraft(
+            reminderId: r1.id,
+            scheduledFor: t0,
+            updatedAt: t0,
+          ),
+        );
+        final futurePending = await repo.createInstance(
+          ReminderInstanceDraft(
+            reminderId: r1.id,
+            scheduledFor: t2,
+            updatedAt: t0,
+          ),
+        );
+        final snoozedNow = await repo.createInstance(
+          ReminderInstanceDraft(
+            reminderId: r1.id,
+            scheduledFor: t0,
+            status: ReminderInstanceStatus.snoozed,
+            snoozedUntil: t1,
+            updatedAt: t0,
+          ),
+        );
+        final acted = await repo.createInstance(
+          ReminderInstanceDraft(
+            reminderId: r1.id,
+            scheduledFor: t0,
+            status: ReminderInstanceStatus.acted,
+            actedAt: t0,
+            updatedAt: t0,
+          ),
+        );
 
-      expect(acted.status, ReminderInstanceStatus.acted);
-      expect(await repo.getLatestInstance(r1.id), futurePending);
-      expect(await repo.getLatestInstance(9999), isNull);
+        expect(acted.status, ReminderInstanceStatus.acted);
+        expect(await repo.getLatestInstance(r1.id), futurePending);
+        expect(await repo.getLatestInstance(9999), isNull);
 
-      // At t0: only duePending is due (snoozedNow is due at t1, futurePending at t2)
-      expect(await repo.getDueInstances(t0), [duePending]);
+        // At t0: only duePending is due (snoozedNow is due at t1, futurePending at t2)
+        expect(await repo.getDueInstances(t0), [duePending]);
 
-      // At t1: duePending (t0) then snoozedNow (t1), sorted ascending
-      expect(await repo.getDueInstances(t1), [duePending, snoozedNow]);
+        // At t1: duePending (t0) then snoozedNow (t1), sorted ascending
+        expect(await repo.getDueInstances(t1), [duePending, snoozedNow]);
 
-      // Transition duePending to acted -> no longer due
-      await repo.updateInstanceStatus(
-        duePending.id,
-        ReminderInstanceStatus.acted,
-        actedAt: t1,
-        updatedAt: t1,
-      );
-      expect(await repo.getDueInstances(t1), [snoozedNow]);
+        // Transition duePending to acted -> no longer due
+        await repo.updateInstanceStatus(
+          duePending.id,
+          ReminderInstanceStatus.acted,
+          actedAt: t1,
+          updatedAt: t1,
+        );
+        expect(await repo.getDueInstances(t1), [snoozedNow]);
 
-      // Deleting the reminder cascades its instances
-      await repo.delete(r1.id);
-      expect(await repo.getDueInstances(t2), isEmpty);
-      expect(await repo.getLatestInstance(r1.id), isNull);
-    });
+        // Deleting the reminder cascades its instances
+        await repo.delete(r1.id);
+        expect(await repo.getDueInstances(t2), isEmpty);
+        expect(await repo.getLatestInstance(r1.id), isNull);
+      },
+    );
 
     test('deleteInstancesForReminder clears only that reminder', () async {
       final repo = await createRepo();
@@ -200,47 +206,50 @@ void runDeferredQueueRepositoryContractTests(
   final t3 = DateTime(2026, 11, 22, 16, 0);
 
   group('DeferredQueueRepository contract', () {
-    test('enqueues FIFO, filters expired items, resurfaces, dismisses and purges', () async {
-      final repo = await createRepo();
+    test(
+      'enqueues FIFO, filters expired items, resurfaces, dismisses and purges',
+      () async {
+        final repo = await createRepo();
 
-      final n1 = await repo.enqueue(
-        DeferredNudgeDraft(
-          reminderId: 1,
-          title: 'Water',
-          message: 'Sip water',
-          reason: SuppressionReason.game,
-          queuedAt: t0,
-          expiresAt: t2,
-        ),
-      );
-      final n2 = await repo.enqueue(
-        DeferredNudgeDraft(
-          reminderId: 2,
-          title: 'Stretch',
-          message: 'Stand up for a bit',
-          reason: SuppressionReason.call,
-          queuedAt: t1,
-        ),
-      );
+        final n1 = await repo.enqueue(
+          DeferredNudgeDraft(
+            reminderId: 1,
+            title: 'Water',
+            message: 'Sip water',
+            reason: SuppressionReason.game,
+            queuedAt: t0,
+            expiresAt: t2,
+          ),
+        );
+        final n2 = await repo.enqueue(
+          DeferredNudgeDraft(
+            reminderId: 2,
+            title: 'Stretch',
+            message: 'Stand up for a bit',
+            reason: SuppressionReason.call,
+            queuedAt: t1,
+          ),
+        );
 
-      expect(await repo.getPending(now: t1), [n1, n2]);
-      expect(await repo.peekNext(now: t1), n1);
-      expect(await repo.countPending(now: t1), 2);
+        expect(await repo.getPending(now: t1), [n1, n2]);
+        expect(await repo.peekNext(now: t1), n1);
+        expect(await repo.countPending(now: t1), 2);
 
-      // At t2, n1 has expired (expiresAt <= now)
-      expect(await repo.getPending(now: t2), [n2]);
-      expect(await repo.peekNext(now: t2), n2);
-      expect(await repo.countPending(now: t2), 1);
+        // At t2, n1 has expired (expiresAt <= now)
+        expect(await repo.getPending(now: t2), [n2]);
+        expect(await repo.peekNext(now: t2), n2);
+        expect(await repo.countPending(now: t2), 1);
 
-      // Purge removes n1 and returns 1
-      expect(await repo.purgeExpired(t2), 1);
-      expect(await repo.purgeExpired(t2), 0);
+        // Purge removes n1 and returns 1
+        expect(await repo.purgeExpired(t2), 1);
+        expect(await repo.purgeExpired(t2), 0);
 
-      // Resurface n2 -> pending becomes empty
-      await repo.markResurfaced(n2.id, t3);
-      expect(await repo.getPending(now: t3), isEmpty);
-      expect(await repo.peekNext(now: t3), isNull);
-    });
+        // Resurface n2 -> pending becomes empty
+        await repo.markResurfaced(n2.id, t3);
+        expect(await repo.getPending(now: t3), isEmpty);
+        expect(await repo.peekNext(now: t3), isNull);
+      },
+    );
 
     test('dismiss and clearPending remove queued items safely', () async {
       final repo = await createRepo();
@@ -282,50 +291,53 @@ void runQuietAppsRepositoryContractTests(
   final t1 = DateTime(2026, 11, 22, 11, 0);
 
   group('QuietAppsRepository contract', () {
-    test('adds, upserts, sorts by display name, checks membership and removes', () async {
-      final repo = await createRepo();
+    test(
+      'adds, upserts, sorts by display name, checks membership and removes',
+      () async {
+        final repo = await createRepo();
 
-      await repo.add(
-        QuietApp(
-          packageName: 'com.zeta.game',
-          displayName: 'Zeta Arena',
-          addedAt: t0,
-        ),
-      );
-      await repo.add(
-        QuietApp(
-          packageName: 'com.alpha.reader',
-          displayName: 'Alpha Reader',
-          addedAt: t0,
-        ),
-      );
-      // Upsert existing package name updates displayName instead of duplicating
-      await repo.add(
-        QuietApp(
-          packageName: 'com.zeta.game',
-          displayName: 'Arena Legends',
-          addedAt: t1,
-        ),
-      );
+        await repo.add(
+          QuietApp(
+            packageName: 'com.zeta.game',
+            displayName: 'Zeta Arena',
+            addedAt: t0,
+          ),
+        );
+        await repo.add(
+          QuietApp(
+            packageName: 'com.alpha.reader',
+            displayName: 'Alpha Reader',
+            addedAt: t0,
+          ),
+        );
+        // Upsert existing package name updates displayName instead of duplicating
+        await repo.add(
+          QuietApp(
+            packageName: 'com.zeta.game',
+            displayName: 'Arena Legends',
+            addedAt: t1,
+          ),
+        );
 
-      final all = await repo.getAll();
-      expect(all, hasLength(2));
-      expect(all.map((a) => a.displayName).toList(), [
-        'Alpha Reader',
-        'Arena Legends',
-      ]);
-      expect(await repo.getPackageNames(), {
-        'com.alpha.reader',
-        'com.zeta.game',
-      });
-      expect(await repo.isQuietApp('com.zeta.game'), isTrue);
-      expect(await repo.isQuietApp('com.other.app'), isFalse);
+        final all = await repo.getAll();
+        expect(all, hasLength(2));
+        expect(all.map((a) => a.displayName).toList(), [
+          'Alpha Reader',
+          'Arena Legends',
+        ]);
+        expect(await repo.getPackageNames(), {
+          'com.alpha.reader',
+          'com.zeta.game',
+        });
+        expect(await repo.isQuietApp('com.zeta.game'), isTrue);
+        expect(await repo.isQuietApp('com.other.app'), isFalse);
 
-      await repo.remove('com.zeta.game');
-      await repo.remove('com.nonexistent'); // safe no-op
-      expect(await repo.isQuietApp('com.zeta.game'), isFalse);
-      expect(await repo.getAll(), hasLength(1));
-    });
+        await repo.remove('com.zeta.game');
+        await repo.remove('com.nonexistent'); // safe no-op
+        expect(await repo.isQuietApp('com.zeta.game'), isFalse);
+        expect(await repo.getAll(), hasLength(1));
+      },
+    );
   });
 }
 
@@ -335,20 +347,23 @@ void runSettingsRepositoryContractTests(
   Future<SettingsRepository> Function() createRepo,
 ) {
   group('SettingsRepository contract', () {
-    test('returns defaults before save and persists updated settings', () async {
-      final repo = await createRepo();
+    test(
+      'returns defaults before save and persists updated settings',
+      () async {
+        final repo = await createRepo();
 
-      expect(await repo.getSettings(), const AppSettings.defaults());
+        expect(await repo.getSettings(), const AppSettings.defaults());
 
-      final updated = AppSettings(
-        overlayCorner: OverlayCorner.bottomLeft,
-        retractSeconds: 12,
-        defaultSnoozeMinutes: 15,
-        hardRemindersBypassDnd: true,
-        backgroundModeEnabled: true,
-      );
-      await repo.saveSettings(updated);
-      expect(await repo.getSettings(), updated);
-    });
+        final updated = AppSettings(
+          overlayCorner: OverlayCorner.bottomLeft,
+          retractSeconds: 12,
+          defaultSnoozeMinutes: 15,
+          hardRemindersBypassDnd: true,
+          backgroundModeEnabled: true,
+        );
+        await repo.saveSettings(updated);
+        expect(await repo.getSettings(), updated);
+      },
+    );
   });
 }

@@ -98,20 +98,20 @@ class InMemoryReminderRepository implements ReminderRepository {
 
   @override
   Future<List<ReminderInstance>> getDueInstances(DateTime now) async {
-    final due = _instances.values.where((inst) {
-      if (inst.status == ReminderInstanceStatus.pending) {
-        return !inst.scheduledFor.isAfter(now);
-      }
-      if (inst.status == ReminderInstanceStatus.snoozed &&
-          inst.snoozedUntil != null) {
-        return !inst.snoozedUntil!.isAfter(now);
-      }
-      return false;
-    }).toList()
-      ..sort((a, b) {
-        final cmp = a.effectiveDueAt.compareTo(b.effectiveDueAt);
-        return cmp != 0 ? cmp : a.id.compareTo(b.id);
-      });
+    final due =
+        _instances.values.where((inst) {
+          if (inst.status == ReminderInstanceStatus.pending) {
+            return !inst.scheduledFor.isAfter(now);
+          }
+          if (inst.status == ReminderInstanceStatus.snoozed &&
+              inst.snoozedUntil != null) {
+            return !inst.snoozedUntil!.isAfter(now);
+          }
+          return false;
+        }).toList()..sort((a, b) {
+          final cmp = a.effectiveDueAt.compareTo(b.effectiveDueAt);
+          return cmp != 0 ? cmp : a.id.compareTo(b.id);
+        });
     return List.unmodifiable(due);
   }
 

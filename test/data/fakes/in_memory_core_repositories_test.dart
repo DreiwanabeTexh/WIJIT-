@@ -13,7 +13,5 @@ void main() {
   runQuietAppsRepositoryContractTests(
     () async => InMemoryQuietAppsRepository(),
   );
-  runSettingsRepositoryContractTests(
-    () async => InMemorySettingsRepository(),
-  );
+  runSettingsRepositoryContractTests(() async => InMemorySettingsRepository());
 }
