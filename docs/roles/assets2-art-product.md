@@ -29,6 +29,13 @@ Poses go in `assets/ojo/` as `ojo_<pose>.png`, for example `ojo_idle.png`, `ojo_
 - Slides should cover the class schemas, SDG 3 and the privacy approach.
 - Write a widget test for the speech bubble.
 
+## First step (do this before coding)
+Art and the demo need no spec. For the speech bubble, write one:
+```
+/speckit-specify Spec 010: speech bubble widget with hierarchy Container -> Row -> (Text, Button), taking only text, a button label and a callback, small and readable over any app, plus OJO pose art under assets/ojo/. Use feature number 010 and short name speech-bubble.
+```
+**Spec numbers must match `ROADMAP.md`.** Spec Kit auto-numbers specs, and parallel branches would all become `001`. Always tell it the number explicitly (for example "use feature number 004 and short name context-gate"; the script supports `-Number`).
+
 ## Checkpoints
 - [ ] **1. Pose list + names.** Agree the pose keys and file names with Dev 2. Commit placeholder images under those names and the `assets:` entry. *Done when:* the placeholders are in the repo and Dev 1 and Assets 1 can use them.
 - [ ] **2. Speech bubble widget.** `Container -> Row -> (Text, Button)` taking text, button label and callback. *Done when:* a widget test checks the hierarchy and the callback, and Dev 1 can embed it.

@@ -28,6 +28,12 @@ Keep these recognisable in code:
 - Request permissions only from the explanation screens, never up front.
 - Write a widget test for each screen. Follow the Spec Kit flow and write the failing test first.
 
+## First step (do this before coding each spec)
+```
+/speckit-specify Spec 007: Sanctuary hub UI shell with the widget hierarchy MyApp -> MaterialApp -> MyHomePage -> Scaffold, showing fake data from Dev 3's fake view-models. Use feature number 007 and short name sanctuary-hub. Source: docs/PRD.md.
+```
+Then the same for the quick-reminder bar and the notes, alarm, timer, meds and events screens (spec 008 screens, number 008) and the permission explanation screens (spec 009 screens, number 009; coordinate with Dev 1 so you do not create two specs with the same number: write your part as a section in Dev 1's 009 spec instead). **Spec numbers must match `ROADMAP.md`.** Spec Kit auto-numbers specs, and parallel branches would all become `001`. Always tell it the number explicitly (for example "use feature number 004 and short name context-gate"; the script supports `-Number`).
+
 ## Checkpoints
 - [ ] **1. App shell + hub.** `MyApp -> MaterialApp -> MyHomePage -> Scaffold` with the Sanctuary hub, using fake data. *Done when:* the app runs and a widget test checks the hierarchy.
 - [ ] **2. Quick-reminder bar.** `Container -> Row -> Columns -> (Icon, Container -> Text)`. *Done when:* the bar renders from a fake view-model and has a widget test.

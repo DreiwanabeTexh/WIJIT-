@@ -52,3 +52,4 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 | 007 | Sanctuary hub UI | 001 | Assets 1 | todo |
 | 008 | notes/alarm/timer/meds/events | 001, 002 | Dev 3 (logic) + Assets 1 (screens) | todo |
 | 009 | permission onboarding | 004, 005 | Dev 1 (logic) + Assets 1 (screens) | todo |
+| 010 | speech bubble + OJO art | none | Assets 2 | todo |
