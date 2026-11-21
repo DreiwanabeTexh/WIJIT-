@@ -1,6 +1,6 @@
 // DEV-ONLY probe for spec 004. Not shipped (lives outside lib/).
 // Run: flutter run -d <device-id> -t tool/context_gate_probe.dart
-// Prints a snapshot every 3 s to the console as `PROBE ...`, 10 times, so you can
+// Prints a snapshot every 3 s to the console as `PROBE ...`, 40 times (2 minutes), so you can
 // switch apps / toggle Do Not Disturb while it runs.
 import 'dart:async';
 
@@ -26,7 +26,7 @@ class _ProbeState extends State<_Probe> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 3), (t) async {
-      if (++_runs > 10) {
+      if (++_runs > 40) {
         t.cancel();
         return;
       }

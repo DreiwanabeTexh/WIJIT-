@@ -32,3 +32,8 @@ Date: 2026-11-21. Device: physical phone (TECNO CL8, Android 15), debug build, p
 - **"Settings screens open" for `requestOverlayPermission` and `requestUsageAccess` (US3.2):** implemented; the screens were not exercised by hand.
 - **Other devices and Android versions:** one phone only.
 - **SC-002/SC-003 "10 of 10 trials":** the game and DND checks had 3-7 trials each, not 10; call and video were not run.
+
+## Addendum 2026-11-21: second Android version (emulator) and the call check
+- **Second environment:** the same probe ran on the Pixel 8 emulator (Android 17, API 37): foreground app, usage access and overlay permission were reported correctly, snapshot took 6-18 ms. So the gate also works on Android 17, not only on the physical Android 15 phone.
+- **In a call still NOT verified.** The emulator's simulated call (`adb emu gsm call/accept`) did not register with Android at all (`dumpsys telephony.registry` showed `mCallState=0`, audio mode stayed `MODE_NORMAL`), so `isInCall` staying false there proves nothing. This needs a real call on a real phone while the probe runs (the probe now prints for 2 minutes).
+- Fullscreen landscape video without a game is also still unverified (no video content available to the emulator or the test).
