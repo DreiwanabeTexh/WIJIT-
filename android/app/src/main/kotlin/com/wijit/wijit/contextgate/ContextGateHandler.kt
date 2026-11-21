@@ -16,6 +16,8 @@ import android.os.Process
 import android.provider.Settings
 import android.view.Display
 import android.view.Surface
+import com.wijit.wijit.overlay.EndReason
+import com.wijit.wijit.overlay.OverlayController
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -30,8 +32,27 @@ import io.flutter.plugin.common.MethodChannel
  */
 class ContextGateHandler(private val context: Context) : MethodChannel.MethodCallHandler {
 
+    private var channel: MethodChannel? = null
+
+    private val overlay = OverlayController(context) { reason ->
+        // Native -> Dart. Exactly one of these per bubble that ends by itself or by tap.
+        val name = when (reason) {
+            EndReason.ACTION_TAPPED -> "actionTapped"
+            EndReason.RETRACTED -> "retracted"
+        }
+        channel?.invokeMethod("overlayEvent", name)
+    }
+
     fun register(messenger: BinaryMessenger) {
-        MethodChannel(messenger, CHANNEL).setMethodCallHandler(this)
+        active?.shutdown() // a recreated Activity must not leave an old bubble behind
+        active = this
+        channel = MethodChannel(messenger, CHANNEL).also { it.setMethodCallHandler(this) }
+    }
+
+    private fun shutdown() {
+        overlay.hide()
+        channel?.setMethodCallHandler(null)
+        channel = null
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -49,9 +70,27 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
                 openSettings(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                 result.success(null)
             }
-            // Real overlay behaviour is spec 005.
-            "showOverlay", "hideOverlay" -> result.notImplemented()
+            "showOverlay" -> showOverlay(call, result)
+            "hideOverlay" -> {
+                overlay.hide()
+                result.success(null)
+            }
             else -> result.notImplemented()
+        }
+    }
+
+    private fun showOverlay(call: MethodCall, result: MethodChannel.Result) {
+        // Never ask for the permission here (constitution VI): refuse with a clear reason.
+        if (!hasOverlayPermission()) {
+            result.error("no_overlay_permission", "The overlay permission is not granted.", null)
+            return
+        }
+        try {
+            @Suppress("UNCHECKED_CAST")
+            overlay.show((call.arguments as? Map<String, Any?>) ?: emptyMap())
+            result.success(null)
+        } catch (e: Exception) {
+            result.error("overlay_failed", e.message, null)
         }
     }
 
@@ -152,6 +191,7 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
 
     companion object {
         const val CHANNEL = "com.wijit/context_gate"
+        private var active: ContextGateHandler? = null
         private const val FOREGROUND_LOOKBACK_MS = 24L * 60 * 60 * 1000
     }
 }

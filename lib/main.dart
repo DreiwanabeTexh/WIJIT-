@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+// Keeps the overlay entrypoint (run by the second FlutterEngine) in release builds; see spec 005.
+// ignore: unused_import
+import 'overlay/overlay_entrypoint.dart';
+
 void main() {
   runApp(const MyApp());
 }
