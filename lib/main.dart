@@ -1,125 +1,140 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
-// Keeps the overlay entrypoint (run by the second FlutterEngine) in release builds; see spec 005.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+// Keeps the overlay entrypoint (run by the second FlutterEngine) in release
+// builds; see spec 005.
 // ignore: unused_import
 import 'overlay/overlay_entrypoint.dart';
+import 'platform/context_gate.dart';
+import 'platform/method_channel_context_gate.dart';
+import 'platform/overlay_event.dart';
+import 'platform/overlay_request.dart';
+import 'ui/onboarding/permission_screens.dart';
+import 'ui/onboarding/permission_view_model.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+void main() => runApp(const MyApp());
 
+/// Graded hierarchy: MyApp -> MaterialApp -> MyHomePage -> Scaffold.
+///
+/// Minimal shell (spec 009): the real Sanctuary hub is spec 007 and replaces
+/// the body of [MyHomePage]; the [gate] wiring and the permission flow stay.
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.gate});
 
-  // This widget is the root of your application.
+  /// Defaults to the real Android bridge; tests pass a `FakeContextGate`.
+  final ContextGate? gate;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'WIJIT',
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: MyHomePage(title: 'WIJIT', gate: gate),
     );
   }
 }
 
 class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
+  const MyHomePage({super.key, required this.title, this.gate});
 
   final String title;
+  final ContextGate? gate;
 
   @override
   State<MyHomePage> createState() => _MyHomePageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
+  late final ContextGate _gate;
+  late final PermissionViewModel _permissions;
+  StreamSubscription<OverlayEvent>? _events;
+  String? _lastBubble;
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+  @override
+  void initState() {
+    super.initState();
+    _gate = widget.gate ?? MethodChannelContextGate();
+    _permissions = PermissionViewModel(_gate);
+    _permissions.refresh(); // reads only; never requests
+    WidgetsBinding.instance.addObserver(this);
+    _events = _gate.overlayEvents.listen((e) {
+      if (!mounted) return;
+      setState(() {
+        _lastBubble = switch (e) {
+          OverlayEvent.actionTapped => 'you tapped the button',
+          OverlayEvent.retracted => 'it left on its own',
+        };
+      });
     });
   }
 
   @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _events?.cancel();
+    _permissions.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from system settings (or anywhere): re-check both permissions.
+    if (state == AppLifecycleState.resumed) _permissions.onResumed();
+  }
+
+  void _say(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _showOjo() async {
+    if (!_permissions.canShowOverlay) {
+      _say('OJO needs "Display over other apps" to appear. '
+          'Tap it in the list above to turn it on.');
+      return;
+    }
+    try {
+      await _gate.showOverlay(const OverlayRequest(
+        pose: 'peek',
+        text: 'Had some water lately?',
+        actionLabel: 'In a bit',
+        corner: OverlayCorner.bottomLeft,
+      ));
+      _say('OJO is peeking in. Switch to another app to see it.');
+    } on PlatformException catch (e) {
+      _say(e.code == 'no_overlay_permission'
+          ? 'OJO needs "Display over other apps" to appear.'
+          : 'Could not show OJO.');
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
     return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+      appBar: AppBar(title: Text(widget.title)),
+      body: ListView(
+        padding: const EdgeInsets.all(8),
+        children: [
+          PermissionsSection(viewModel: _permissions),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: FilledButton(
+              onPressed: _showOjo,
+              child: const Text('Show OJO'),
             ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+          ),
+          if (_lastBubble != null)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text('Last bubble: $_lastBubble'),
+            ),
+        ],
       ),
     );
   }
