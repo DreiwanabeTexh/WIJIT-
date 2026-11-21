@@ -39,7 +39,7 @@ Later: spec 009 (permission flow) the same way. **Spec numbers must match `ROADM
 
 ## Checkpoints
 - [x] **1. Environment works.** `flutter run` and `adb devices` both work; `ANDROID_HOME` is set. *Done when:* the app launches on an emulator or phone.
-- [ ] **2. ADR-0001 spike decided.** Build a throwaway non-focusable window over another app, measure how heavy it is, pick the mechanism. *Done when:* `docs/adr/0001-overlay-mechanism.md` records the decision and the numbers.
+- [x] **2. ADR-0001 spike decided.** Build a throwaway non-focusable window over another app, measure how heavy it is, pick the mechanism. *Done when:* `docs/adr/0001-overlay-mechanism.md` records the decision and the numbers.
 - [ ] **3. `context_gate` contract frozen.** Dart interface, `FakeContextGate` with scripted snapshots, and the Kotlin side behind channel `com.wijit/context_gate` reporting real facts. *Done when:* Dart tests pass with the fake, and a real snapshot prints on a device. Tell Dev 2 the contract is frozen.
 - [ ] **4. Overlay engine (Milestone 1 exit).** A debug button shows a placeholder box over another app, non-focusable, and it retracts after 8 to 12 s. *Done when:* verified manually on a device, plus a test for the retract timing.
 - [ ] **5. Permission flow.** `SYSTEM_ALERT_WINDOW` and `PACKAGE_USAGE_STATS` are requested only when needed, after Assets 1's explanation screen. *Done when:* the flow works with permissions both granted and denied.

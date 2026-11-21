@@ -41,4 +41,4 @@ States: `idle → peeking(request) → awaitingResponse → {acted | snoozed | r
 See AGENTS.md "Required UI structure".
 
 ## Overlay mechanism
-Undecided. See `docs/adr/0001-overlay-mechanism.md`.
+Decided: hybrid, a native overlay window hosting a short-lived second FlutterEngine. See `docs/adr/0001-overlay-mechanism.md`.
