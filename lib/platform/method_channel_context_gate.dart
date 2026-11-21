@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import 'context_gate.dart';
 import 'context_snapshot.dart';
+import 'overlay_event.dart';
 import 'overlay_request.dart';
 
 /// Talks to the Kotlin side over `com.wijit/context_gate`. The only file in
@@ -11,11 +14,27 @@ import 'overlay_request.dart';
 /// missing, facts are reported as unavailable and permissions as not granted.
 class MethodChannelContextGate implements ContextGate {
   MethodChannelContextGate([MethodChannel? channel])
-      : _channel = channel ?? const MethodChannel(channelName);
+      : _channel = channel ?? const MethodChannel(channelName) {
+    _channel.setMethodCallHandler(_onNativeCall);
+  }
 
   static const channelName = 'com.wijit/context_gate';
 
   final MethodChannel _channel;
+  final _events = StreamController<OverlayEvent>.broadcast();
+
+  @override
+  Stream<OverlayEvent> get overlayEvents => _events.stream;
+
+  /// Native to Dart: `overlayEvent` with the event name. Unknown names and
+  /// methods are ignored so a newer native side cannot crash an older app.
+  Future<Object?> _onNativeCall(MethodCall call) async {
+    if (call.method != 'overlayEvent') return null;
+    for (final e in OverlayEvent.values) {
+      if (e.name == call.arguments) _events.add(e);
+    }
+    return null;
+  }
 
   @override
   Future<ContextSnapshot> snapshot() async {

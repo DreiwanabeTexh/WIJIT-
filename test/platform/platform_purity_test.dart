@@ -8,6 +8,7 @@ void main() {
   const pureFiles = [
     'lib/platform/context_snapshot.dart',
     'lib/platform/overlay_request.dart',
+    'lib/platform/overlay_event.dart',
     'lib/platform/context_gate.dart',
     'lib/platform/fake_context_gate.dart',
   ];
