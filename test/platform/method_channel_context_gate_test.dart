@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/platform/context_gate.dart';
 import 'package:wijit/platform/context_snapshot.dart';
 import 'package:wijit/platform/method_channel_context_gate.dart';
+import 'package:wijit/platform/overlay_event.dart';
 import 'package:wijit/platform/overlay_request.dart';
 
 void main() {
@@ -90,6 +91,36 @@ void main() {
       await gate.requestUsageAccess();
       expect(calls.map((c) => c.method),
           ['requestOverlayPermission', 'requestUsageAccess']);
+    });
+  });
+
+  group('overlay events from native', () {
+    Future<void> fromNative(String method, Object? args) async {
+      final data =
+          const StandardMethodCodec().encodeMethodCall(MethodCall(method, args));
+      await messenger.handlePlatformMessage(
+          MethodChannelContextGate.channelName, data, (_) {});
+    }
+
+    test('actionTapped and retracted arrive on overlayEvents, in order',
+        () async {
+      final received = <OverlayEvent>[];
+      final sub = gate.overlayEvents.listen(received.add);
+      await fromNative('overlayEvent', 'actionTapped');
+      await fromNative('overlayEvent', 'retracted');
+      await Future<void>.delayed(Duration.zero);
+      expect(received, [OverlayEvent.actionTapped, OverlayEvent.retracted]);
+      await sub.cancel();
+    });
+
+    test('an unknown event or method is ignored', () async {
+      final received = <OverlayEvent>[];
+      final sub = gate.overlayEvents.listen(received.add);
+      await fromNative('overlayEvent', 'somethingNew');
+      await fromNative('otherMethod', 'actionTapped');
+      await Future<void>.delayed(Duration.zero);
+      expect(received, isEmpty);
+      await sub.cancel();
     });
   });
 

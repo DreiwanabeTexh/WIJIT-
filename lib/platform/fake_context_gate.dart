@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'context_gate.dart';
 import 'context_snapshot.dart';
+import 'overlay_event.dart';
 import 'overlay_request.dart';
 
 /// Test double: returns scripted snapshots and records what the app asked for.
@@ -48,4 +51,12 @@ class FakeContextGate implements ContextGate {
 
   @override
   Future<void> hideOverlay() async => hideCount++;
+
+  final _events = StreamController<OverlayEvent>.broadcast();
+
+  @override
+  Stream<OverlayEvent> get overlayEvents => _events.stream;
+
+  /// Simulate the user tapping, or the bubble leaving on its own.
+  void emitOverlayEvent(OverlayEvent event) => _events.add(event);
 }
