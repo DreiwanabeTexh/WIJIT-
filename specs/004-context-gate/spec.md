@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-21
 
-**Status**: Draft
+**Status**: Implemented (see verification.md)
 
 **Input**: User description: "Spec 004: context_gate native bridge. Dart interface ContextGate + ContextSnapshot + OverlayRequest, FakeContextGate with scripted snapshots, and a Kotlin implementation behind MethodChannel `com.wijit/context_gate` that reports facts only (foreground package, isGameLikely, fullscreen landscape video, in call, DND)."
 
