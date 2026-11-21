@@ -143,47 +143,55 @@ void main() {
         updatedAt: t0,
       );
       expect(instance.effectiveDueAt, t1);
-      expect(instance.copyWith(status: ReminderInstanceStatus.acted, actedAt: t1).actedAt, t1);
+      expect(
+        instance
+            .copyWith(status: ReminderInstanceStatus.acted, actedAt: t1)
+            .actedAt,
+        t1,
+      );
     });
   });
 
   group('DeferredNudge & DeferredNudgeDraft', () {
-    test('stores suppression reason enum and validates expiry after queuedAt', () {
-      final nudge = DeferredNudge(
-        id: 1,
-        reminderId: 4,
-        title: 'Drink water',
-        message: 'Take a quick sip!',
-        reason: SuppressionReason.game,
-        status: DeferredNudgeStatus.queued,
-        queuedAt: t0,
-        expiresAt: t1,
-      );
-      expect(nudge, equals(nudge.copyWith()));
-      expect(nudge.isExpiredAt(t0), isFalse);
-      expect(nudge.isExpiredAt(t1), isTrue);
-
-      expect(
-        () => DeferredNudgeDraft(
+    test(
+      'stores suppression reason enum and validates expiry after queuedAt',
+      () {
+        final nudge = DeferredNudge(
+          id: 1,
           reminderId: 4,
           title: 'Drink water',
+          message: 'Take a quick sip!',
           reason: SuppressionReason.game,
-          queuedAt: t1,
-          expiresAt: t0,
-        ),
-        throwsArgumentError,
-      );
-
-      expect(
-        () => DeferredNudgeDraft(
-          reminderId: 4,
-          title: '   ',
-          reason: SuppressionReason.dnd,
+          status: DeferredNudgeStatus.queued,
           queuedAt: t0,
-        ),
-        throwsArgumentError,
-      );
-    });
+          expiresAt: t1,
+        );
+        expect(nudge, equals(nudge.copyWith()));
+        expect(nudge.isExpiredAt(t0), isFalse);
+        expect(nudge.isExpiredAt(t1), isTrue);
+
+        expect(
+          () => DeferredNudgeDraft(
+            reminderId: 4,
+            title: 'Drink water',
+            reason: SuppressionReason.game,
+            queuedAt: t1,
+            expiresAt: t0,
+          ),
+          throwsArgumentError,
+        );
+
+        expect(
+          () => DeferredNudgeDraft(
+            reminderId: 4,
+            title: '   ',
+            reason: SuppressionReason.dnd,
+            queuedAt: t0,
+          ),
+          throwsArgumentError,
+        );
+      },
+    );
   });
 
   group('QuietApp', () {
@@ -218,14 +226,17 @@ void main() {
   });
 
   group('AppSettings', () {
-    test('defaults obey constitution V (8-12s retract) and spec 011 (opt-in bg)', () {
-      const defaults = AppSettings.defaults();
-      expect(defaults.overlayCorner, OverlayCorner.bottomRight);
-      expect(defaults.retractSeconds, inInclusiveRange(8, 12));
-      expect(defaults.defaultSnoozeMinutes, greaterThan(0));
-      expect(defaults.hardRemindersBypassDnd, isFalse);
-      expect(defaults.backgroundModeEnabled, isFalse);
-    });
+    test(
+      'defaults obey constitution V (8-12s retract) and spec 011 (opt-in bg)',
+      () {
+        const defaults = AppSettings.defaults();
+        expect(defaults.overlayCorner, OverlayCorner.bottomRight);
+        expect(defaults.retractSeconds, inInclusiveRange(8, 12));
+        expect(defaults.defaultSnoozeMinutes, greaterThan(0));
+        expect(defaults.hardRemindersBypassDnd, isFalse);
+        expect(defaults.backgroundModeEnabled, isFalse);
+      },
+    );
 
     test('rejects retractSeconds outside 8..12 and non-positive snooze', () {
       expect(() => AppSettings(retractSeconds: 7), throwsArgumentError);
@@ -239,13 +250,18 @@ void main() {
         hardRemindersBypassDnd: true,
         backgroundModeEnabled: true,
       );
-      expect(ok, equals(const AppSettings.defaults().copyWith(
-        overlayCorner: OverlayCorner.bottomLeft,
-        retractSeconds: 8,
-        defaultSnoozeMinutes: 15,
-        hardRemindersBypassDnd: true,
-        backgroundModeEnabled: true,
-      )));
+      expect(
+        ok,
+        equals(
+          const AppSettings.defaults().copyWith(
+            overlayCorner: OverlayCorner.bottomLeft,
+            retractSeconds: 8,
+            defaultSnoozeMinutes: 15,
+            hardRemindersBypassDnd: true,
+            backgroundModeEnabled: true,
+          ),
+        ),
+      );
     });
   });
 }

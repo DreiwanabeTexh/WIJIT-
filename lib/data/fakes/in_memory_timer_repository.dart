@@ -24,18 +24,19 @@ class InMemoryTimerRepository implements TimerRepository {
 
   @override
   Future<List<TimerEntry>> getDue(DateTime now) async {
-    final due = _timers.values
-        .where(
-          (t) =>
-              t.status == TimerStatus.running &&
-              t.endsAt != null &&
-              !t.endsAt!.isAfter(now),
-        )
-        .toList()
-      ..sort((a, b) {
-        final cmp = a.endsAt!.compareTo(b.endsAt!);
-        return cmp != 0 ? cmp : a.id.compareTo(b.id);
-      });
+    final due =
+        _timers.values
+            .where(
+              (t) =>
+                  t.status == TimerStatus.running &&
+                  t.endsAt != null &&
+                  !t.endsAt!.isAfter(now),
+            )
+            .toList()
+          ..sort((a, b) {
+            final cmp = a.endsAt!.compareTo(b.endsAt!);
+            return cmp != 0 ? cmp : a.id.compareTo(b.id);
+          });
     return List.unmodifiable(due);
   }
 

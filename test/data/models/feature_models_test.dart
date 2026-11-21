@@ -9,31 +9,34 @@ void main() {
   final t1 = DateTime(2026, 11, 22, 8, 25);
 
   group('Note & NoteDraft', () {
-    test('trims title, rejects empty title, supports equality and copyWith', () {
-      final draft = NoteDraft(
-        title: '  Grocery list  ',
-        content: 'Water, oats',
-        createdAt: t0,
-      );
-      expect(draft.title, 'Grocery list');
-      expect(draft.updatedAt, t0);
+    test(
+      'trims title, rejects empty title, supports equality and copyWith',
+      () {
+        final draft = NoteDraft(
+          title: '  Grocery list  ',
+          content: 'Water, oats',
+          createdAt: t0,
+        );
+        expect(draft.title, 'Grocery list');
+        expect(draft.updatedAt, t0);
 
-      expect(
-        () => NoteDraft(title: '   ', content: 'body', createdAt: t0),
-        throwsArgumentError,
-      );
+        expect(
+          () => NoteDraft(title: '   ', content: 'body', createdAt: t0),
+          throwsArgumentError,
+        );
 
-      final note = Note(
-        id: 1,
-        title: 'Grocery list',
-        content: 'Water, oats',
-        isPinned: false,
-        createdAt: t0,
-        updatedAt: t0,
-      );
-      expect(note, equals(note.copyWith()));
-      expect(note.copyWith(isPinned: true).isPinned, isTrue);
-    });
+        final note = Note(
+          id: 1,
+          title: 'Grocery list',
+          content: 'Water, oats',
+          isPinned: false,
+          createdAt: t0,
+          updatedAt: t0,
+        );
+        expect(note, equals(note.copyWith()));
+        expect(note.copyWith(isPinned: true).isPinned, isTrue);
+      },
+    );
   });
 
   group('TimerEntry & TimerEntryDraft', () {
@@ -90,75 +93,74 @@ void main() {
   });
 
   group('Medication & MedicationDraft', () {
-    test('normalizes sorted unique schedule times and validates constraints', () {
-      final draft = MedicationDraft(
-        name: '  Vitamin C  ',
-        dosage: '  500 mg  ',
-        scheduleMinutesOfDay: const [1200, 480, 480],
-        repeatDays: const {1, 3, 5},
-        createdAt: t0,
-      );
-      expect(draft.name, 'Vitamin C');
-      expect(draft.dosage, '500 mg');
-      expect(draft.scheduleMinutesOfDay, [480, 1200]);
+    test(
+      'normalizes sorted unique schedule times and validates constraints',
+      () {
+        final draft = MedicationDraft(
+          name: '  Vitamin C  ',
+          dosage: '  500 mg  ',
+          scheduleMinutesOfDay: const [1200, 480, 480],
+          repeatDays: const {1, 3, 5},
+          createdAt: t0,
+        );
+        expect(draft.name, 'Vitamin C');
+        expect(draft.dosage, '500 mg');
+        expect(draft.scheduleMinutesOfDay, [480, 1200]);
 
-      expect(
-        () => MedicationDraft(
-          name: '',
-          dosage: '500 mg',
-          scheduleMinutesOfDay: const [480],
-          createdAt: t0,
-        ),
-        throwsArgumentError,
-      );
-      expect(
-        () => MedicationDraft(
-          name: 'Med',
-          dosage: ' ',
-          scheduleMinutesOfDay: const [480],
-          createdAt: t0,
-        ),
-        throwsArgumentError,
-      );
-      expect(
-        () => MedicationDraft(
-          name: 'Med',
-          dosage: '1 pill',
-          scheduleMinutesOfDay: const [],
-          createdAt: t0,
-        ),
-        throwsArgumentError,
-      );
-      expect(
-        () => MedicationDraft(
-          name: 'Med',
-          dosage: '1 pill',
-          scheduleMinutesOfDay: const [1440],
-          createdAt: t0,
-        ),
-        throwsArgumentError,
-      );
-      expect(
-        () => MedicationDraft(
-          name: 'Med',
-          dosage: '1 pill',
-          scheduleMinutesOfDay: const [480],
-          repeatDays: const {9},
-          createdAt: t0,
-        ),
-        throwsArgumentError,
-      );
-    });
+        expect(
+          () => MedicationDraft(
+            name: '',
+            dosage: '500 mg',
+            scheduleMinutesOfDay: const [480],
+            createdAt: t0,
+          ),
+          throwsArgumentError,
+        );
+        expect(
+          () => MedicationDraft(
+            name: 'Med',
+            dosage: ' ',
+            scheduleMinutesOfDay: const [480],
+            createdAt: t0,
+          ),
+          throwsArgumentError,
+        );
+        expect(
+          () => MedicationDraft(
+            name: 'Med',
+            dosage: '1 pill',
+            scheduleMinutesOfDay: const [],
+            createdAt: t0,
+          ),
+          throwsArgumentError,
+        );
+        expect(
+          () => MedicationDraft(
+            name: 'Med',
+            dosage: '1 pill',
+            scheduleMinutesOfDay: const [1440],
+            createdAt: t0,
+          ),
+          throwsArgumentError,
+        );
+        expect(
+          () => MedicationDraft(
+            name: 'Med',
+            dosage: '1 pill',
+            scheduleMinutesOfDay: const [480],
+            repeatDays: const {9},
+            createdAt: t0,
+          ),
+          throwsArgumentError,
+        );
+      },
+    );
   });
 
   group('ScheduleEvent & yearly birthday recurrence', () {
     test('validates title and non-negative remindBeforeMinutes', () {
       expect(
-        () => ScheduleEventDraft(
-          title: ' ',
-          eventDate: t0,
-          createdAt: t0,
-        ),
+        () => ScheduleEventDraft(title: ' ', eventDate: t0, createdAt: t0),
         throwsArgumentError,
       );
       expect(
@@ -211,27 +213,30 @@ void main() {
       );
     });
 
-    test('leap-day birthday (Feb 29) maps to Feb 28 in non-leap years and Feb 29 in leap years', () {
-      final leapBday = ScheduleEvent(
-        id: 3,
-        title: 'Leap Year Birthday',
-        eventDate: DateTime(2000, 2, 29, 9, 0),
-        isBirthday: true,
-        isAllDay: true,
-        recurYearly: true,
-        createdAt: t0,
-        updatedAt: t0,
-      );
-      // 2026 is not a leap year -> Feb 28
-      expect(
-        leapBday.nextOccurrenceOnOrAfter(DateTime(2026, 2, 1)),
-        DateTime(2026, 2, 28, 9, 0),
-      );
-      // 2028 is a leap year -> Feb 29
-      expect(
-        leapBday.nextOccurrenceOnOrAfter(DateTime(2028, 2, 1)),
-        DateTime(2028, 2, 29, 9, 0),
-      );
-    });
+    test(
+      'leap-day birthday (Feb 29) maps to Feb 28 in non-leap years and Feb 29 in leap years',
+      () {
+        final leapBday = ScheduleEvent(
+          id: 3,
+          title: 'Leap Year Birthday',
+          eventDate: DateTime(2000, 2, 29, 9, 0),
+          isBirthday: true,
+          isAllDay: true,
+          recurYearly: true,
+          createdAt: t0,
+          updatedAt: t0,
+        );
+        // 2026 is not a leap year -> Feb 28
+        expect(
+          leapBday.nextOccurrenceOnOrAfter(DateTime(2026, 2, 1)),
+          DateTime(2026, 2, 28, 9, 0),
+        );
+        // 2028 is a leap year -> Feb 29
+        expect(
+          leapBday.nextOccurrenceOnOrAfter(DateTime(2028, 2, 1)),
+          DateTime(2028, 2, 29, 9, 0),
+        );
+      },
+    );
   });
 }

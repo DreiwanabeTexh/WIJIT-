@@ -8,18 +8,15 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final dartFiles = [
     File('lib/data/data.dart'),
-    ...Directory('lib/data/models')
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.dart')),
-    ...Directory('lib/data/repositories')
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.dart')),
-    ...Directory('lib/data/fakes')
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.dart')),
+    ...Directory(
+      'lib/data/models',
+    ).listSync().whereType<File>().where((f) => f.path.endsWith('.dart')),
+    ...Directory(
+      'lib/data/repositories',
+    ).listSync().whereType<File>().where((f) => f.path.endsWith('.dart')),
+    ...Directory(
+      'lib/data/fakes',
+    ).listSync().whereType<File>().where((f) => f.path.endsWith('.dart')),
   ];
 
   test('pure data contract directories are non-empty', () {

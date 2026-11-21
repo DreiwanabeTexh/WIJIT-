@@ -16,15 +16,15 @@ class InMemoryDeferredQueueRepository implements DeferredQueueRepository {
   int _nextId = 1;
 
   List<DeferredNudge> _pendingSync({DateTime? now}) {
-    final list = _items.values.where((item) {
-      if (item.status != DeferredNudgeStatus.queued) return false;
-      if (now != null && item.isExpiredAt(now)) return false;
-      return true;
-    }).toList()
-      ..sort((a, b) {
-        final cmp = a.queuedAt.compareTo(b.queuedAt);
-        return cmp != 0 ? cmp : a.id.compareTo(b.id);
-      });
+    final list =
+        _items.values.where((item) {
+          if (item.status != DeferredNudgeStatus.queued) return false;
+          if (now != null && item.isExpiredAt(now)) return false;
+          return true;
+        }).toList()..sort((a, b) {
+          final cmp = a.queuedAt.compareTo(b.queuedAt);
+          return cmp != 0 ? cmp : a.id.compareTo(b.id);
+        });
     return list;
   }
 
