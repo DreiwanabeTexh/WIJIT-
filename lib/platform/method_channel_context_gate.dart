@@ -70,6 +70,16 @@ class MethodChannelContextGate implements ContextGate {
   @override
   Future<void> hideOverlay() => _channel.invokeMethod<void>('hideOverlay');
 
+  @override
+  Future<void> startBackground() =>
+      _channel.invokeMethod<void>('startBackground');
+
+  @override
+  Future<void> stopBackground() => _channel.invokeMethod<void>('stopBackground');
+
+  @override
+  Future<bool> isBackgroundRunning() => _bool('isBackgroundRunning');
+
   Future<bool> _bool(String method) async {
     try {
       return await _channel.invokeMethod<bool>(method) ?? false;

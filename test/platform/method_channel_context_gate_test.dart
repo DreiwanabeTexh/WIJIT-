@@ -94,6 +94,30 @@ void main() {
     });
   });
 
+  group('background mode', () {
+    test('start and stop invoke the matching native methods', () async {
+      stub((call) async => null);
+      await gate.startBackground();
+      await gate.stopBackground();
+      expect(calls.map((c) => c.method), ['startBackground', 'stopBackground']);
+      expect(calls.first.arguments, isNull,
+          reason: 'the app never sends the debug-only nudge argument');
+    });
+
+    test('isBackgroundRunning maps the native bool', () async {
+      stub((call) async => true);
+      expect(await gate.isBackgroundRunning(), isTrue);
+    });
+
+    test('isBackgroundRunning is false when native fails or is missing',
+        () async {
+      stub((call) async => throw PlatformException(code: 'boom'));
+      expect(await gate.isBackgroundRunning(), isFalse);
+      stub(null);
+      expect(await gate.isBackgroundRunning(), isFalse);
+    });
+  });
+
   group('overlay events from native', () {
     Future<void> fromNative(String method, Object? args) async {
       final data =

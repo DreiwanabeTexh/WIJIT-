@@ -78,6 +78,19 @@ void main() {
       await sub.cancel();
     });
 
+    test('background mode: state and calls are tracked, start is idempotent',
+        () async {
+      final gate = FakeContextGate(const []);
+      expect(await gate.isBackgroundRunning(), isFalse);
+      await gate.startBackground();
+      await gate.startBackground();
+      expect(await gate.isBackgroundRunning(), isTrue);
+      expect(gate.backgroundStarts, 2);
+      await gate.stopBackground();
+      expect(await gate.isBackgroundRunning(), isFalse);
+      expect(gate.backgroundStops, 1);
+    });
+
     test('a test can flip a permission as if the user granted it', () async {
       final gate = FakeContextGate(const [idle]);
       expect(await gate.hasUsageAccess(), isFalse);

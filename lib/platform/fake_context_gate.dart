@@ -52,6 +52,25 @@ class FakeContextGate implements ContextGate {
   @override
   Future<void> hideOverlay() async => hideCount++;
 
+  bool backgroundRunning = false;
+  int backgroundStarts = 0;
+  int backgroundStops = 0;
+
+  @override
+  Future<void> startBackground() async {
+    backgroundStarts++;
+    backgroundRunning = true;
+  }
+
+  @override
+  Future<void> stopBackground() async {
+    backgroundStops++;
+    backgroundRunning = false;
+  }
+
+  @override
+  Future<bool> isBackgroundRunning() async => backgroundRunning;
+
   final _events = StreamController<OverlayEvent>.broadcast();
 
   @override
