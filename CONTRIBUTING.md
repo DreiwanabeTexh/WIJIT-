@@ -80,11 +80,11 @@ Any approach is approved if it (1) helps complete the app, (2) aligns with the p
 | Role | File | Owns |
 |---|---|---|
 | Dev 1: Native + Overlay | `docs/roles/dev1-native-overlay.md` | `android/`, `lib/platform/`, ADRs |
-| Dev 2: Brain + Scheduler (low-AI) | `docs/roles/dev2-brain-scheduler.md` | `lib/domain/` |
+| Dev 2: Ideator + Brain + Scheduler | `docs/roles/dev2-brain-scheduler.md` | `lib/domain/` |
 | Dev 3: Data + Features | `docs/roles/dev3-data-features.md` | `lib/data/`, view-models |
 | Assets 1: Screens | `docs/roles/assets1-screens.md` | screens and widgets in `lib/ui/` |
 | Assets 2: Art + Product | `docs/roles/assets2-art-product.md` | `assets/`, speech bubble, docs and slides |
 
 Stay in your own folders. Only Dev 1 edits `android/` and `AndroidManifest.xml`.
 
-**Dev 2 is a low-AI role.** After Dev 2's checkpoint 1, an agent working for Dev 2 must not write implementation or test code. It may only explain, ask guiding questions, review code Dev 2 wrote, and suggest edge cases. See `docs/roles/dev2-brain-scheduler.md`.
+**Dev 2 is the team's ideator.** AI use is not restricted for this role: the agent may brainstorm, draft, write tests and code. The ideas and behaviour decisions are Dev 2's, so the agent should offer options on anything that shapes OJO's behaviour and record Dev 2's choice in `docs/roles/dev2-notes.md`. See `docs/roles/dev2-brain-scheduler.md`.

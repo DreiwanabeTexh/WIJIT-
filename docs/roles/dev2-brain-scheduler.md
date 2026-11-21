@@ -1,8 +1,10 @@
-# Dev 2: Brain + Scheduler (low-AI role)
+# Dev 2: Ideator + Brain + Scheduler
 
 **Assigned to:** Dev 2
 
 ## What this role is
+Dev 2 is the team's **ideator** and builds OJO's brain. The role mixes Dev 2's own ideas with AI help: Dev 2 decides how OJO should think, feel and behave (personality, dialogue tone, when and why OJO speaks, what counts as a soft nudge or a hard reminder), then turns those ideas into logic, using AI as much as is useful to brainstorm, draft and build.
+
 Dev 2 builds OJO's decision-making in plain Dart, with no Android code: the state machine, the dialogue, the suppression rules, the deferred queue, and the scheduler that decides when a reminder is due and whether it is soft or hard. Dev 2 owns the Milestone 2 goal: **no soft nudges during a game**.
 
 **Problem to solve:** decide when OJO speaks and when it stays quiet.
@@ -19,12 +21,11 @@ Dev 2 builds OJO's decision-making in plain Dart, with no Android code: the stat
 - You provide: the OJO state list and pose keys (Assets 2 and Dev 1 use them), and the FSM input/output types.
 - You use: `ContextSnapshot` and `FakeContextGate` from Dev 1, and the repository interfaces from Dev 3 (needed for checkpoints 5 and 6).
 
-## AI instructions (this role is low-AI on purpose)
-The goal of this role is that Dev 2 understands and writes the logic personally.
-- **Checkpoint 1: AI is allowed freely** to help learn state machines and plan the state diagram.
-- **From checkpoint 2 on, the AI agent must NOT write implementation code or test code for Dev 2.** It may only: explain a concept, ask guiding questions, review code Dev 2 already wrote, point out bugs, and suggest edge cases to test. If asked to write the code, it should refuse and give a hint instead.
-- Dev 2 writes the failing test first, then the minimum code, then refactors.
-- After each checkpoint, Dev 2 adds a short note (5 lines) to `docs/roles/dev2-notes.md`: what was built, why, and one thing learned. Dev 2 must be able to explain every file at the defense.
+## AI instructions (AI is fully allowed; the ideas and decisions are Dev 2's)
+There is no limit on AI use in this role. The split is: **Dev 2 owns the ideas and decisions; the AI helps explore options and build.**
+- The AI may brainstorm, propose alternatives, draft specs, write tests and code, and review. When a choice shapes OJO's behaviour (a rule, a dialogue style, an edge case), the AI should present options and let Dev 2 choose, then record the choice.
+- Test first as for every role: the failing test, then the minimum code, then refactor.
+- Keep a short **decision log** in `docs/roles/dev2-notes.md`: after each checkpoint, a few lines on the idea or decision, the options considered, and why this one. Dev 2 reviews everything the AI wrote and must be able to explain every file at the final defense.
 - Read `AGENTS.md` and `docs/ARCHITECTURE.md` (FSM and Suppression policy sections) first.
 - The app has no runtime AI or LLM. OJO's "brain" is deterministic rules.
 
@@ -42,7 +43,7 @@ Spec writing is allowed with AI (it is not code). Run these in order as you reac
 **Spec numbers must match `ROADMAP.md`.** Spec Kit auto-numbers specs, and parallel branches would all become `001`. Always tell it the number explicitly (for example "use feature number 004 and short name context-gate"; the script supports `-Number`).
 
 ## Checkpoints
-- [ ] **1. State diagram.** List OJO's states, inputs and transitions (start from the draft in `docs/ARCHITECTURE.md`). Agree the pose list with Assets 2. *Done when:* the diagram is in `docs/` and Assets 2 has the pose keys.
+- [ ] **1. Ideas + state diagram.** Start with an idea pass: OJO's personality, the tone of its lines, the kinds of reminders and what makes each soft or hard. Then list OJO's states, inputs and transitions (start from the draft in `docs/ARCHITECTURE.md`). Agree the pose list with Assets 2. *Done when:* the diagram is in `docs/` and Assets 2 has the pose keys.
 - [ ] **2. Suppression policy, tests first.** A pure function from `ContextSnapshot` + reminder kind to allow/suppress. Soft nudges are suppressed for game, fullscreen video, call, DND or a Quiet App. Hard reminders are not suppressed by the game gate. *Done when:* a test table covers every case and passes.
 - [ ] **3. OJO state machine.** Implement the FSM using `FakeClock`. *Done when:* tests cover peek, snooze, act and the 8 to 12 s retract with no real sleeping.
 - [ ] **4. Dialogue selection.** Pick a short line by reminder type and state. *Done when:* tests prove a line is chosen for every reminder type.

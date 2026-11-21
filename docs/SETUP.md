@@ -8,7 +8,7 @@ Do this once after cloning. Total: about 30 minutes plus downloads. When every c
 | Flutter SDK | 3.44+ (Dart 3.12+) | everyone |
 | Android Studio (for the Android SDK, emulator and `adb`) | current stable | everyone (Dev 1 and Dev 2 need it most) |
 | Git + GitHub access to this repo | any | everyone |
-| An AI coding agent (Claude Code or Codex CLI) | any | everyone (Dev 2: see the low-AI rule in the role file) |
+| An AI coding agent (Claude Code or Codex CLI) | any | everyone |
 | A real Android phone + USB cable | Android 8+ | **Dev 1 (strongly recommended)**, anyone testing the overlay |
 
 ## 2. Environment variables (Windows)
