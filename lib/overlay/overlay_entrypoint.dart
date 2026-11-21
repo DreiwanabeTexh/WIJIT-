@@ -1,0 +1,99 @@
+// Entrypoint run by the SECOND FlutterEngine inside the overlay window
+// (ADR-0001, spec 005). `lib/main.dart` imports this library so the entrypoint
+// survives release tree-shaking.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+/// Private channel between the overlay engine and native; it only exists in the
+/// overlay engine. Methods: `getRequest` (native replies with the request map)
+/// and `action` (Dart tells native the button was tapped).
+const _overlayChannel = MethodChannel('com.wijit/overlay');
+
+@pragma('vm:entry-point')
+Future<void> overlayMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final request =
+      await _overlayChannel.invokeMapMethod<String, Object?>('getRequest') ??
+          const <String, Object?>{};
+  runApp(
+    OverlayApp(
+      text: request['text'] as String? ?? '',
+      actionLabel: request['actionLabel'] as String? ?? 'OK',
+      alignment: request['corner'] == 'bottomRight'
+          ? Alignment.bottomRight
+          : Alignment.bottomLeft,
+      onAction: () => _overlayChannel.invokeMethod<void>('action'),
+    ),
+  );
+}
+
+/// Transparent app that hosts the bubble inside the overlay window.
+class OverlayApp extends StatelessWidget {
+  const OverlayApp({
+    super.key,
+    required this.text,
+    required this.actionLabel,
+    required this.alignment,
+    required this.onAction,
+  });
+
+  final String text;
+  final String actionLabel;
+  final Alignment alignment;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      color: Colors.transparent,
+      home: Material(
+        color: Colors.transparent,
+        child: Align(
+          alignment: alignment,
+          child: PlaceholderBubble(
+            text: text,
+            actionLabel: actionLabel,
+            onAction: onAction,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// PLACEHOLDER speech bubble. Assets 2 replaces it with the final one; keep the
+/// graded hierarchy `Container -> Row -> (Text, Button)` and the three inputs.
+class PlaceholderBubble extends StatelessWidget {
+  const PlaceholderBubble({
+    super.key,
+    required this.text,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String text;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xD9202020),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(text, style: const TextStyle(color: Colors.white)),
+          ),
+          const SizedBox(width: 8),
+          TextButton(onPressed: onAction, child: Text(actionLabel)),
+        ],
+      ),
+    );
+  }
+}

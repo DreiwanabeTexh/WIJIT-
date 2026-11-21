@@ -1,4 +1,5 @@
 import 'context_snapshot.dart';
+import 'overlay_event.dart';
 import 'overlay_request.dart';
 
 /// Reports facts about the phone and shows/hides the overlay. Pure Dart
@@ -16,7 +17,12 @@ abstract class ContextGate {
   Future<void> requestOverlayPermission();
   Future<void> requestUsageAccess();
 
-  /// Contract only here; the real overlay window is spec 005.
+  /// Shows one bubble over other apps (spec 005). Refused with a
+  /// `PlatformException(code: 'no_overlay_permission')` when the permission is off.
   Future<void> showOverlay(OverlayRequest request);
   Future<void> hideOverlay();
+
+  /// What happened to bubbles: tapped, or left on its own. Hiding on request
+  /// sends no event.
+  Stream<OverlayEvent> get overlayEvents;
 }

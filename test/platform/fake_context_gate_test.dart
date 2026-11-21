@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/platform/context_gate.dart';
 import 'package:wijit/platform/context_snapshot.dart';
 import 'package:wijit/platform/fake_context_gate.dart';
+import 'package:wijit/platform/overlay_event.dart';
 import 'package:wijit/platform/overlay_request.dart';
 
 void main() {
@@ -63,6 +64,18 @@ void main() {
       await gate.requestOverlayPermission();
       expect(gate.usageAccessRequests, 1);
       expect(gate.overlayPermissionRequests, 2);
+    });
+
+    test('a test can emit overlay events and listeners get them in order',
+        () async {
+      final gate = FakeContextGate(const []);
+      final received = <OverlayEvent>[];
+      final sub = gate.overlayEvents.listen(received.add);
+      gate.emitOverlayEvent(OverlayEvent.actionTapped);
+      gate.emitOverlayEvent(OverlayEvent.retracted);
+      await Future<void>.delayed(Duration.zero);
+      expect(received, [OverlayEvent.actionTapped, OverlayEvent.retracted]);
+      await sub.cancel();
     });
 
     test('a test can flip a permission as if the user granted it', () async {

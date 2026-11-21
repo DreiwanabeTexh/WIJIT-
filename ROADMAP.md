@@ -14,7 +14,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 ## Milestone 1: Core Engine (PDF Phase 1)
 - [ ] 001 drift data model (reminders, notes, timers, meds, events, queue, quiet apps)
 - [x] 004 `context_gate` native bridge: contract + fake + Kotlin impl (call and fullscreen-video checks still unverified on device; see specs/004-context-gate/verification.md)
-- [ ] 005 corner overlay engine: spawns, non-focusable, auto-retract 8–12 s
+- [x] 005 corner overlay engine: spawns, non-focusable, auto-retract 8–12 s (works while the app process is alive; app fully closed needs a foreground service, see specs/005-overlay-engine/verification.md)
 - [ ] 007 Sanctuary hub UI shell (`MyApp → MaterialApp → MyHomePage → Scaffold`)
 - **Exit:** tapping a debug button spawns OJO over another app and it retracts on its own.
 
@@ -46,8 +46,8 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 | 001 | drift data model | none | Dev 3 | todo |
 | 002 | reminder scheduler | 001 | Dev 2 | todo |
 | 003 | OJO FSM + dialogue | none | Dev 2 | todo |
-| 004 | context_gate bridge | none | Dev 1 | todo |
-| 005 | overlay engine | 004, ADR-0001 | Dev 1 | todo |
+| 004 | context_gate bridge | none | Dev 1 | done |
+| 005 | overlay engine | 004, ADR-0001 | Dev 1 | done |
 | 006 | deferred queue | 001, 002, 004 | Dev 2 | todo |
 | 007 | Sanctuary hub UI | 001 | Assets 1 | todo |
 | 008 | notes/alarm/timer/meds/events | 001, 002 | Dev 3 (logic) + Assets 1 (screens) | todo |
