@@ -8,7 +8,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - [~] Project scaffolding: `flutter create` ✓, drift ✓, patrol ✓ (Gradle runner + `patrol_test/app_smoke_test.dart`; emulator run still unverified, needs `ANDROID_HOME`/`adb`), Kotlin channel stub, local check script
 - [x] Spec Kit initialised (Claude + Codex) and agent skills installed
 - [x] Constitution confirmed by lead (v1.0)
-- [ ] ADR-0001 overlay mechanism decided (spike)
+- [x] ADR-0001 overlay mechanism decided (hybrid; see `docs/adr/0001-overlay-mechanism.md`)
 - [x] Role split + owners assigned (3 devs + 2 assets; see `docs/roles/`)
 
 ## Milestone 1: Core Engine (PDF Phase 1)
