@@ -120,3 +120,35 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 }
+
+// SPIKE ONLY (ADR-0001): entrypoint run by a second FlutterEngine inside the overlay window.
+@pragma('vm:entry-point')
+void overlayMain() {
+  runApp(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Material(
+        color: Colors.transparent,
+        child: Align(
+          alignment: Alignment.bottomLeft,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xD9202020),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('OJO: Had some water lately?',
+                    style: TextStyle(color: Colors.white)),
+                const SizedBox(width: 8),
+                TextButton(onPressed: () {}, child: const Text('In a bit')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
