@@ -1,0 +1,74 @@
+// Entrypoint run by the HEADLESS FlutterEngine inside the foreground service
+// (spec 011). `lib/main.dart` imports this library so the entrypoint survives
+// release tree-shaking.
+//
+// This is where OJO's logic (reminder scheduler, state machine, suppression
+// policy) will run while the app is closed. Today it only runs a development
+// test nudge.
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import '../platform/context_gate.dart';
+import '../platform/method_channel_context_gate.dart';
+import '../platform/overlay_request.dart';
+
+/// Private channel between the service and this headless engine.
+/// Native -> Dart: `nudgeIn` (seconds, debug only). Dart -> native: `ready`.
+const _backgroundChannel = MethodChannel('com.wijit/background');
+
+@pragma('vm:entry-point')
+void backgroundMain() {
+  WidgetsFlutterBinding.ensureInitialized();
+  final gate = MethodChannelContextGate();
+  final nudger = DemoNudger(gate);
+
+  _backgroundChannel.setMethodCallHandler((call) async {
+    if (call.method == 'nudgeIn' && call.arguments is int) {
+      nudger.nudgeIn(Duration(seconds: call.arguments as int));
+    }
+    return null;
+  });
+  gate.overlayEvents.listen((e) => debugPrint('BG_OVERLAY_EVENT ${e.name}'));
+
+  // Tell native the handler exists, so it can send anything that was waiting.
+  _backgroundChannel.invokeMethod<void>('ready');
+  debugPrint('BG_READY');
+}
+
+/// Development aid: shows one bubble after a delay so the background chain
+/// (service -> Dart -> overlay) can be proven with the app closed. Real
+/// reminders will come from the scheduler, not from this class.
+class DemoNudger {
+  DemoNudger(this._gate);
+
+  final ContextGate _gate;
+  Timer? _timer;
+
+  /// Replaces any pending nudge.
+  void nudgeIn(Duration delay) {
+    _timer?.cancel();
+    _timer = Timer(delay, _fire);
+  }
+
+  void cancel() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  Future<void> _fire() async {
+    _timer = null;
+    try {
+      await _gate.showOverlay(const OverlayRequest(
+        pose: 'peek',
+        text: 'OJO is still watching, even with the app closed.',
+        actionLabel: 'Nice',
+        corner: OverlayCorner.bottomRight,
+      ));
+      debugPrint('BG_NUDGE_SHOWN');
+    } on PlatformException catch (e) {
+      debugPrint('BG_NUDGE_REFUSED ${e.code}');
+    }
+  }
+}
