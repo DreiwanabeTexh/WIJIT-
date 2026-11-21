@@ -11,8 +11,9 @@ The team is **3 developers + 2 assets members**. Each role has its own file with
 | **Assets 2: Art + Product** | [assets2-art-product.md](assets2-art-product.md) | OJO's look, speech bubble, beta form, demo and slides | `assets/`, `docs/` |
 
 ## How to start (everyone)
-1. Clone the repo and run `flutter pub get`, then `dart analyze` and `flutter test`. Setup details are in the root `README.md` (Getting started).
-2. Open **your role file** and read it fully.
+1. Follow **[`docs/SETUP.md`](../SETUP.md)** to get your machine ready and pass every check in its "Verify" table.
+2. Open **your role file** and read it fully, including its "First step" section (the ready-to-paste `/speckit-specify` prompts).
+   - Spec numbers must match `ROADMAP.md` (Spec Kit auto-numbers otherwise, and parallel branches would all become `001`).
 3. Make a branch for your first spec: `feat/NNN-short-name`. Never commit to `main`.
 4. Start your AI agent in the repo and paste this prompt (change the role file name):
 

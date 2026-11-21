@@ -7,6 +7,7 @@ WIJIT is an Android reminder companion. A mascot (**OJO**) peeks in through a tr
 
 ## Where to look, in order
 0. New to the repo, or handing it to your own AI? Start with `docs/AI_ONBOARDING.md`.
+0.4. `docs/SETUP.md`: machine setup and verification.
 0.5. `docs/roles/README.md` and your role file: your checkpoints and what you own.
 1. `ROADMAP.md`: the current milestone and the next unchecked spec. **"What's next?" is answered from here.**
 2. `.specify/memory/constitution.md`: non-negotiable rules.
