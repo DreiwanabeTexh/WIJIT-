@@ -1,0 +1,39 @@
+# Dev 3: Data + Features + View-models
+
+**Assigned to:** ____________ 
+
+## What this role is
+Dev 3 builds the local database and the logic behind notes, alarm, timer, meds and events. You also build the view-models that connect each screen to the data, so the UI members never touch the database directly. In week 1 you publish fake repositories and fake view-models so everyone else can start immediately.
+
+**Problem to solve:** store reminders locally so they survive restarts, and give the UI clean data to work with.
+
+## Specs owned
+**001** drift data model + repositories, **008 logic** (notes, alarm, timer, meds, events), and a view-model for every screen.
+
+## Folders
+- You own: `lib/data/` and the view-model files in `lib/ui/` (`*_view_model.dart`), plus `test/data/`.
+- Do not edit `android/`, `lib/platform/` (Dev 1), `lib/domain/` (Dev 2), or the screen widgets in `lib/ui/` (Assets 1).
+- Never edit generated `*.g.dart` files.
+
+## Contracts you provide
+Repository interfaces (`ReminderRepository`, `DeferredQueueRepository`, and one per data type) and one view-model per screen, each with a fake. Dev 2 uses the repository interfaces. Assets 1 and Assets 2 use the view-models.
+
+## AI instructions
+- Read `AGENTS.md` and `docs/ARCHITECTURE.md` (Data model section) first.
+- Data is 100% local. No network calls, no analytics, no cloud sync.
+- Use drift with an in-memory database in tests. After changing tables run `dart run build_runner build --delete-conflicting-outputs`.
+- Publish fakes **before** the real implementation, and keep the interface identical when swapping them.
+- Follow the Spec Kit flow and write the failing test first. Note why for any new dependency in the plan.
+
+## Checkpoints
+- [ ] **1. Fakes first (week 1).** Repository interfaces with in-memory fakes, plus a fake view-model for the hub, notes, alarm, timer, meds and events screens. *Done when:* Dev 2 and Assets 1 can build against them. Announce it to the team.
+- [ ] **2. drift schema.** Tables for `reminders`, `reminder_instances`, `deferred_queue`, `notes`, `timers`, `meds`, `events`, `quiet_apps`, `settings`, with repositories. *Done when:* repository tests pass on an in-memory DB.
+- [ ] **3. Real view-models.** Replace the fake data with the repositories for each screen. *Done when:* each view-model has tests and exposes the same interface as its fake.
+- [ ] **4. Feature logic (008).** Notes, alarm, timer, meds and events (including birthdays). *Done when:* tests cover create, edit, delete and "what is due".
+- [ ] **5. Swap fakes for real.** The app runs on the real repositories. *Done when:* data survives an app restart.
+- [ ] **6. Hard-reminder research.** Short note in `docs/` on exact alarms and foreground services for hard reminders on Android 13/14, with a recommendation. *Done when:* the note is committed and shared with Dev 1 and Dev 2.
+
+## Hand-offs
+- To Dev 2: repository interfaces (checkpoint 1) so the scheduler and queue can be built.
+- To Assets 1: fake view-models (checkpoint 1), then the real ones (checkpoint 3).
+- Dev 3 reviews Assets 1 and Assets 2 pull requests, since they use your view-models.

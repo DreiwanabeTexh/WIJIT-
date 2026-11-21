@@ -1,6 +1,6 @@
 # ROADMAP
 
-Agents: the first unchecked item in the **current milestone** is "what's next". Tick items when their Definition of Done (see AGENTS.md) is met. Owners are TBD until the lead assigns roles.
+Agents: the first unchecked item in the **current milestone** is "what's next". Tick items when their Definition of Done (see AGENTS.md) is met. Owners are Dev 1/2/3 and Assets 1/2; see `docs/roles/`.
 
 **Status legend:** `[ ]` todo · `[~]` in progress · `[x]` done
 
@@ -9,7 +9,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - [x] Spec Kit initialised (Claude + Codex) and agent skills installed
 - [ ] Constitution confirmed by lead (draft v1.0 in place)
 - [ ] ADR-0001 overlay mechanism decided (spike)
-- [ ] Role split + owners assigned (lead)
+- [x] Role split + owners assigned (3 devs + 2 assets; see `docs/roles/`)
 
 ## Milestone 1: Core Engine (PDF Phase 1)
 - [ ] 001 drift data model (reminders, notes, timers, meds, events, queue, quiet apps)
@@ -43,12 +43,12 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 ## Spec index
 | ID | Name | Depends on | Owner | Status |
 |---|---|---|---|---|
-| 001 | drift data model | none | TBD | todo |
-| 002 | reminder scheduler | 001 | TBD | todo |
-| 003 | OJO FSM + dialogue | none | TBD | todo |
-| 004 | context_gate bridge | none | TBD | todo |
-| 005 | overlay engine | 004, ADR-0001 | TBD | todo |
-| 006 | deferred queue | 001, 002, 004 | TBD | todo |
-| 007 | Sanctuary hub UI | 001 | TBD | todo |
-| 008 | notes/alarm/timer/meds/events | 001, 002 | TBD | todo |
-| 009 | permission onboarding | 004, 005 | TBD | todo |
+| 001 | drift data model | none | Dev 3 | todo |
+| 002 | reminder scheduler | 001 | Dev 2 | todo |
+| 003 | OJO FSM + dialogue | none | Dev 2 | todo |
+| 004 | context_gate bridge | none | Dev 1 | todo |
+| 005 | overlay engine | 004, ADR-0001 | Dev 1 | todo |
+| 006 | deferred queue | 001, 002, 004 | Dev 2 | todo |
+| 007 | Sanctuary hub UI | 001 | Assets 1 | todo |
+| 008 | notes/alarm/timer/meds/events | 001, 002 | Dev 3 (logic) + Assets 1 (screens) | todo |
+| 009 | permission onboarding | 004, 005 | Dev 1 (logic) + Assets 1 (screens) | todo |
