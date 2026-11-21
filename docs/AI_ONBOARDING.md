@@ -2,6 +2,9 @@
 
 You are helping a teammate on **WIJIT**, a student Android app. Read this whole file, then follow the "Read order" before writing any code. If anything here conflicts with a deeper file, the deeper file wins and you should tell the user.
 
+## 0. First, ask the user their role
+Before anything else, ask: "Which role are you: Dev 1, Dev 2, Dev 3, Assets 1 or Assets 2?" Do not continue until they answer. Then read `docs/roles/<their role file>` and follow it. Use role numbers only, never personal names.
+
 ## 1. The goal in one paragraph
 WIJIT is an Android reminder companion. A mascot called **OJO** peeks in through a translucent, non-focusable corner overlay on top of whatever app the user is using, shows a short speech bubble and a one-tap action, and retracts by itself after 8–12 s. It stays quiet (queues soft nudges for later) while the user is gaming, in fullscreen video, on a call, or in Do-Not-Disturb. Everything is local: no network, no analytics, no runtime LLM. It is a course final project (graded, with a panel defense) from Team KHABoRg, lead **Karl**. Android only.
 

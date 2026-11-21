@@ -15,7 +15,7 @@ The team is **3 developers + 2 assets members**. Each role has its own file with
 2. Open **your role file** and read it fully, including its "First step" section (the ready-to-paste `/speckit-specify` prompts).
    - Spec numbers must match `ROADMAP.md` (Spec Kit auto-numbers otherwise, and parallel branches would all become `001`).
 3. Make a branch for your first spec: `feat/NNN-short-name`. Never commit to `main`.
-4. Start your AI agent in the repo and paste this prompt (change the role file name):
+4. Start your AI agent in the repo. **It will first ask which role you are; answer with Dev 1, Dev 2, Dev 3, Assets 1 or Assets 2.** Then paste this prompt (change the role file name):
 
 ```
 Read AGENTS.md and docs/roles/<my-role-file>.md. I am that role. Work on the first
