@@ -49,3 +49,18 @@ Later: spec 009 (permission flow) the same way. **Spec numbers must match `ROADM
 - To Dev 2: the frozen `ContextGate` contract and `FakeContextGate` (checkpoint 3).
 - From Assets 2: the speech bubble and OJO art. Swap them into the overlay when ready.
 - From Dev 2: the state list and the OJO state machine for poses and timing.
+
+## Status (updated 2026-11-21): Dev 1 is complete
+All six checkpoints are done and merged, and the follow-ups too (Patrol overlay test, background-survival checks, release signing, review checklist). Specs delivered: 004 context gate, 005 overlay engine, 009 permission flow, 011 background service. Evidence and limits are in each spec's `verification.md`.
+
+**Still open for Dev 1:**
+- **Final wiring and the final release build.** Blocked until Dev 2's brain, Dev 3's data layer and the Assets screens are merged. Plug the scheduler and OJO state machine into `lib/background/background_entrypoint.dart` (`backgroundMain`) and the view-models into the screens; then follow `docs/RELEASE.md`.
+- **A real call check.** In-call and fullscreen-video logic is verified only through a debug harness; a real call (for example a Zoom or Meet meeting joined alone) is still to do. See `specs/004-context-gate/verification.md`.
+- **Review gate.** Use `docs/REVIEW_CHECKLIST.md` on every teammate pull request.
+- **Other phones.** Tested on one Android 15 phone and an Android 17 emulator only.
+
+**What already exists for the other roles (built by Dev 1, so nobody redoes it):**
+- **Dev 2:** the `ContextGate` contract with `FakeContextGate`, bubble events, and the background Dart entrypoint where the brain runs (`specs/004-context-gate/contracts/context-gate-channel.md`). The state machine, suppression policy, scheduler and queue are untouched and are Dev 2's to write.
+- **Dev 3:** nothing in `lib/data/`. The foreground service already exists (spec 011), so the hard-reminder research note can build on it.
+- **Assets 1:** a minimal app shell and permission explanation screens (`lib/main.dart`, `lib/ui/onboarding/`) with the graded hierarchy; restyle them, keep `PermissionViewModel`.
+- **Assets 2:** a placeholder speech bubble (`lib/overlay/overlay_entrypoint.dart`, `PlaceholderBubble`) that keeps `Container -> Row -> (Text, Button)`; replace it, keeping its three inputs (text, action label, callback).
