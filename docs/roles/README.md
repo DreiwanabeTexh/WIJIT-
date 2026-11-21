@@ -46,6 +46,9 @@ Rule: when a real part is ready, it replaces the fake **without changing the int
 
 After a contract is frozen, changing it needs a note in the spec and a heads-up to everyone who uses it.
 
+## Freedom within your role
+You decide how to build your own part, as long as it completes the app, matches the project proposal (`docs/PRD.md`, `docs/ARCHITECTURE.md`, `AGENTS.md`) and stays inside your role and folders. Changing a written rule needs a short ADR and the lead's approval. Touching another role's folders needs that person's agreement.
+
 ## Shared rules
 - One branch per spec. Write the test first and watch it fail.
 - Review pairs: **Dev 1 ↔ Dev 2**, **Dev 3 reviews Assets 1 and Assets 2**, **Assets 1 ↔ Assets 2** read each other's UI pull requests. Dev 1 takes a final look at anything near the overlay.
