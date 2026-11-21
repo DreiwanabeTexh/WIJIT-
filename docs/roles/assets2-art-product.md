@@ -1,6 +1,6 @@
 # Assets 2: Art + Product
 
-**Assigned to:** ____________ 
+**Assigned to:** Assets 2
 
 ## What this role is
 Assets 2 makes OJO's art and poses, the app icon, and the speech bubble widget, which Dev 1 later hosts inside the overlay. You also build the beta feedback form and prepare the demo script and slides for the final defense.

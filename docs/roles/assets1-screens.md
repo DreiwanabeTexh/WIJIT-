@@ -1,6 +1,6 @@
 # Assets 1: Screens
 
-**Assigned to:** ____________ 
+**Assigned to:** Assets 1
 
 ## What this role is
 Assets 1 builds everything the user sees inside the app: the Sanctuary hub and app shell, the quick-reminder bar, the screens for notes, alarm, timer, meds and events, and the permission explanation screens. You start with Dev 3's **fake view-models**, so you never wait for the database.

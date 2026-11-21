@@ -1,6 +1,6 @@
 # Dev 1: Native + Overlay
 
-**Assigned to:** ____________ 
+**Assigned to:** Dev 1
 
 ## What this role is
 Dev 1 handles everything that touches Android. You build the overlay that makes OJO peek in over other apps without taking focus and retracts by itself after 8 to 12 seconds. You also build the context gate, which reports what the phone is doing (game open, call active, Do Not Disturb on, fullscreen video), and the progressive permission flow. You own the final wiring in `lib/main.dart` and the release APK.

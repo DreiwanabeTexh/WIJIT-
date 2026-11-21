@@ -67,7 +67,3 @@ patrol test
 3. Work through your checkpoints (test first). Commit small.
 4. Before opening a pull request: `dart format .`, `dart analyze`, `flutter test`.
 5. Open a pull request; your review partner (see `docs/roles/README.md`) reviews it. Never commit to `main` directly.
-
-## Open items for the lead (Karl)
-- Confirm the constitution in `.specify/memory/constitution.md` (still marked "pending lead confirmation").
-- Fill in the "Assigned to" line in each role file in `docs/roles/`.
