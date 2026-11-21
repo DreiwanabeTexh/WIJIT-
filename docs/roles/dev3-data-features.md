@@ -35,7 +35,7 @@ Repository interfaces (`ReminderRepository`, `DeferredQueueRepository`, and one 
 **Spec numbers must match `ROADMAP.md`.** Spec Kit auto-numbers specs, and parallel branches would all become `001`. Always tell it the number explicitly (for example "use feature number 004 and short name context-gate"; the script supports `-Number`).
 
 ## Checkpoints
-- [ ] **1. Fakes first (week 1).** Repository interfaces with in-memory fakes, plus a fake view-model for the hub, notes, alarm, timer, meds and events screens. *Done when:* Dev 2 and Assets 1 can build against them. Announce it to the team.
+- [x] **1. Fakes first (week 1).** Repository interfaces with in-memory fakes, plus a fake view-model for the hub, notes, alarm, timer, meds and events screens. *Done when:* Dev 2 and Assets 1 can build against them. Announce it to the team.
 - [ ] **2. drift schema.** Tables for `reminders`, `reminder_instances`, `deferred_queue`, `notes`, `timers`, `meds`, `events`, `quiet_apps`, `settings`, with repositories. *Done when:* repository tests pass on an in-memory DB.
 - [ ] **3. Real view-models.** Replace the fake data with the repositories for each screen. *Done when:* each view-model has tests and exposes the same interface as its fake.
 - [ ] **4. Feature logic (008).** Notes, alarm, timer, meds and events (including birthdays). *Done when:* tests cover create, edit, delete and "what is due".
