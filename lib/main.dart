@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-// Keeps the overlay entrypoint (run by the second FlutterEngine) in release
-// builds; see spec 005.
-// ignore: unused_import
-import 'overlay/overlay_entrypoint.dart';
+// Keep the overlay (spec 005) and background (spec 011) entrypoints, which run
+// on other FlutterEngines, in release builds.
+import 'background/background_entrypoint.dart'; // ignore: unused_import
+import 'overlay/overlay_entrypoint.dart'; // ignore: unused_import
 import 'platform/context_gate.dart';
 import 'platform/method_channel_context_gate.dart';
 import 'platform/overlay_event.dart';
@@ -53,6 +53,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
   late final PermissionViewModel _permissions;
   StreamSubscription<OverlayEvent>? _events;
   String? _lastBubble;
+  bool _background = false;
 
   @override
   void initState() {
@@ -60,6 +61,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
     _gate = widget.gate ?? MethodChannelContextGate();
     _permissions = PermissionViewModel(_gate);
     _permissions.refresh(); // reads only; never requests
+    _refreshBackground();
     WidgetsBinding.instance.addObserver(this);
     _events = _gate.overlayEvents.listen((e) {
       if (!mounted) return;
@@ -83,7 +85,28 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Back from system settings (or anywhere): re-check both permissions.
-    if (state == AppLifecycleState.resumed) _permissions.onResumed();
+    if (state == AppLifecycleState.resumed) {
+      _permissions.onResumed();
+      _refreshBackground();
+    }
+  }
+
+  Future<void> _refreshBackground() async {
+    final running = await _gate.isBackgroundRunning();
+    if (mounted) setState(() => _background = running);
+  }
+
+  Future<void> _setBackground(bool on) async {
+    try {
+      if (on) {
+        await _gate.startBackground();
+      } else {
+        await _gate.stopBackground();
+      }
+      if (mounted) setState(() => _background = on);
+    } on PlatformException {
+      _say(on ? 'Could not start background mode.' : 'Could not stop it.');
+    }
   }
 
   void _say(String message) {
@@ -128,6 +151,15 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
               onPressed: _showOjo,
               child: const Text('Show OJO'),
             ),
+          ),
+          SwitchListTile(
+            title: const Text('Keep OJO running in the background'),
+            subtitle: const Text(
+              'So OJO can still peek in after you close the app. A small '
+              'notification shows while it is on. You can turn it off any time.',
+            ),
+            value: _background,
+            onChanged: _setBackground,
           ),
           if (_lastBubble != null)
             Padding(
