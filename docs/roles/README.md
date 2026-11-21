@@ -5,7 +5,7 @@ The team is **3 developers + 2 assets members**. Each role has its own file with
 | Role | File | Problem it solves | Main folders |
 |---|---|---|---|
 | **Dev 1: Native + Overlay** | [dev1-native-overlay.md](dev1-native-overlay.md) | Show OJO over other apps without stealing focus; report the phone's facts correctly | `android/`, `lib/platform/` |
-| **Dev 2: Brain + Scheduler** (low-AI role) | [dev2-brain-scheduler.md](dev2-brain-scheduler.md) | Decide when OJO speaks and when it stays quiet | `lib/domain/` |
+| **Dev 2: Ideator + Brain + Scheduler** | [dev2-brain-scheduler.md](dev2-brain-scheduler.md) | Decide when OJO speaks and when it stays quiet | `lib/domain/` |
 | **Dev 3: Data + Features** | [dev3-data-features.md](dev3-data-features.md) | Store reminders locally; give the UI clean data | `lib/data/`, view-models |
 | **Assets 1: Screens** | [assets1-screens.md](assets1-screens.md) | Build every in-app screen | `lib/ui/` |
 | **Assets 2: Art + Product** | [assets2-art-product.md](assets2-art-product.md) | OJO's look, speech bubble, beta form, demo and slides | `assets/`, `docs/` |
