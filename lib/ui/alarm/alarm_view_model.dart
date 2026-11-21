@@ -26,10 +26,10 @@ abstract class AlarmViewModel extends ChangeNotifier {
 /// Checkpoint 1 fake implementation for Assets 1's Alarm screen.
 class FakeAlarmViewModel extends AlarmViewModel {
   FakeAlarmViewModel({
-    Clock clock = const SystemClock(),
+    Clock? clock,
     bool seeded = true,
     List<Reminder>? initialAlarms,
-  }) : _clock = clock {
+  }) : _clock = clock ?? const SystemClock() {
     final now = _clock.now();
     final seed = initialAlarms ?? (seeded ? _defaultAlarms(now) : const []);
     _repo = InMemoryReminderRepository(initialReminders: seed);

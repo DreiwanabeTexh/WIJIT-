@@ -28,10 +28,10 @@ abstract class MedsViewModel extends ChangeNotifier {
 /// Checkpoint 1 fake implementation for Assets 1's Meds screen.
 class FakeMedsViewModel extends MedsViewModel {
   FakeMedsViewModel({
-    Clock clock = const SystemClock(),
+    Clock? clock,
     bool seeded = true,
     List<Medication>? initialMedications,
-  }) : _clock = clock {
+  }) : _clock = clock ?? const SystemClock() {
     final now = _clock.now();
     final seed =
         initialMedications ?? (seeded ? _defaultMedications(now) : const []);

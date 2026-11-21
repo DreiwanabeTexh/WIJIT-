@@ -31,10 +31,10 @@ abstract class EventsViewModel extends ChangeNotifier {
 /// Checkpoint 1 fake implementation for Assets 1's Events screen.
 class FakeEventsViewModel extends EventsViewModel {
   FakeEventsViewModel({
-    Clock clock = const SystemClock(),
+    Clock? clock,
     bool seeded = true,
     List<ScheduleEvent>? initialEvents,
-  }) : _clock = clock {
+  }) : _clock = clock ?? const SystemClock() {
     final now = _clock.now();
     final seed = initialEvents ?? (seeded ? _defaultEvents(now) : const []);
     _repo = InMemoryEventRepository(initialEvents: seed);
