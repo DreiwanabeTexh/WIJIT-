@@ -1,0 +1,19 @@
+# Contract: MethodChannel `com.wijit/context_gate`
+
+Frozen once Dev 2 confirms. After that, changes need a note in this file and a heads-up to Dev 2 and anyone using the gate.
+
+| Method | Arguments | Result |
+|---|---|---|
+| `snapshot` | none | map with keys `foregroundPackage` (string or null), `isGameLikely`, `isFullscreenLandscapeVideo`, `isInCall`, `isDnd` (bool or null) |
+| `hasOverlayPermission` | none | bool |
+| `hasUsageAccess` | none | bool |
+| `requestOverlayPermission` | none | null (opens system settings) |
+| `requestUsageAccess` | none | null (opens system settings) |
+| `showOverlay` | map: `pose` (string), `text` (string), `actionLabel` (string), `corner` (`bottomLeft` or `bottomRight`) | null; **not implemented in spec 004** (native answers "not implemented"; real behaviour in spec 005) |
+| `hideOverlay` | none | null; same note as `showOverlay` |
+
+Rules:
+- Native reports facts only. No suppression decisions cross this channel.
+- A fact that cannot be determined is sent as `null`, never as `false`.
+- Native never requests a permission by itself; it opens settings only when `request*` is called.
+- Foreground-app data is never stored or sent off the device.

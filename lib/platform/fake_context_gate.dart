@@ -1,0 +1,51 @@
+import 'context_gate.dart';
+import 'context_snapshot.dart';
+import 'overlay_request.dart';
+
+/// Test double: returns scripted snapshots and records what the app asked for.
+/// Pure Dart, no device needed.
+class FakeContextGate implements ContextGate {
+  FakeContextGate(
+    List<ContextSnapshot> script, {
+    this.hasOverlay = false,
+    this.hasUsage = false,
+  }) : _script = List.unmodifiable(script);
+
+  final List<ContextSnapshot> _script;
+
+  /// Flip these in a test to act like the user granted a permission.
+  bool hasOverlay;
+  bool hasUsage;
+
+  int snapshotCount = 0;
+  final List<OverlayRequest> shownRequests = [];
+  int hideCount = 0;
+  int overlayPermissionRequests = 0;
+  int usageAccessRequests = 0;
+
+  @override
+  Future<ContextSnapshot> snapshot() async {
+    final i = snapshotCount++;
+    if (_script.isEmpty) return const ContextSnapshot.unavailable();
+    return _script[i < _script.length ? i : _script.length - 1];
+  }
+
+  @override
+  Future<bool> hasOverlayPermission() async => hasOverlay;
+
+  @override
+  Future<bool> hasUsageAccess() async => hasUsage;
+
+  @override
+  Future<void> requestOverlayPermission() async => overlayPermissionRequests++;
+
+  @override
+  Future<void> requestUsageAccess() async => usageAccessRequests++;
+
+  @override
+  Future<void> showOverlay(OverlayRequest request) async =>
+      shownRequests.add(request);
+
+  @override
+  Future<void> hideOverlay() async => hideCount++;
+}
