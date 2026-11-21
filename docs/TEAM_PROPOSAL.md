@@ -1,8 +1,8 @@
 # WIJIT: Proposed 5-person split (3 developers + 2 UI/assets)
 
-> **STATUS: PROPOSAL, NOT APPROVED.** Drafted by Claude for Karl (lead) to react to. Names below are placeholders until the lead assigns them. Until approved, `AGENTS.md` still says "role split TBD": ask the lead before touching `platform/` or `android/`.
+> **STATUS: LOCKED (3 developers + 2 assets members).** The per-role descriptions, checkpoints and AI instructions now live in [`docs/roles/`](roles/README.md), which is the source of truth. This file keeps the reasoning behind the split. In this file D1/D2/D3 = Dev 1/2/3 and U1/U2 = Assets 1/2.
 >
-> This replaces the earlier 5-developer draft. The team is 3 developers (native, brain, data) and 2 members who own UI and assets.
+> This replaces the earlier 5-developer draft.
 
 ## How the split was chosen
 1. **Cut along the architecture seams** (`ui/ domain/ data/ platform/ + Kotlin`), so each person mostly owns different folders and merge conflicts stay rare.
