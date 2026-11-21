@@ -9,6 +9,9 @@ enum AppPermission {
 
   /// "Usage access": lets OJO know which app is in front (game detection).
   usageAccess,
+
+  /// "Notifications": lets the keep-watch notice of background mode show.
+  notifications,
 }
 
 /// State and steps of the progressive permission flow (spec 009).
@@ -24,6 +27,7 @@ class PermissionViewModel extends ChangeNotifier {
 
   bool overlayGranted = false;
   bool usageGranted = false;
+  bool notificationsGranted = false;
 
   /// Which permission's explanation is on screen, if any.
   AppPermission? explaining;
@@ -41,6 +45,7 @@ class PermissionViewModel extends ChangeNotifier {
   Future<void> refresh() async {
     overlayGranted = await _gate.hasOverlayPermission();
     usageGranted = await _gate.hasUsageAccess();
+    notificationsGranted = await _gate.hasNotificationPermission();
     notifyListeners();
   }
 
@@ -76,6 +81,8 @@ class PermissionViewModel extends ChangeNotifier {
           await _gate.requestOverlayPermission();
         case AppPermission.usageAccess:
           await _gate.requestUsageAccess();
+        case AppPermission.notifications:
+          await _gate.requestNotificationPermission();
       }
     } catch (_) {
       waitingForSettings = false;
