@@ -53,3 +53,4 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 | 008 | notes/alarm/timer/meds/events | 001, 002 | Dev 3 (logic) + Assets 1 (screens) | todo |
 | 009 | permission onboarding | 004, 005 | Dev 1 (logic) + Assets 1 (screens) | done (minimal screens) |
 | 010 | speech bubble + OJO art | none | Assets 2 | todo |
+| 011 | background service (OJO keeps watch with the app closed) | 004, 005 | Dev 1 | done |

@@ -56,6 +56,13 @@ class MethodChannelContextGate implements ContextGate {
   Future<bool> hasUsageAccess() => _bool('hasUsageAccess');
 
   @override
+  Future<bool> hasNotificationPermission() => _bool('hasNotificationPermission');
+
+  @override
+  Future<void> requestNotificationPermission() =>
+      _channel.invokeMethod<void>('requestNotificationPermission');
+
+  @override
   Future<void> requestOverlayPermission() =>
       _channel.invokeMethod<void>('requestOverlayPermission');
 
@@ -69,6 +76,16 @@ class MethodChannelContextGate implements ContextGate {
 
   @override
   Future<void> hideOverlay() => _channel.invokeMethod<void>('hideOverlay');
+
+  @override
+  Future<void> startBackground() =>
+      _channel.invokeMethod<void>('startBackground');
+
+  @override
+  Future<void> stopBackground() => _channel.invokeMethod<void>('stopBackground');
+
+  @override
+  Future<bool> isBackgroundRunning() => _bool('isBackgroundRunning');
 
   Future<bool> _bool(String method) async {
     try {

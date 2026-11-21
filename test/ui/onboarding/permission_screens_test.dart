@@ -28,8 +28,9 @@ void main() {
     await pump(tester);
     expect(find.text('Display over other apps'), findsOneWidget);
     expect(find.text('Usage access'), findsOneWidget);
+    expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Granted'), findsOneWidget);
-    expect(find.text('Not granted'), findsOneWidget);
+    expect(find.text('Not granted'), findsNWidgets(2));
     expect(gate.overlayPermissionRequests, 0);
     expect(gate.usageAccessRequests, 0);
   });
@@ -55,6 +56,18 @@ void main() {
     expect(gate.usageAccessRequests, 1);
     expect(gate.overlayPermissionRequests, 0);
     expect(find.text('Continue'), findsNothing);
+  });
+
+  testWidgets('Notifications explains the keep-watch notice, then Continue asks',
+      (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('Notifications'));
+    await tester.pump();
+    expect(find.textContaining('notification'), findsWidgets);
+    expect(gate.notificationPermissionRequests, 0);
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    expect(gate.notificationPermissionRequests, 1);
   });
 
   testWidgets('Not now closes the explanation and requests nothing',

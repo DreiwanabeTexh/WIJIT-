@@ -16,6 +16,7 @@ import android.os.Process
 import android.provider.Settings
 import android.view.Display
 import android.view.Surface
+import com.wijit.wijit.background.OjoService
 import com.wijit.wijit.overlay.EndReason
 import com.wijit.wijit.overlay.OverlayController
 import io.flutter.plugin.common.BinaryMessenger
@@ -34,8 +35,11 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
 
     private var channel: MethodChannel? = null
 
-    private val overlay = OverlayController(context) { reason ->
-        // Native -> Dart. Exactly one of these per bubble that ends by itself or by tap.
+    /** One bubble owner for the whole process (shared with the background service). */
+    private val overlay = OverlayController.get(context)
+
+    // Native -> Dart. Exactly one of these per bubble that ends by itself or by tap.
+    private val overlayListener: (EndReason) -> Unit = { reason ->
         val name = when (reason) {
             EndReason.ACTION_TAPPED -> "actionTapped"
             EndReason.RETRACTED -> "retracted"
@@ -43,14 +47,16 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
         channel?.invokeMethod("overlayEvent", name)
     }
 
+    /** Attach to an engine (the app screen's, or the background service's). Several can coexist. */
     fun register(messenger: BinaryMessenger) {
-        active?.shutdown() // a recreated Activity must not leave an old bubble behind
-        active = this
+        unregister()
         channel = MethodChannel(messenger, CHANNEL).also { it.setMethodCallHandler(this) }
+        overlay.addListener(overlayListener)
     }
 
-    private fun shutdown() {
-        overlay.hide()
+    /** Detach when that engine goes away. Does not touch a bubble that is showing. */
+    fun unregister() {
+        overlay.removeListener(overlayListener)
         channel?.setMethodCallHandler(null)
         channel = null
     }
@@ -60,6 +66,15 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
             "snapshot" -> result.success(snapshot())
             "hasOverlayPermission" -> result.success(hasOverlayPermission())
             "hasUsageAccess" -> result.success(hasUsageAccess())
+            "hasNotificationPermission" -> result.success(hasNotificationPermission())
+            "requestNotificationPermission" -> {
+                // Opens this app's notification settings; the app re-checks when the user returns.
+                openSettings(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                )
+                result.success(null)
+            }
             "requestOverlayPermission" -> {
                 openSettings(
                     Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
@@ -75,7 +90,23 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
                 overlay.hide()
                 result.success(null)
             }
+            "startBackground" -> startBackground(call, result)
+            "stopBackground" -> {
+                OjoService.stop(context)
+                result.success(null)
+            }
+            "isBackgroundRunning" -> result.success(OjoService.running)
             else -> result.notImplemented()
+        }
+    }
+
+    private fun startBackground(call: MethodCall, result: MethodChannel.Result) {
+        try {
+            // `demoNudgeInSeconds` is a development aid; the app itself never sends it.
+            OjoService.start(context, call.argument<Int>("demoNudgeInSeconds"))
+            result.success(null)
+        } catch (e: Exception) {
+            result.error("service_failed", e.message, null)
         }
     }
 
@@ -171,6 +202,10 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
 
     private fun hasOverlayPermission(): Boolean = Settings.canDrawOverlays(context)
 
+    private fun hasNotificationPermission(): Boolean = runCatching {
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
+    }.getOrDefault(false)
+
     @Suppress("DEPRECATION")
     private fun hasUsageAccess(): Boolean = runCatching {
         val ops = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
@@ -191,7 +226,6 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
 
     companion object {
         const val CHANNEL = "com.wijit/context_gate"
-        private var active: ContextGateHandler? = null
         private const val FOREGROUND_LOOKBACK_MS = 24L * 60 * 60 * 1000
     }
 }

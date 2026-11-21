@@ -1,8 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/main.dart';
 import 'package:wijit/platform/fake_context_gate.dart';
 import 'package:wijit/platform/overlay_event.dart';
+
+class _FailingBackgroundGate extends FakeContextGate {
+  _FailingBackgroundGate() : super(const []);
+
+  @override
+  Future<void> startBackground() async =>
+      throw PlatformException(code: 'service_failed');
+}
 
 void main() {
   late FakeContextGate gate;
@@ -70,5 +79,51 @@ void main() {
     gate.emitOverlayEvent(OverlayEvent.actionTapped);
     await tester.pumpAndSettle();
     expect(find.textContaining('tapped'), findsOneWidget);
+  });
+
+  group('background mode switch', () {
+    const label = 'Keep OJO running in the background';
+
+    testWidgets('is off by default and starting is opt-in', (tester) async {
+      await pump(tester);
+      expect(find.text(label), findsOneWidget);
+      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+          isFalse);
+      expect(gate.backgroundStarts, 0, reason: 'nothing starts by itself');
+    });
+
+    testWidgets('reflects a service that is already running', (tester) async {
+      gate.backgroundRunning = true;
+      await pump(tester);
+      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+          isTrue);
+    });
+
+    testWidgets('turning it on starts, turning it off stops', (tester) async {
+      await pump(tester);
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(gate.backgroundStarts, 1);
+      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+          isTrue);
+
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(gate.backgroundStops, 1);
+      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+          isFalse);
+    });
+
+    testWidgets('a failure to start leaves it off and says so',
+        (tester) async {
+      final failing = _FailingBackgroundGate();
+      await tester.pumpWidget(MyApp(gate: failing));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+          isFalse);
+      expect(find.textContaining('Could not start'), findsOneWidget);
+    });
   });
 }

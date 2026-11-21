@@ -1,0 +1,10 @@
+# Tasks: Background Service (spec 011)
+
+- [x] **T1 Contract.** Tests: `fake_context_gate_test.dart` (start/stop/isRunning track state and counts; start twice keeps one running state); `method_channel_context_gate_test.dart` (calls the three methods; `isBackgroundRunning` is false on failure). Code: `context_gate.dart`, `fake_context_gate.dart`, `method_channel_context_gate.dart`.
+- [x] **T2 DemoNudger + background entrypoint.** Test `test/background/demo_nudger_test.dart`: `nudgeIn(5 s)` requests exactly one bubble after 5 s and none before; no call means no bubble; a refused request (no overlay permission) does not crash. Code: `lib/background/background_entrypoint.dart`.
+- [x] **T3 App switch.** Test `widget_test.dart`: the shell shows a "Keep OJO running in the background" switch reflecting `isBackgroundRunning`; turning it on calls `startBackground`, off calls `stopBackground`; a failure shows a message and leaves it off. Code: `lib/main.dart`.
+- [x] **T4 Native: singleton overlay + handler lifecycle.** `OverlayController` becomes process-wide with listeners; `ContextGateHandler` registers/unregisters without shutting another handler down; `MainActivity` unregisters in `cleanUpFlutterEngine`. Proof: spec 005 behaviour unchanged (re-run its device checks quickly), `./gradlew test`, build.
+- [x] **T5 Native: OjoService + manifest + handler methods.** Foreground service with channel, ongoing notification, one headless engine running `backgroundMain`, same handler registered on it; `startBackground`, `stopBackground`, `isBackgroundRunning` answered; manifest entries.
+- [x] **T6 Debug tool.** `tool/background_debug.dart`: start, stop, "nudge in 20 s".
+- [x] **T7 Device proof.** Service listed and notification visible; swipe the app away; nudge arrives over another app; stop removes everything; start twice leaves one instance; idle memory measured (release). Record in `verification.md`.
+- [x] **T8** `dart analyze`, `flutter test`, `./gradlew test` green; ROADMAP and spec 004 contract note; tell Dev 2 where their brain plugs in.

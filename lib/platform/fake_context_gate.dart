@@ -12,6 +12,7 @@ class FakeContextGate implements ContextGate {
     List<ContextSnapshot> script, {
     this.hasOverlay = false,
     this.hasUsage = false,
+    this.hasNotifications = false,
   }) : _script = List.unmodifiable(script);
 
   final List<ContextSnapshot> _script;
@@ -19,12 +20,14 @@ class FakeContextGate implements ContextGate {
   /// Flip these in a test to act like the user granted a permission.
   bool hasOverlay;
   bool hasUsage;
+  bool hasNotifications;
 
   int snapshotCount = 0;
   final List<OverlayRequest> shownRequests = [];
   int hideCount = 0;
   int overlayPermissionRequests = 0;
   int usageAccessRequests = 0;
+  int notificationPermissionRequests = 0;
 
   @override
   Future<ContextSnapshot> snapshot() async {
@@ -40,7 +43,14 @@ class FakeContextGate implements ContextGate {
   Future<bool> hasUsageAccess() async => hasUsage;
 
   @override
+  Future<bool> hasNotificationPermission() async => hasNotifications;
+
+  @override
   Future<void> requestOverlayPermission() async => overlayPermissionRequests++;
+
+  @override
+  Future<void> requestNotificationPermission() async =>
+      notificationPermissionRequests++;
 
   @override
   Future<void> requestUsageAccess() async => usageAccessRequests++;
@@ -51,6 +61,25 @@ class FakeContextGate implements ContextGate {
 
   @override
   Future<void> hideOverlay() async => hideCount++;
+
+  bool backgroundRunning = false;
+  int backgroundStarts = 0;
+  int backgroundStops = 0;
+
+  @override
+  Future<void> startBackground() async {
+    backgroundStarts++;
+    backgroundRunning = true;
+  }
+
+  @override
+  Future<void> stopBackground() async {
+    backgroundStops++;
+    backgroundRunning = false;
+  }
+
+  @override
+  Future<bool> isBackgroundRunning() async => backgroundRunning;
 
   final _events = StreamController<OverlayEvent>.broadcast();
 

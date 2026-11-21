@@ -94,6 +94,45 @@ void main() {
     });
   });
 
+  group('notification permission', () {
+    test('maps the native bool and defaults to false on failure', () async {
+      stub((call) async => call.method == 'hasNotificationPermission');
+      expect(await gate.hasNotificationPermission(), isTrue);
+      stub((call) async => throw PlatformException(code: 'boom'));
+      expect(await gate.hasNotificationPermission(), isFalse);
+    });
+
+    test('request invokes the matching native method', () async {
+      stub((call) async => null);
+      await gate.requestNotificationPermission();
+      expect(calls.single.method, 'requestNotificationPermission');
+    });
+  });
+
+  group('background mode', () {
+    test('start and stop invoke the matching native methods', () async {
+      stub((call) async => null);
+      await gate.startBackground();
+      await gate.stopBackground();
+      expect(calls.map((c) => c.method), ['startBackground', 'stopBackground']);
+      expect(calls.first.arguments, isNull,
+          reason: 'the app never sends the debug-only nudge argument');
+    });
+
+    test('isBackgroundRunning maps the native bool', () async {
+      stub((call) async => true);
+      expect(await gate.isBackgroundRunning(), isTrue);
+    });
+
+    test('isBackgroundRunning is false when native fails or is missing',
+        () async {
+      stub((call) async => throw PlatformException(code: 'boom'));
+      expect(await gate.isBackgroundRunning(), isFalse);
+      stub(null);
+      expect(await gate.isBackgroundRunning(), isFalse);
+    });
+  });
+
   group('overlay events from native', () {
     Future<void> fromNative(String method, Object? args) async {
       final data =
