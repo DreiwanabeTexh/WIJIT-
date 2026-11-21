@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-21
 
-**Status**: Draft
+**Status**: Implemented (see verification.md)
 
 **Input**: Spec 009: progressive permission onboarding for the overlay permission (SYSTEM_ALERT_WINDOW) and usage access (PACKAGE_USAGE_STATS): a plain-language explanation first, then the system settings screen, then a re-check when the user returns; the app keeps working if the user says no. Solo scope: Dev 1 also builds minimal explanation screens and the app shell that hosts them, which Assets 1 can restyle.
 
