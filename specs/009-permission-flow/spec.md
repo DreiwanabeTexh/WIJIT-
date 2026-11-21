@@ -73,3 +73,4 @@ Without the overlay permission OJO cannot appear; without usage access OJO canno
 - Usage access can be granted only through system settings; for testing it is toggled with `adb`.
 - The app shell here is minimal (permissions list and a "show OJO" test button); the real hub is spec 007.
 - Dev 1 is covering the Assets 1 explanation screens and shell for now because the other members are not working yet.
+- Update (spec 011): a third permission, Notifications, was added to this flow because the background-mode notice is hidden without it.

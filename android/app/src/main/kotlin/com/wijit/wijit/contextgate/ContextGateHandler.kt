@@ -66,6 +66,15 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
             "snapshot" -> result.success(snapshot())
             "hasOverlayPermission" -> result.success(hasOverlayPermission())
             "hasUsageAccess" -> result.success(hasUsageAccess())
+            "hasNotificationPermission" -> result.success(hasNotificationPermission())
+            "requestNotificationPermission" -> {
+                // Opens this app's notification settings; the app re-checks when the user returns.
+                openSettings(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                )
+                result.success(null)
+            }
             "requestOverlayPermission" -> {
                 openSettings(
                     Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
@@ -192,6 +201,10 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
     }.getOrNull()
 
     private fun hasOverlayPermission(): Boolean = Settings.canDrawOverlays(context)
+
+    private fun hasNotificationPermission(): Boolean = runCatching {
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
+    }.getOrDefault(false)
 
     @Suppress("DEPRECATION")
     private fun hasUsageAccess(): Boolean = runCatching {

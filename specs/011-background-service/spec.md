@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-21
 
-**Status**: Draft
+**Status**: Implemented (see verification.md)
 
 **Input**: Follow-up from spec 005's verification: the bubble only works while the app is open. Reminders must fire when the app has been closed, so OJO needs a background component that keeps Dart code alive and can show the bubble. Approved by the lead (2026-11-21): use a foreground service.
 
@@ -73,7 +73,7 @@ The background Dart code is a clearly marked place where OJO's logic (scheduler,
 
 ## Assumptions
 - Android 14+ requires a foreground service type; "special use" fits (a reminder companion that shows an overlay), and is fine for a campus APK (not for Play Store as is).
-- Notifications permission (Android 13+) is declared but not requested in this spec; denying it only hides the notification.
+- Notifications permission (Android 13+): verification showed the keep-watch notice is hidden without it, so it was added as a third permission in the progressive flow (spec 009 pattern: explanation, then the app's notification settings, re-check on return).
 - Auto-start at boot and surviving force-stop are out of scope.
 - The test nudge is a development aid (started through the debug tool); real reminders come from Dev 2's scheduler later.
 - This standing engine costs memory the on-demand bubble engine did not (ADR-0001); it is opt-in and measured here.

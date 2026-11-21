@@ -94,6 +94,21 @@ void main() {
     });
   });
 
+  group('notification permission', () {
+    test('maps the native bool and defaults to false on failure', () async {
+      stub((call) async => call.method == 'hasNotificationPermission');
+      expect(await gate.hasNotificationPermission(), isTrue);
+      stub((call) async => throw PlatformException(code: 'boom'));
+      expect(await gate.hasNotificationPermission(), isFalse);
+    });
+
+    test('request invokes the matching native method', () async {
+      stub((call) async => null);
+      await gate.requestNotificationPermission();
+      expect(calls.single.method, 'requestNotificationPermission');
+    });
+  });
+
   group('background mode', () {
     test('start and stop invoke the matching native methods', () async {
       stub((call) async => null);
