@@ -1,6 +1,6 @@
 # Dev 2: Brain + Scheduler (low-AI role)
 
-**Assigned to:** ____________ 
+**Assigned to:** Dev 2
 
 ## What this role is
 Dev 2 builds OJO's decision-making in plain Dart, with no Android code: the state machine, the dialogue, the suppression rules, the deferred queue, and the scheduler that decides when a reminder is due and whether it is soft or hard. Dev 2 owns the Milestone 2 goal: **no soft nudges during a game**.
