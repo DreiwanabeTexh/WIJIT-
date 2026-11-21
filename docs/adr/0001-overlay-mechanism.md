@@ -1,6 +1,6 @@
 # ADR-0001: Overlay mechanism
 
-- **Status:** Proposed (needs a spike before acceptance)
+- **Status:** Accepted (spike done 2026-11-21)
 - **Date:** 2026-11-20
 - **Deciders:** Karl (lead) + team
 
@@ -13,7 +13,33 @@ OJO must render in a translucent, non-focusable window over *other* apps (`SYSTE
 3. **Hybrid:** native window hosting a `FlutterView`/cached engine started only when needed.
 
 ## Decision
-*Pending.* Spike plan: build the smallest working demo of option 1 and measure RAM, first-frame time and focus behaviour on a real device. Fall back to 3 if too heavy.
+**Option 3 (hybrid).** A native `WindowManager` window (`TYPE_APPLICATION_OVERLAY`, `FLAG_NOT_FOCUSABLE`, translucent, bottom corner) hosts a `FlutterView` backed by a **second `FlutterEngine` that is created only when a nudge appears and destroyed when it retracts**. The engine runs a dedicated Dart entrypoint (`overlayMain`, marked `@pragma('vm:entry-point')`), so the speech bubble stays real Flutter widgets (`Container -> Row -> (Text, Button)`). No third-party package is needed, only the Flutter embedding APIs.
+
+Option 1 (long-lived second engine) is rejected because the RAM cost would be paid all day. Option 2 (pure native view) is rejected because the bubble would not be Flutter widgets, which weakens the graded widget requirement; it remains the fallback if the hybrid proves unreliable on other devices.
+
+## Spike results
+Device: TECNO CL8, Android 15 (physical). Overlay shown over the Settings app. Spike code: branch `spike/adr-0001-overlay` (throwaway, not merged).
+
+| Measure | Option 2: native view | Option 3: hybrid, debug build | Option 3: hybrid, **release build** |
+|---|---|---|---|
+| Time to add the window | 20 ms | 172 ms | **18 ms** |
+| Time to first Flutter frame | n/a | 889 ms | **182 ms** |
+| App RAM (PSS), main UI only | n/a | 256 MB | 88 MB |
+| App RAM (PSS), overlay showing | about unchanged | 357 MB (+102 MB) | **124 MB (+36 MB)** |
+| App RAM (PSS), after retract + engine destroyed | n/a | 282 MB | **95 MB (+6 MB)** |
+| Foreground app kept focus | yes | yes | not re-checked (same window flags) |
+| Retracted after 10 s | yes (log) | yes (log) | yes (log) |
+
+Visual check: screenshots over Settings show a translucent rounded bubble in the bottom-left corner with Flutter-rendered text and button, while Settings stays the focused window.
 
 ## Consequences
-Blocks spec 005 and milestone 1 exit. Record measurements here when decided.
+- Spec 005 builds the hybrid: a Kotlin helper owns the window and engine lifecycle; the Dart `overlayMain` entrypoint renders the speech bubble (built by Assets 2) from an `OverlayRequest`.
+- The engine must be destroyed on retract. A leaked engine would defeat the RAM decision, so a test or log check is part of spec 005.
+- The overlay must still retract within 8-12 s (spike used 10 s) and never take focus.
+- A foreground service will probably be needed so the process stays alive when the app is closed. Not tested in the spike; decide in spec 005.
+
+## Limits of this spike (re-check in spec 005)
+- One device, one run per row. Other Android versions and manufacturers (overlay permission behaviour differs) are untested.
+- Tapping the button inside the overlay, and any interaction while another app is focused, were not tested.
+- The overlay was triggered while the app process was already alive. Starting it from a cold process (no Activity) needs `FlutterLoader` initialisation, which the spike code included but did not exercise from a service.
+- The permission was granted through `adb appops`, not through the in-app progressive flow (spec 009).
