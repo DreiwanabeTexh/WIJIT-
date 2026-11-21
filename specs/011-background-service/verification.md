@@ -34,3 +34,12 @@ Date: 2026-11-21. Device: physical phone (TECNO CL8, Android 15). Debug build wi
 - **Notifications permission** was granted with `pm grant`, not by tapping the system toggle.
 - **A real reminder from the background** is not wired yet; only the development test nudge runs there. Dev 2's scheduler plugs into `backgroundMain`.
 - One phone, one to three trials per check.
+
+## Addendum 2026-11-21: survival under battery restrictions (emulator, Android 17)
+Debug build of the background debug tool on the Pixel 8 emulator; battery unplugged via `dumpsys battery unplug`, restored afterwards.
+| Condition | Result |
+|---|---|
+| Forced deep Doze (`dumpsys deviceidle force-idle deep`), screen off | nudge scheduled for +20 s was shown at +20.4 s and retracted 10 s later; service stayed foreground |
+| Battery saver on, app in the `restricted` standby bucket, screen off | same: shown at +20.4 s, retracted on time, service alive |
+
+So the foreground service and its Dart timer keep running through Doze, battery saver and the restricted bucket on the emulator. **Still untested:** real phones from manufacturers with aggressive background killers, long idle periods (hours), and reboots. Exact alarms for hard reminders (Dev 3's research item) are a separate question.
