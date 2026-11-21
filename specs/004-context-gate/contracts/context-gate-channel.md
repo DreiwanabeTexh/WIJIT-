@@ -1,6 +1,6 @@
 # Contract: MethodChannel `com.wijit/context_gate`
 
-Frozen once Dev 2 confirms. After that, changes need a note in this file and a heads-up to Dev 2 and anyone using the gate.
+**Status: frozen 2026-11-21 (Dev 2 to confirm they can build against it).** After that, changes need a note in this file and a heads-up to Dev 2 and anyone using the gate.
 
 | Method | Arguments | Result |
 |---|---|---|

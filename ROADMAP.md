@@ -13,7 +13,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 
 ## Milestone 1: Core Engine (PDF Phase 1)
 - [ ] 001 drift data model (reminders, notes, timers, meds, events, queue, quiet apps)
-- [ ] 004 `context_gate` native bridge: contract + fake + Kotlin impl
+- [x] 004 `context_gate` native bridge: contract + fake + Kotlin impl (call and fullscreen-video checks still unverified on device; see specs/004-context-gate/verification.md)
 - [ ] 005 corner overlay engine: spawns, non-focusable, auto-retract 8–12 s
 - [ ] 007 Sanctuary hub UI shell (`MyApp → MaterialApp → MyHomePage → Scaffold`)
 - **Exit:** tapping a debug button spawns OJO over another app and it retracts on its own.
