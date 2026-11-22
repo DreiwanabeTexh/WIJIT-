@@ -10,6 +10,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import com.wijit.wijit.MainActivity
+import com.wijit.wijit.alarms.AlarmChannelHandler
 import com.wijit.wijit.contextgate.ContextGateHandler
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
@@ -27,6 +28,7 @@ import io.flutter.plugin.common.MethodChannel
 class OjoService : Service() {
     private var engine: FlutterEngine? = null
     private var gate: ContextGateHandler? = null
+    private var alarms: AlarmChannelHandler? = null
     private var backgroundChannel: MethodChannel? = null
     private var dartReady = false
     private var pendingNudgeSeconds: Int? = null
@@ -56,6 +58,7 @@ class OjoService : Service() {
 
         // Same bridge as the app screen: Dart here can call showOverlay and gets bubble events.
         gate = ContextGateHandler(applicationContext).also { it.register(messenger) }
+        alarms = AlarmChannelHandler(applicationContext).also { it.register(messenger) }
 
         backgroundChannel = MethodChannel(messenger, BACKGROUND_CHANNEL).also { channel ->
             channel.setMethodCallHandler { call, result ->
@@ -119,6 +122,8 @@ class OjoService : Service() {
         running = false
         gate?.unregister() // only this engine's handler; the app screen's keeps working
         gate = null
+        alarms?.unregister()
+        alarms = null
         engine?.destroy()
         engine = null
         backgroundChannel = null
@@ -137,6 +142,7 @@ class OjoService : Service() {
 
         /** [demoNudgeInSeconds] is a development aid used only by tool/background_debug.dart. */
         fun start(context: Context, demoNudgeInSeconds: Int? = null) {
+            BackgroundPrefs.set(context, true) // remembered so a reboot can bring it back (spec 012)
             val intent = Intent(context, OjoService::class.java)
             demoNudgeInSeconds?.let { intent.putExtra(EXTRA_NUDGE_IN_SECONDS, it) }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -147,7 +153,20 @@ class OjoService : Service() {
         }
 
         fun stop(context: Context) {
+            BackgroundPrefs.set(context, false) // the user turned it off: do not restart after a reboot
             context.stopService(Intent(context, OjoService::class.java))
         }
+    }
+}
+
+/** Remembers only whether the user has background mode ON, so it can come back after a reboot. */
+object BackgroundPrefs {
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences("wijit_background", Context.MODE_PRIVATE)
+
+    fun isOn(context: Context): Boolean = prefs(context).getBoolean("on", false)
+
+    fun set(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("on", on).commit()
     }
 }
