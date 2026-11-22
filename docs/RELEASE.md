@@ -25,6 +25,13 @@ A release key was generated on Dev 1's machine with a random password: keystore 
    ```
    With `android/key.properties` present the APK is signed with your key. Without it (everyone else) the build falls back to the debug key, so nobody is blocked.
 
+## Which APK to give testers (smaller downloads)
+`flutter build apk --release` makes one 49 MB APK that contains every phone type. For beta testers build per phone type instead:
+```bash
+flutter build apk --release --split-per-abi
+```
+This makes `app-arm64-v8a-release.apk` (17 MB, almost every phone made in the last several years, including the test phone), `app-armeabi-v7a-release.apk` (15 MB, older 32-bit phones) and `app-x86_64-release.apk` (emulators). Give testers the **arm64** file; use the 49 MB universal APK only if you are unsure which phone a tester has. Checked 2026-11-22: the arm64 release installs from clean on the test phone, launches without a crash, is signed with the beta key, and has no internet permission (`docs/PRIVACY_AUDIT.md`).
+
 ## Things to know
 - **Switching keys needs an uninstall.** A phone that has the debug-signed WIJIT must uninstall it before the release-signed one installs.
 - **Do not share the keystore.** Beta testers receive only the APK.

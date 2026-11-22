@@ -1,0 +1,48 @@
+name: CI
+
+# Runs on every pull request and on pushes to main so the review gate (Dev 1) sees a green or red
+# result before reading code. Local equivalents: `dart analyze`, `flutter test`, `cd android && ./gradlew test`.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dart:
+    name: Analyze and Flutter tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.0
+          cache: true
+      - run: flutter pub get
+      - run: dart analyze
+      - run: flutter test
+
+  kotlin:
+    name: Kotlin unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.0
+          cache: true
+      - run: flutter pub get
+      # gradlew is not committed (Flutter regenerates it); this creates it and local.properties without building.
+      - run: flutter build apk --config-only
+      - name: Kotlin tests
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest
