@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 // Keep the overlay (spec 005) and background (spec 011) entrypoints, which run
 // on other FlutterEngines, in release builds.
 import 'background/background_entrypoint.dart'; // ignore: unused_import
+import 'overlay/ojo_poses.dart';
 import 'overlay/overlay_entrypoint.dart'; // ignore: unused_import
 import 'platform/context_gate.dart';
 import 'platform/method_channel_context_gate.dart';
@@ -54,6 +56,9 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
   StreamSubscription<OverlayEvent>? _events;
   String? _lastBubble;
   bool _background = false;
+
+  /// Debug builds only: the pose picked with the chips (null = the default poses).
+  String? _debugPose;
 
   @override
   void initState() {
@@ -122,8 +127,8 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
       return;
     }
     try {
-      await _gate.showOverlay(const OverlayRequest(
-        pose: 'peek',
+      await _gate.showOverlay(OverlayRequest(
+        pose: _debugPose ?? nudgePose,
         text: 'Had some water lately?',
         actionLabel: 'In a bit',
         corner: OverlayCorner.bottomLeft,
@@ -143,6 +148,17 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
       body: ListView(
         padding: const EdgeInsets.all(8),
         children: [
+          // OJO's picture: provisional art (assets/ojo/), replaced by Assets 2 under the same names.
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 8),
+            child: Center(
+              child: Image.asset(
+                assetForPose(_debugPose ?? restingPose),
+                height: 112,
+                errorBuilder: (context, error, stack) => const SizedBox(height: 112),
+              ),
+            ),
+          ),
           PermissionsSection(viewModel: _permissions),
           const SizedBox(height: 16),
           Padding(
@@ -152,6 +168,28 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
               child: const Text('Show OJO'),
             ),
           ),
+          if (kDebugMode)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Debug: pose for the header and the bubble',
+                      style: Theme.of(context).textTheme.bodySmall),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final pose in ojoPoses)
+                        ChoiceChip(
+                          label: Text(pose),
+                          selected: _debugPose == pose,
+                          onSelected: (on) => setState(() => _debugPose = on ? pose : null),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           SwitchListTile(
             title: const Text('Keep OJO running in the background'),
             subtitle: const Text(
