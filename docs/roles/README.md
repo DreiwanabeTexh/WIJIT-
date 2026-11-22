@@ -1,5 +1,7 @@
 # WIJIT team roles: start here
 
+**Where does the team stand?** See [`docs/PROGRESS.md`](../PROGRESS.md): checkpoints per role, milestones, specs, and work that is pushed but not merged yet. Dev 1 regenerates it when merging (`dart run tool/progress.dart`); anyone can run it.
+
 The team is **3 developers + 2 assets members**. Each role has its own file with a description, the problem it solves, a checkpoint list and instructions for your AI agent.
 
 | Role | File | Problem it solves | Main folders |
