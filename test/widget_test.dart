@@ -78,6 +78,9 @@ void main() {
     await pump(tester);
     gate.emitOverlayEvent(OverlayEvent.actionTapped);
     await tester.pumpAndSettle();
+    // The mascot and the debug chips made the list taller, so scroll down to the status line.
+    await tester.scrollUntilVisible(find.textContaining('tapped'), 200,
+        scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('tapped'), findsOneWidget);
   });
 
@@ -124,6 +127,52 @@ void main() {
       expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
           isFalse);
       expect(find.textContaining('Could not start'), findsOneWidget);
+    });
+  });
+
+  group('mascot', () {
+    Finder ojo(String pose) => find.byWidgetPredicate((w) =>
+        w is Image &&
+        w.image is AssetImage &&
+        (w.image as AssetImage).assetName == 'assets/ojo/ojo_$pose.png');
+
+    testWidgets('OJO rests at the top of the home screen', (tester) async {
+      await pump(tester);
+      expect(ojo('idle'), findsOneWidget);
+    });
+
+    testWidgets('Show OJO uses the peek pose by default', (tester) async {
+      gate.hasOverlay = true;
+      await pump(tester);
+      await tester.tap(find.text('Show OJO'));
+      await tester.pump();
+      expect(gate.shownRequests.single.pose, 'peek');
+    });
+
+    testWidgets('in debug builds you can pick a pose: the header and the bubble use it',
+        (tester) async {
+      gate.hasOverlay = true;
+      await pump(tester);
+      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'talk'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'talk'));
+      await tester.pumpAndSettle();
+      expect(ojo('talk'), findsOneWidget);
+
+      await tester.tap(find.text('Show OJO'));
+      await tester.pump();
+      expect(gate.shownRequests.single.pose, 'talk');
+    });
+
+    testWidgets('picking the same pose again goes back to the default', (tester) async {
+      await pump(tester);
+      final chip = find.widgetWithText(ChoiceChip, 'happy');
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(ojo('happy'), findsOneWidget);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(ojo('idle'), findsOneWidget);
     });
   });
 }
