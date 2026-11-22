@@ -48,3 +48,6 @@ Art and the demo need no spec. For the speech bubble, write one:
 - From Dev 2: the pose list (checkpoint 1).
 - To Dev 1: the speech bubble and art for the overlay.
 - To Assets 1: art for the in-app screens.
+
+## Provisional art already exists (added by Dev 1, so you can see the app now)
+`assets/ojo/` has six placeholder poses (`ojo_idle`, `ojo_peek`, `ojo_talk`, `ojo_happy`, `ojo_sleepy`, `ojo_shh`) and the `assets:` entry is already in `pubspec.yaml`. The overlay shows OJO beside the bubble using them. **Replace the PNGs under the same names** (format and notes in `assets/ojo/README.md`) and the launcher icons in `android/app/src/main/res/mipmap-*/`; no code change is needed. Dev 2 still confirms the final pose list; add or rename poses together with her.

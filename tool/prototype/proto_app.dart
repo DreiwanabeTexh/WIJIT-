@@ -156,40 +156,16 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
   }
 }
 
-/// Placeholder for OJO's art: a purple blob with two eyes.
+/// OJO's picture (provisional art in assets/ojo/, replaced by Assets 2).
 class _OjoFace extends StatelessWidget {
-  const _OjoFace({required this.size});
+  const _OjoFace({required this.pose, required this.size});
 
+  final String pose;
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    Widget eye() => Container(
-          width: size * 0.22,
-          height: size * 0.28,
-          decoration: const BoxDecoration(
-              color: Colors.white, shape: BoxShape.circle),
-          alignment: Alignment.center,
-          child: Container(
-            width: size * 0.1,
-            height: size * 0.1,
-            decoration: const BoxDecoration(
-                color: Colors.black87, shape: BoxShape.circle),
-          ),
-        );
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: Colors.deepPurple.shade300,
-        shape: BoxShape.circle,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [eye(), SizedBox(width: size * 0.12), eye()],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Image.asset('assets/ojo/ojo_$pose.png', width: size, height: size);
 }
 
 class _HomeTab extends StatelessWidget {
@@ -208,7 +184,7 @@ class _HomeTab extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                const _OjoFace(size: 56),
+                _OjoFace(pose: brain.gameMode ? 'shh' : 'idle', size: 64),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
