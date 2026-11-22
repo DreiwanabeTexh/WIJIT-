@@ -22,6 +22,7 @@ Future<void> overlayMain() async {
       alignment: request['corner'] == 'bottomRight'
           ? Alignment.bottomRight
           : Alignment.bottomLeft,
+      pose: request['pose'] as String? ?? 'idle',
       onAction: () => _overlayChannel.invokeMethod<void>('action'),
     ),
   );
@@ -35,11 +36,15 @@ class OverlayApp extends StatelessWidget {
     required this.actionLabel,
     required this.alignment,
     required this.onAction,
+    this.pose = 'idle',
   });
 
   final String text;
   final String actionLabel;
   final Alignment alignment;
+
+  /// Which OJO picture to show beside the bubble (`assets/ojo/ojo_<pose>.png`).
+  final String pose;
   final VoidCallback onAction;
 
   @override
@@ -51,13 +56,47 @@ class OverlayApp extends StatelessWidget {
         color: Colors.transparent,
         child: Align(
           alignment: alignment,
-          child: PlaceholderBubble(
-            text: text,
-            actionLabel: actionLabel,
-            onAction: onAction,
+          // OJO sits on the screen-edge side of the bubble. The bubble widget itself
+          // (graded hierarchy) is unchanged.
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            textDirection: alignment == Alignment.bottomRight
+                ? TextDirection.rtl
+                : TextDirection.ltr,
+            children: [
+              _OjoAvatar(pose: pose),
+              const SizedBox(width: 8),
+              Flexible(
+                child: PlaceholderBubble(
+                  text: text,
+                  actionLabel: actionLabel,
+                  onAction: onAction,
+                ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// OJO's picture. A missing or oddly named pose shows nothing instead of crashing.
+class _OjoAvatar extends StatelessWidget {
+  const _OjoAvatar({required this.pose});
+
+  final String pose;
+
+  static final _plainName = RegExp(r'^[a-z][a-z0-9_]*$');
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_plainName.hasMatch(pose)) return const SizedBox.shrink();
+    return Image.asset(
+      'assets/ojo/ojo_$pose.png',
+      width: 56,
+      height: 56,
+      errorBuilder: (context, error, stack) => const SizedBox.shrink(),
     );
   }
 }
