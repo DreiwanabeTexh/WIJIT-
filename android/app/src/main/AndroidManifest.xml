@@ -10,6 +10,16 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <!-- Android 13+: lets the keep-watch notification show. Declared only; denying it does not stop the service. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Alarms (spec 012): ring with the app closed, show full-screen over the lock screen, come back after a reboot. -->
+    <!-- Exact alarms: Android 12+ requires one of these even for setAlarmClock. USE_EXACT_ALARM (Android 13+) is granted
+         automatically at install, no prompt; SCHEDULE_EXACT_ALARM covers Android 12/12L (granted by default there).
+         Fine for the closed campus APK; Google Play restricts USE_EXACT_ALARM to alarm/calendar apps. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <application
         android:label="wijit"
         android:name="${applicationName}"
@@ -44,6 +54,24 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Reminder companion that shows a small overlay while other apps are in use"/>
         </service>
+        <receiver android:name=".alarms.AlarmReceiver" android:exported="false"/>
+        <receiver android:name=".alarms.BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".alarms.AlarmRingService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback"/>
+        <activity
+            android:name=".alarms.AlarmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

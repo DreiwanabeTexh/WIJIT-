@@ -54,6 +54,7 @@ Later: spec 009 (permission flow) the same way. **Spec numbers must match `ROADM
 All six checkpoints are done and merged, and the follow-ups too (Patrol overlay test, background-survival checks, release signing, review checklist). Specs delivered: 004 context gate, 005 overlay engine, 009 permission flow, 011 background service. Evidence and limits are in each spec's `verification.md`.
 
 **Still open for Dev 1:**
+- **Done since this list was written:** spec 012 (alarms that ring with the app closed, restart after reboot, and background mode restored after reboot) is built and verified; see `specs/012-alarms/`. Still open from the gaps list: the Quiet Apps installed-apps method (with Assets 1's screen) and the trigger that shows queued nudges after a game ends (Dev 2 rule, Dev 1 trigger).
 - **Final wiring and the final release build.** Blocked until Dev 2's brain, Dev 3's data layer and the Assets screens are merged. Plug the scheduler and OJO state machine into `lib/background/background_entrypoint.dart` (`backgroundMain`) and the view-models into the screens; then follow `docs/RELEASE.md`.
 - **A real call check.** In-call and fullscreen-video logic is verified only through a debug harness; a real call (for example a Zoom or Meet meeting joined alone) is still to do. See `specs/004-context-gate/verification.md`.
 - **Review gate.** Use `docs/REVIEW_CHECKLIST.md` on every teammate pull request.
@@ -61,6 +62,6 @@ All six checkpoints are done and merged, and the follow-ups too (Patrol overlay 
 
 **What already exists for the other roles (built by Dev 1, so nobody redoes it):**
 - **Dev 2:** the `ContextGate` contract with `FakeContextGate`, bubble events, and the background Dart entrypoint where the brain runs (`specs/004-context-gate/contracts/context-gate-channel.md`). The state machine, suppression policy, scheduler and queue are untouched and are Dev 2's to write.
-- **Dev 3:** nothing in `lib/data/`. The foreground service already exists (spec 011), so the hard-reminder research note can build on it.
+- **Dev 3:** nothing in `lib/data/`. The foreground service (spec 011) and the alarm path (spec 012: `AlarmScheduler` in `lib/platform/`, contract in `specs/012-alarms/contracts-alarms-channel.md`) already exist, so the hard-reminder research note can build on them; alarms and medication call `schedule`.
 - **Assets 1:** a minimal app shell and permission explanation screens (`lib/main.dart`, `lib/ui/onboarding/`) with the graded hierarchy; restyle them, keep `PermissionViewModel`.
 - **Assets 2:** a placeholder speech bubble (`lib/overlay/overlay_entrypoint.dart`, `PlaceholderBubble`) that keeps `Container -> Row -> (Text, Button)`; replace it, keeping its three inputs (text, action label, callback).
