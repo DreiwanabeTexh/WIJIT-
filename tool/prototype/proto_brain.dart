@@ -78,7 +78,7 @@ class ProtoBrain extends ChangeNotifier {
   Future<void> _show(DemoNudge n) async {
     try {
       await _gate.showOverlay(OverlayRequest(
-        pose: 'peek',
+        pose: n.kind == NudgeKind.hard ? 'talk' : 'peek',
         text: n.text,
         actionLabel: n.kind == NudgeKind.hard ? 'Got it' : 'In a bit',
         corner: OverlayCorner.bottomLeft,
