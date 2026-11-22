@@ -55,3 +55,4 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 | 010 | speech bubble + OJO art | none | Assets 2 | todo |
 | 011 | background service (OJO keeps watch with the app closed) | 004, 005 | Dev 1 | done |
 | 012 | alarms ring with the app closed + background mode after reboot | 004, 011 | Dev 1 | done |
+| 013 | installed apps list for Quiet Apps (native method + contract) | 004 | Dev 1 (screen: Assets 1, storage: Dev 3, rule: Dev 2) | done |

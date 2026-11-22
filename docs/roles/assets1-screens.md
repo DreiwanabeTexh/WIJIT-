@@ -45,3 +45,6 @@ Then the same for the quick-reminder bar and the notes, alarm, timer, meds and e
 - From Dev 3: fake view-models (week 1), then real ones.
 - From Assets 2: OJO art and file names.
 - To Dev 1: the permission explanation screens.
+
+## Quiet Apps screen: the app list now exists (added by Dev 1)
+`InstalledApps.launchableApps()` (`lib/platform/installed_apps.dart`, with `FakeInstalledApps` for widget tests) returns the apps the user can open as `{packageName, label, isGameLikely}`, sorted by name, without WIJIT. `isGameLikely == true` lets you offer an "add all games" shortcut. It takes about a second on a phone, so show a loading state. The picks are stored through Dev 3's `quiet_apps` repository (ask Dev 3 for the view-model); icons are not included. Spec: `specs/013-installed-apps/`.

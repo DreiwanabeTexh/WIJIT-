@@ -13,6 +13,9 @@ void main() {
     'lib/platform/alarm_event.dart',
     'lib/platform/alarm_scheduler.dart',
     'lib/platform/fake_alarm_scheduler.dart',
+    'lib/platform/installed_app.dart',
+    'lib/platform/installed_apps.dart',
+    'lib/platform/fake_installed_apps.dart',
     'lib/platform/context_gate.dart',
     'lib/platform/fake_context_gate.dart',
   ];

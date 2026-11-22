@@ -55,3 +55,10 @@ Spec writing is allowed with AI (it is not code). Run these in order as you reac
 - To Assets 2 and Dev 1: the state list and pose keys (checkpoint 1).
 - To Dev 1: FSM input/output types so the overlay knows what to show.
 - From Dev 1: `ContextSnapshot` and `FakeContextGate`. From Dev 3: repository interfaces.
+
+## Design note from Dev 1: showing queued nudges after a game ends (a suggestion, you decide)
+The context gate reads the phone's state only when asked (no background polling, by design, to save battery). So "show the held nudges once the game ends" needs a trigger, and that trigger is plain Dart in the background engine (`backgroundMain`, spec 011); no new native code is needed.
+
+Suggested approach: while the deferred queue is **non-empty**, a Dart timer asks `gate.snapshot()` every 30 to 60 seconds and runs your suppression policy; when the policy says the phone is free, show the next held nudge (one at a time; the next one after the bubble's `retracted` or `actionTapped` event). When the queue is empty, no timer runs, so there is no battery cost for the normal case. Also check once when the app opens. Things to decide and record in your notes: the check interval, whether to bunch several held nudges into one, how long a held nudge stays worth showing (the queue has `purgeExpired`), and what a `null` (unavailable) fact means for the policy. If you also need "the user left the game" faster than a minute, say so and we can discuss a cheaper native signal.
+
+Quiet Apps: the list of installed apps comes from `InstalledApps.launchableApps()` (`lib/platform/installed_apps.dart`, spec 013, with `FakeInstalledApps`); the user's picks are stored by Dev 3 (`quiet_apps`) and the screen is Assets 1's. Your policy only needs the picked package names plus `ContextSnapshot.foregroundPackage`.
