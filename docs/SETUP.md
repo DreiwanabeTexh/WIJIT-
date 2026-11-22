@@ -74,3 +74,6 @@ Notes:
 3. Work through your checkpoints (test first). Commit small.
 4. Before opening a pull request: `dart format .`, `dart analyze`, `flutter test`.
 5. Open a pull request; your review partner (see `docs/roles/README.md`) reviews it. Never commit to `main` directly.
+
+## Run every check with one command
+Before opening a pull request, run the same checks CI runs: `tool\check.ps1` (Windows) or `tool/check.sh` (macOS/Linux/Git Bash). Add `-SkipKotlin` / `--skip-kotlin` to skip the slower Kotlin tests. It ends with `ALL CHECKS PASSED` when everything is green.
