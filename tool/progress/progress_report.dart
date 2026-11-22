@@ -1,0 +1,245 @@
+// Builds docs/PROGRESS.md from the checkpoint ticks in docs/roles/*.md and from ROADMAP.md.
+// Pure Dart (no Flutter, no file access) so it is unit tested; tool/progress.dart does the reading
+// and writing. Run: dart run tool/progress.dart
+library;
+
+/// One checkpoint line of a role file.
+class Checkpoint {
+  const Checkpoint(this.title, this.done);
+
+  final String title;
+  final bool done;
+}
+
+/// A role file's checkpoints.
+class RoleProgress {
+  const RoleProgress(this.file, this.name, this.checkpoints);
+
+  final String file;
+  final String name;
+  final List<Checkpoint> checkpoints;
+
+  int get done => checkpoints.where((c) => c.done).length;
+  int get total => checkpoints.length;
+
+  /// The first checkpoint that is not done, or null when everything is.
+  Checkpoint? get next {
+    for (final c in checkpoints) {
+      if (!c.done) return c;
+    }
+    return null;
+  }
+}
+
+enum ItemState { done, inProgress, todo }
+
+class RoadmapItem {
+  const RoadmapItem(this.text, this.state);
+
+  final String text;
+  final ItemState state;
+}
+
+class Milestone {
+  const Milestone(this.title, this.items);
+
+  final String title;
+  final List<RoadmapItem> items;
+
+  int get done => items.where((i) => i.state == ItemState.done).length;
+}
+
+class SpecRow {
+  const SpecRow(this.id, this.name, this.owner, this.status);
+
+  final String id;
+  final String name;
+  final String owner;
+  final String status;
+}
+
+/// Work that exists on GitHub but is not merged into main yet.
+class BranchActivity {
+  const BranchActivity(this.name, this.commits, this.lastCommitDate);
+
+  final String name;
+  final int commits;
+  final String lastCommitDate;
+}
+
+final _task = RegExp(r'^- \[( |x|X|~)\]\s+(.*)$');
+
+String _shorten(String s, [int max = 80]) => s.length <= max ? s : '${s.substring(0, max - 1)}…';
+
+RoleProgress parseRole(String file, String markdown) {
+  final lines = markdown.split('\n');
+  var name = file;
+  for (final l in lines) {
+    if (l.startsWith('# ')) {
+      name = l.substring(2).trim();
+      break;
+    }
+  }
+  final checkpoints = <Checkpoint>[];
+  var inside = false;
+  for (final l in lines) {
+    if (l.startsWith('## ')) {
+      inside = l.startsWith('## Checkpoints');
+      continue;
+    }
+    if (!inside) continue;
+    final m = _task.firstMatch(l.trimRight());
+    if (m == null) continue;
+    final bold = RegExp(r'\*\*(.+?)\*\*').firstMatch(m.group(2)!);
+    checkpoints.add(Checkpoint(
+      bold != null ? bold.group(1)! : _shorten(m.group(2)!, 70),
+      m.group(1)!.toLowerCase() == 'x',
+    ));
+  }
+  return RoleProgress(file, name, checkpoints);
+}
+
+List<Milestone> parseMilestones(String roadmap) {
+  final result = <Milestone>[];
+  String? title;
+  var items = <RoadmapItem>[];
+  void close() {
+    final t = title;
+    if (t != null) result.add(Milestone(t, items));
+    items = <RoadmapItem>[];
+  }
+
+  for (final raw in roadmap.split('\n')) {
+    final l = raw.trimRight();
+    if (l.startsWith('## ')) {
+      close();
+      title = l.startsWith('## Milestone')
+          ? l.substring(3).replaceAll(RegExp(r'\s*\*\(.*?\)\*'), '').trim()
+          : null;
+      continue;
+    }
+    if (title == null) continue;
+    final m = _task.firstMatch(l);
+    if (m == null) continue;
+    final mark = m.group(1)!.toLowerCase();
+    items.add(RoadmapItem(
+      _shorten(m.group(2)!),
+      mark == 'x'
+          ? ItemState.done
+          : mark == '~'
+              ? ItemState.inProgress
+              : ItemState.todo,
+    ));
+  }
+  close();
+  return result;
+}
+
+List<SpecRow> parseSpecIndex(String roadmap) {
+  final rows = <SpecRow>[];
+  var inside = false;
+  for (final raw in roadmap.split('\n')) {
+    final l = raw.trimRight();
+    if (l.startsWith('## ')) {
+      inside = l.startsWith('## Spec index');
+      continue;
+    }
+    if (!inside || !l.startsWith('|')) continue;
+    final cells = l.split('|').map((c) => c.trim()).toList();
+    // ['', id, name, depends, owner, status, '']
+    if (cells.length < 7 || !RegExp(r'^\d+$').hasMatch(cells[1])) continue;
+    rows.add(SpecRow(cells[1], cells[2], cells[4], cells[5]));
+  }
+  return rows;
+}
+
+String progressBar(int done, int total, {int width = 10}) {
+  final filled = total == 0 ? 0 : (done * width / total).round().clamp(0, width);
+  return '█' * filled + '░' * (width - filled);
+}
+
+String _stateMark(ItemState s) => switch (s) {
+      ItemState.done => '✅',
+      ItemState.inProgress => '🟡',
+      ItemState.todo => '⬜',
+    };
+
+String _specMark(String status) {
+  final s = status.toLowerCase();
+  if (s.startsWith('done')) return '✅';
+  if (s.contains('progress')) return '🟡';
+  return '⬜';
+}
+
+String renderReport({
+  required List<RoleProgress> roles,
+  required List<Milestone> milestones,
+  required List<SpecRow> specs,
+  required List<BranchActivity> branches,
+  required String generated,
+}) {
+  final b = StringBuffer()
+    ..writeln('# Project progress')
+    ..writeln()
+    ..writeln('Generated $generated by `dart run tool/progress.dart` from the checkpoint ticks in '
+        '`docs/roles/*.md` and from `ROADMAP.md` **on the current branch** (normally `main`). '
+        'Work that is not merged yet is listed under "Unmerged branches". Do not edit by hand.')
+    ..writeln();
+
+  final done = roles.fold<int>(0, (a, r) => a + r.done);
+  final total = roles.fold<int>(0, (a, r) => a + r.total);
+  b
+    ..writeln('**All roles: $done of $total checkpoints done** ${progressBar(done, total, width: 20)}')
+    ..writeln()
+    ..writeln('## By role')
+    ..writeln()
+    ..writeln('| Role | Progress | Done | Next checkpoint |')
+    ..writeln('|---|---|---|---|');
+  for (final r in roles) {
+    final next = r.next;
+    b.writeln('| ${r.name} | ${progressBar(r.done, r.total)} | ${r.done}/${r.total} | '
+        '${next == null ? (r.total == 0 ? 'no checkpoints found' : 'all done') : next.title} |');
+  }
+
+  if (milestones.isNotEmpty) {
+    b
+      ..writeln()
+      ..writeln('## Milestones');
+    for (final m in milestones) {
+      b
+        ..writeln()
+        ..writeln('### ${m.title}: ${m.done}/${m.items.length}')
+        ..writeln();
+      for (final i in m.items) {
+        b.writeln('- ${_stateMark(i.state)} ${i.text}');
+      }
+    }
+  }
+
+  if (specs.isNotEmpty) {
+    b
+      ..writeln()
+      ..writeln('## Specs')
+      ..writeln()
+      ..writeln('| ID | Name | Owner | Status |')
+      ..writeln('|---|---|---|---|');
+    for (final s in specs) {
+      b.writeln('| ${s.id} | ${s.name} | ${s.owner} | ${_specMark(s.status)} ${s.status} |');
+    }
+  }
+
+  b
+    ..writeln()
+    ..writeln('## Unmerged branches')
+    ..writeln();
+  if (branches.isEmpty) {
+    b.writeln('No unmerged branches: everything pushed to GitHub is in `main`.');
+  } else {
+    b.writeln('Work pushed to GitHub that is not in `main` yet (waiting for a pull request or a merge):');
+    b.writeln();
+    for (final br in branches) {
+      b.writeln('- `${br.name}`: ${br.commits} commit${br.commits == 1 ? '' : 's'}, last on ${br.lastCommitDate}');
+    }
+  }
+  return b.toString();
+}
