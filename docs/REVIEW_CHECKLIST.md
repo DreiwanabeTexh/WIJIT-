@@ -23,6 +23,7 @@ Use this on every pull request. Pairs: Dev 1 ↔ Dev 2, Dev 3 reviews Assets 1 a
 - [ ] Generated `*.g.dart` files are not hand-edited.
 
 ## 4. Run it
+- [ ] **The CI checks on the pull request are green** (`Analyze and Flutter tests`, `Kotlin unit tests`; about 8 minutes). Do not merge on red. CI does not replace the device checks below.
 - [ ] `dart analyze` clean, `flutter test` green, `cd android && ./gradlew test` green if native code changed.
 - [ ] For anything that touches the device: install the release build on a clean phone and run the relevant flow (see `docs/SETUP.md` Verify and the spec's `verification.md`).
 
