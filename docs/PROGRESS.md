@@ -16,9 +16,9 @@ Generated 2026-11-22 by `dart run tool/progress.dart` from the checkpoint ticks 
 
 ## Milestones
 
-### Milestone 0: Foundations: 4/5
+### Milestone 0: Foundations: 5/5
 
-- 🟡 Project scaffolding: `flutter create` ✓, drift ✓, patrol ✓ (Gradle runner + `pa…
+- ✅ Project scaffolding: `flutter create` ✓, drift ✓, patrol ✓ (Gradle runner + `pa…
 - ✅ Spec Kit initialised (Claude + Codex) and agent skills installed
 - ✅ Constitution confirmed by lead (v1.0)
 - ✅ ADR-0001 overlay mechanism decided (hybrid; see `docs/adr/0001-overlay-mechanis…
