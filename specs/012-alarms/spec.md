@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-22
 
-**Status**: Draft
+**Status**: Implemented (see verification.md)
 
 **Input**: Gap found after spec 011: alarms and medication reminders must fire on time when the phone is locked, idle or rebooted, not only while the app is open. Lead's decisions (2026-11-22): clock-style alarm (sound, full-screen over the lock screen) for **alarms and medication only**; no extra permission prompt; re-arm after a reboot; soft nudges stay as the OJO bubble. Also restore background mode (spec 011) after a reboot if the user had it on.
 
@@ -55,6 +55,7 @@ If background mode (spec 011) was ON before a reboot, it starts again after boot
 2. **Given** it was off or the user turned it off, **When** the phone reboots, **Then** nothing starts.
 
 ### Edge Cases
+- **Do Not Disturb:** the alarm still rings (alarm category), but Android suppresses the full-screen alarm screen while DND is on; only the sound and the notification (with Stop and Snooze) show, and the 2-minute auto-stop applies.
 - Time in the past when scheduling: refused with a clear reason (the app decides what to do).
 - Notifications permission denied: the alarm still rings (service plays sound); the notification may be hidden by Android.
 - Full-screen display not allowed on this phone: the alarm still rings and a heads-up notification with Stop/Snooze shows instead.
@@ -64,7 +65,7 @@ If background mode (spec 011) was ON before a reboot, it starts again after boot
 
 ## Requirements *(mandatory)*
 
-- **FR-001**: The system MUST schedule an alarm for an absolute time that fires exactly on time even in deep sleep, without asking the user for an extra permission.
+- **FR-001**: The system MUST schedule an alarm for an absolute time that fires exactly on time even in deep sleep, without asking the user to grant anything (it uses the exact-alarm permission that Android grants automatically at install on Android 13+).
 - **FR-002**: When it fires, the system MUST play a looping alarm sound with vibration, using the alarm sound category so Do Not Disturb's alarm exception lets it through, and MUST show a full-screen alarm over the lock screen with the title, message, Stop and Snooze.
 - **FR-003**: An alarm that nobody touches MUST stop by itself after 2 minutes.
 - **FR-004**: Snooze MUST reschedule the same alarm 5 minutes later.
@@ -90,7 +91,7 @@ If background mode (spec 011) was ON before a reboot, it starts again after boot
 - **SC-005**: Scheduling, cancelling and the reboot plan are covered by automated tests that need no device.
 
 ## Assumptions
-- Uses Android's alarm-clock scheduling, which needs no special permission and is exact; Android shows its alarm icon in the status bar while an alarm is pending (acceptable for alarms and medication).
+- Uses Android's alarm-clock scheduling (`setAlarmClock`: exact, wakes the phone, Doze-exempt); Android shows its alarm icon in the status bar while an alarm is pending (acceptable for alarms and medication). **Correction found on a real phone:** on Android 12+ even `setAlarmClock` needs an exact-alarm permission. The app declares `USE_EXACT_ALARM` (auto-granted at install on Android 13+, no prompt) and `SCHEDULE_EXACT_ALARM` up to Android 12L. Fine for the closed campus APK; Google Play restricts `USE_EXACT_ALARM` to alarm and calendar apps.
 - Repeating alarms are handled by the app: it schedules the next occurrence when it sees the "rang" event or when it opens (Dev 2/Dev 3 logic). This feature rings one-shot alarms.
 - Full-screen alarms use the full-screen-intent permission; where Android withholds it, the heads-up fallback applies.
 - Distribution is a closed campus APK, not the Play Store.
