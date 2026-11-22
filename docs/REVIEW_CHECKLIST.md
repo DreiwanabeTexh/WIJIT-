@@ -35,3 +35,4 @@ Use this on every pull request. Pairs: Dev 1 ↔ Dev 2, Dev 3 reviews Assets 1 a
 - [ ] The role file and `ROADMAP.md` ticks match what actually works.
 - [ ] No secrets, keystores or personal data committed (`android/key.properties`, `*.jks`, screenshots of a personal phone).
 - [ ] Merge into `main` through the PR; never push to `main` directly.
+- [ ] After merging, regenerate the dashboard: `dart run tool/progress.dart`, then commit `docs/PROGRESS.md` (small docs PR).
