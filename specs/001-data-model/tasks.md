@@ -95,7 +95,7 @@
 **Independent Test**: Automated two-connection WAL test passes plus recorded emulator/device restart check in `specs/001-data-model/verification.md`.
 
 - [x] T029 [US4] Write failing two-connection WAL visibility & close/reopen restart test in `test/data/db/database_concurrency_test.dart` and add `openLocalWijitDatabase()` in `lib/data/db/local_database_opener.dart`
-- [ ] T030 [US4] Wire real repositories into app startup (coordinating with Dev 1/Assets 1 on `lib/main.dart`), verify restart survival on emulator/device, record results in `specs/001-data-model/verification.md`, and tick Checkpoint 5 + `ROADMAP.md` Spec 001
+- [x] T030 [US4] Wire real repositories into app startup (coordinating with Dev 1/Assets 1 on `lib/main.dart`), verify restart survival on emulator/device, record results in `specs/001-data-model/verification.md`, and tick Checkpoint 5 + `ROADMAP.md` Spec 001
 
 ---
 

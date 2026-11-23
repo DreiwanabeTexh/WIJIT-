@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 // Keep the overlay (spec 005) and background (spec 011) entrypoints, which run
 // on other FlutterEngines, in release builds.
+import 'app_data.dart';
 import 'background/background_entrypoint.dart'; // ignore: unused_import
 import 'overlay/ojo_poses.dart';
 import 'overlay/overlay_entrypoint.dart'; // ignore: unused_import
@@ -16,7 +17,16 @@ import 'platform/overlay_request.dart';
 import 'ui/onboarding/permission_screens.dart';
 import 'ui/onboarding/permission_view_model.dart';
 
-void main() => runApp(const MyApp());
+/// Kept for the life of the app so its alarm listener stays attached (see [openAppData]).
+AppData? appData;
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const MyApp());
+  // Not awaited: the first screen never waits on storage. Opens the shared database, seeds the
+  // defaults on the first run, and re-arms stored hard alarms and medication doses.
+  openAppData().then((data) => appData = data);
+}
 
 /// Graded hierarchy: MyApp -> MaterialApp -> MyHomePage -> Scaffold.
 ///
