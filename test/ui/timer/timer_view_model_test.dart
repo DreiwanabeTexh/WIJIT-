@@ -1,25 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wijit/data/db/drift_timer_repository.dart';
+import 'package:wijit/data/db/wijit_database.dart';
 import 'package:wijit/data/models/timer_entry.dart';
 import 'package:wijit/domain/clock.dart';
 import 'package:wijit/ui/timer/timer_view_model.dart';
 
-void main() {
+void _runTimerContractTests(
+  String label,
+  Future<TimerViewModel> Function(FakeClock clock) createEmptyVm,
+) {
   final t0 = DateTime(2026, 11, 22, 10, 0);
 
-  group('FakeTimerViewModel (TimerViewModel contract)', () {
-    test('provides seeded sample timers by default', () {
-      final TimerViewModel vm = FakeTimerViewModel(clock: FakeClock(t0));
-      expect(vm.timers, isNotEmpty);
-    });
-
+  group(label, () {
     test(
       'creates, starts, pauses (computing remaining via Clock), resets and deletes',
       () async {
         final clock = FakeClock(t0);
-        final TimerViewModel vm = FakeTimerViewModel(
-          clock: clock,
-          seeded: false,
-        );
+        final vm = await createEmptyVm(clock);
         var notifications = 0;
         vm.addListener(() => notifications++);
 
@@ -36,7 +33,6 @@ void main() {
         expect(running.startedAt, t0);
         expect(running.endsAt, t0.add(const Duration(seconds: 1500)));
 
-        // Advance 5 minutes (300 s), then pause -> remaining becomes 1200 s
         clock.advance(const Duration(seconds: 300));
         await vm.pauseTimer(created.id);
         final paused = vm.timers.first;
@@ -44,7 +40,6 @@ void main() {
         expect(paused.remainingSeconds, 1200);
         expect(paused.endsAt, isNull);
 
-        // Reset restores full duration and idle state
         await vm.resetTimer(created.id);
         final reset = vm.timers.first;
         expect(reset.status, TimerStatus.idle);
@@ -58,4 +53,32 @@ void main() {
       },
     );
   });
+}
+
+void main() {
+  final t0 = DateTime(2026, 11, 22, 10, 0);
+
+  test('FakeTimerViewModel provides seeded sample timers by default', () {
+    final TimerViewModel vm = FakeTimerViewModel(clock: FakeClock(t0));
+    expect(vm.timers, isNotEmpty);
+  });
+
+  _runTimerContractTests(
+    'FakeTimerViewModel (TimerViewModel contract)',
+    (clock) async => FakeTimerViewModel(clock: clock, seeded: false),
+  );
+
+  _runTimerContractTests(
+    'RepositoryTimerViewModel backed by Drift SQLite (TimerViewModel contract)',
+    (clock) async {
+      final db = WijitDatabase.inMemory();
+      addTearDown(db.close);
+      final vm = RepositoryTimerViewModel(
+        DriftTimerRepository(db),
+        clock: clock,
+      );
+      await vm.refresh();
+      return vm;
+    },
+  );
 }

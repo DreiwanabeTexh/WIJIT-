@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/fakes/in_memory_reminder_repository.dart';
 import '../../data/models/reminder.dart';
+import '../../data/repositories/reminder_repository.dart';
 import '../../domain/clock.dart';
 
 /// Screen contract for Alarms (Spec 008). Alarms are stored as hard reminders
@@ -23,22 +24,18 @@ abstract class AlarmViewModel extends ChangeNotifier {
   Future<void> deleteAlarm(int alarmId);
 }
 
-/// Checkpoint 1 fake implementation for Assets 1's Alarm screen.
-class FakeAlarmViewModel extends AlarmViewModel {
-  FakeAlarmViewModel({
+/// Real repository-backed [AlarmViewModel] (Checkpoint 3).
+class RepositoryAlarmViewModel extends AlarmViewModel {
+  RepositoryAlarmViewModel(
+    this._repo, {
     Clock? clock,
-    bool seeded = true,
-    List<Reminder>? initialAlarms,
-  }) : _clock = clock ?? const SystemClock() {
-    final now = _clock.now();
-    final seed = initialAlarms ?? (seeded ? _defaultAlarms(now) : const []);
-    _repo = InMemoryReminderRepository(initialReminders: seed);
-    _alarms = List<Reminder>.unmodifiable(_sort(seed));
-  }
+    List<Reminder> initialAlarms = const [],
+  }) : _clock = clock ?? const SystemClock(),
+       _alarms = List<Reminder>.unmodifiable(_sort(initialAlarms));
 
+  final ReminderRepository _repo;
   final Clock _clock;
-  late final InMemoryReminderRepository _repo;
-  List<Reminder> _alarms = const [];
+  List<Reminder> _alarms;
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -138,6 +135,27 @@ class FakeAlarmViewModel extends AlarmViewModel {
       });
     return list;
   }
+}
+
+/// Checkpoint 1 fake implementation for Assets 1's Alarm screen.
+class FakeAlarmViewModel extends RepositoryAlarmViewModel {
+  factory FakeAlarmViewModel({
+    Clock? clock,
+    bool seeded = true,
+    List<Reminder>? initialAlarms,
+  }) {
+    final activeClock = clock ?? const SystemClock();
+    final seed =
+        initialAlarms ??
+        (seeded ? _defaultAlarms(activeClock.now()) : const []);
+    return FakeAlarmViewModel._(
+      InMemoryReminderRepository(initialReminders: seed),
+      clock: activeClock,
+      initialAlarms: seed,
+    );
+  }
+
+  FakeAlarmViewModel._(super.repo, {super.clock, super.initialAlarms});
 
   static List<Reminder> _defaultAlarms(DateTime now) => [
     Reminder(

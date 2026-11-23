@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/fakes/in_memory_med_repository.dart';
 import '../../data/models/medication.dart';
+import '../../data/repositories/med_repository.dart';
 import '../../domain/clock.dart';
 
 /// Screen contract for Medications (Spec 008).
@@ -25,23 +26,18 @@ abstract class MedsViewModel extends ChangeNotifier {
   Future<void> deleteMedication(int medId);
 }
 
-/// Checkpoint 1 fake implementation for Assets 1's Meds screen.
-class FakeMedsViewModel extends MedsViewModel {
-  FakeMedsViewModel({
+/// Real repository-backed [MedsViewModel] (Checkpoint 3).
+class RepositoryMedsViewModel extends MedsViewModel {
+  RepositoryMedsViewModel(
+    this._repo, {
     Clock? clock,
-    bool seeded = true,
-    List<Medication>? initialMedications,
-  }) : _clock = clock ?? const SystemClock() {
-    final now = _clock.now();
-    final seed =
-        initialMedications ?? (seeded ? _defaultMedications(now) : const []);
-    _repo = InMemoryMedRepository(initialMeds: seed);
-    _medications = List<Medication>.unmodifiable(_sort(seed));
-  }
+    List<Medication> initialMedications = const [],
+  }) : _clock = clock ?? const SystemClock(),
+       _medications = List<Medication>.unmodifiable(_sort(initialMedications));
 
+  final MedRepository _repo;
   final Clock _clock;
-  late final InMemoryMedRepository _repo;
-  List<Medication> _medications = const [];
+  List<Medication> _medications;
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -146,6 +142,27 @@ class FakeMedsViewModel extends MedsViewModel {
       });
     return list;
   }
+}
+
+/// Checkpoint 1 fake implementation for Assets 1's Meds screen.
+class FakeMedsViewModel extends RepositoryMedsViewModel {
+  factory FakeMedsViewModel({
+    Clock? clock,
+    bool seeded = true,
+    List<Medication>? initialMedications,
+  }) {
+    final activeClock = clock ?? const SystemClock();
+    final seed =
+        initialMedications ??
+        (seeded ? _defaultMedications(activeClock.now()) : const []);
+    return FakeMedsViewModel._(
+      InMemoryMedRepository(initialMeds: seed),
+      clock: activeClock,
+      initialMedications: seed,
+    );
+  }
+
+  FakeMedsViewModel._(super.repo, {super.clock, super.initialMedications});
 
   static List<Medication> _defaultMedications(DateTime now) => [
     Medication(

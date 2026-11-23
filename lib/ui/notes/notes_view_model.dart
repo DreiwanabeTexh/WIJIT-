@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/fakes/in_memory_note_repository.dart';
 import '../../data/models/note.dart';
+import '../../data/repositories/note_repository.dart';
 import '../../domain/clock.dart';
 
 /// Screen contract for Notes (Spec 008).
@@ -21,22 +22,18 @@ abstract class NotesViewModel extends ChangeNotifier {
   Future<void> deleteNote(int noteId);
 }
 
-/// Checkpoint 1 fake implementation for Assets 1's Notes screen.
-class FakeNotesViewModel extends NotesViewModel {
-  FakeNotesViewModel({
+/// Real repository-backed [NotesViewModel] (Checkpoint 3).
+class RepositoryNotesViewModel extends NotesViewModel {
+  RepositoryNotesViewModel(
+    this._repo, {
     Clock? clock,
-    bool seeded = true,
-    List<Note>? initialNotes,
-  }) : _clock = clock ?? const SystemClock() {
-    final now = _clock.now();
-    final seed = initialNotes ?? (seeded ? _defaultNotes(now) : const []);
-    _repo = InMemoryNoteRepository(initialNotes: seed);
-    _notes = List<Note>.unmodifiable(_sort(seed));
-  }
+    List<Note> initialNotes = const [],
+  }) : _clock = clock ?? const SystemClock(),
+       _notes = List<Note>.unmodifiable(initialNotes);
 
+  final NoteRepository _repo;
   final Clock _clock;
-  late final InMemoryNoteRepository _repo;
-  List<Note> _notes = const [];
+  List<Note> _notes;
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -117,6 +114,26 @@ class FakeNotesViewModel extends NotesViewModel {
     _notes = await _repo.getAll();
     notifyListeners();
   }
+}
+
+/// Checkpoint 1 fake implementation for Assets 1's Notes screen.
+class FakeNotesViewModel extends RepositoryNotesViewModel {
+  factory FakeNotesViewModel({
+    Clock? clock,
+    bool seeded = true,
+    List<Note>? initialNotes,
+  }) {
+    final activeClock = clock ?? const SystemClock();
+    final seed =
+        initialNotes ?? (seeded ? _defaultNotes(activeClock.now()) : const []);
+    return FakeNotesViewModel._(
+      InMemoryNoteRepository(initialNotes: seed),
+      clock: activeClock,
+      initialNotes: _sort(seed),
+    );
+  }
+
+  FakeNotesViewModel._(super.repo, {super.clock, super.initialNotes});
 
   static List<Note> _sort(Iterable<Note> items) {
     final list = items.toList()

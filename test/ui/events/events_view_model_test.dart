@@ -1,27 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wijit/data/db/drift_event_repository.dart';
+import 'package:wijit/data/db/wijit_database.dart';
 import 'package:wijit/domain/clock.dart';
 import 'package:wijit/ui/events/events_view_model.dart';
 
-void main() {
+void _runEventsContractTests(
+  String label,
+  Future<EventsViewModel> Function(FakeClock clock) createEmptyVm,
+) {
   final t0 = DateTime(2026, 11, 22, 9, 0);
 
-  group('FakeEventsViewModel (EventsViewModel contract)', () {
-    test('provides seeded events including at least one birthday', () {
-      final EventsViewModel vm = FakeEventsViewModel(clock: FakeClock(t0));
-      expect(vm.events, isNotEmpty);
-      expect(vm.birthdays, isNotEmpty);
-      expect(vm.birthdaysOnly, isFalse);
-      expect(vm.visibleEvents, vm.events);
-    });
-
+  group(label, () {
     test(
       'adds, filters birthdays, edits and deletes events with notifications',
       () async {
         final clock = FakeClock(t0);
-        final EventsViewModel vm = FakeEventsViewModel(
-          clock: clock,
-          seeded: false,
-        );
+        final vm = await createEmptyVm(clock);
         var notifications = 0;
         vm.addListener(() => notifications++);
 
@@ -67,4 +61,38 @@ void main() {
       },
     );
   });
+}
+
+void main() {
+  final t0 = DateTime(2026, 11, 22, 9, 0);
+
+  test(
+    'FakeEventsViewModel provides seeded events including at least one birthday',
+    () {
+      final EventsViewModel vm = FakeEventsViewModel(clock: FakeClock(t0));
+      expect(vm.events, isNotEmpty);
+      expect(vm.birthdays, isNotEmpty);
+      expect(vm.birthdaysOnly, isFalse);
+      expect(vm.visibleEvents, vm.events);
+    },
+  );
+
+  _runEventsContractTests(
+    'FakeEventsViewModel (EventsViewModel contract)',
+    (clock) async => FakeEventsViewModel(clock: clock, seeded: false),
+  );
+
+  _runEventsContractTests(
+    'RepositoryEventsViewModel backed by Drift SQLite (EventsViewModel contract)',
+    (clock) async {
+      final db = WijitDatabase.inMemory();
+      addTearDown(db.close);
+      final vm = RepositoryEventsViewModel(
+        DriftEventRepository(db),
+        clock: clock,
+      );
+      await vm.refresh();
+      return vm;
+    },
+  );
 }

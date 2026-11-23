@@ -1,33 +1,26 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wijit/data/db/wijit_database.dart';
 import 'package:wijit/data/models/app_settings.dart';
+import 'package:wijit/data/models/deferred_nudge.dart';
+import 'package:wijit/data/models/reminder.dart';
+import 'package:wijit/data/wijit_data.dart';
 import 'package:wijit/domain/clock.dart';
 import 'package:wijit/platform/overlay_request.dart';
 import 'package:wijit/ui/hub/hub_view_model.dart';
 
-void main() {
+void _runHubContractTests(
+  String label,
+  Future<HubViewModel> Function(FakeClock clock, {required bool seeded})
+  createVm,
+) {
   final t0 = DateTime(2026, 11, 22, 9, 0);
 
-  group('FakeHubViewModel (HubViewModel contract)', () {
-    test(
-      'exposes seeded quick reminders, deferred queue, quiet apps and settings',
-      () {
-        final HubViewModel vm = FakeHubViewModel(clock: FakeClock(t0));
-
-        expect(vm.isLoading, isFalse);
-        expect(vm.errorMessage, isNull);
-        expect(vm.quickReminders, isNotEmpty);
-        expect(vm.deferredQueue, isNotEmpty);
-        expect(vm.deferredCount, vm.deferredQueue.length);
-        expect(vm.quietApps, isNotEmpty);
-        expect(vm.settings, const AppSettings.defaults());
-      },
-    );
-
+  group(label, () {
     test(
       'toggles and updates quick reminder interval and daily time',
       () async {
         final clock = FakeClock(t0);
-        final HubViewModel vm = FakeHubViewModel(clock: clock);
+        final vm = await createVm(clock, seeded: true);
         var notifications = 0;
         vm.addListener(() => notifications++);
 
@@ -66,7 +59,7 @@ void main() {
     );
 
     test('dismisses one deferred nudge and clears remaining queue', () async {
-      final HubViewModel vm = FakeHubViewModel(clock: FakeClock(t0));
+      final vm = await createVm(FakeClock(t0), seeded: true);
       final initialCount = vm.deferredCount;
       expect(initialCount, greaterThanOrEqualTo(2));
 
@@ -81,10 +74,7 @@ void main() {
     });
 
     test('adds and removes quiet apps and updates settings', () async {
-      final HubViewModel vm = FakeHubViewModel(
-        clock: FakeClock(t0),
-        seeded: false,
-      );
+      final vm = await createVm(FakeClock(t0), seeded: false);
       expect(vm.quietApps, isEmpty);
 
       await vm.addQuietApp(
@@ -111,4 +101,59 @@ void main() {
       expect(vm.settings, updated);
     });
   });
+}
+
+void main() {
+  final t0 = DateTime(2026, 11, 22, 9, 0);
+
+  test(
+    'FakeHubViewModel exposes seeded state synchronously on construction',
+    () {
+      final HubViewModel vm = FakeHubViewModel(clock: FakeClock(t0));
+      expect(vm.isLoading, isFalse);
+      expect(vm.errorMessage, isNull);
+      expect(vm.quickReminders, isNotEmpty);
+      expect(vm.deferredQueue, isNotEmpty);
+      expect(vm.deferredCount, vm.deferredQueue.length);
+      expect(vm.quietApps, isNotEmpty);
+      expect(vm.settings, const AppSettings.defaults());
+    },
+  );
+
+  _runHubContractTests(
+    'FakeHubViewModel (HubViewModel contract)',
+    (clock, {required seeded}) async =>
+        FakeHubViewModel(clock: clock, seeded: seeded),
+  );
+
+  _runHubContractTests(
+    'RepositoryHubViewModel backed by Drift SQLite (HubViewModel contract)',
+    (clock, {required seeded}) async {
+      final data = WijitData.fromDatabase(WijitDatabase.inMemory());
+      addTearDown(data.close);
+      if (seeded) {
+        await data.seedDefaultsIfFirstRun(clock.now());
+        final r1 = (await data.reminders.getByKind(ReminderKind.water)).first;
+        await data.deferredQueue.enqueue(
+          DeferredNudgeDraft(
+            reminderId: r1.id,
+            title: 'Water',
+            reason: SuppressionReason.game,
+            queuedAt: clock.now().subtract(const Duration(minutes: 20)),
+          ),
+        );
+        await data.deferredQueue.enqueue(
+          DeferredNudgeDraft(
+            reminderId: r1.id,
+            title: 'Stretch',
+            reason: SuppressionReason.call,
+            queuedAt: clock.now().subtract(const Duration(minutes: 10)),
+          ),
+        );
+      }
+      final vm = RepositoryHubViewModel.fromData(data, clock: clock);
+      await vm.refresh();
+      return vm;
+    },
+  );
 }
