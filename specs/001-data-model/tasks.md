@@ -82,9 +82,9 @@
 
 **Independent Test**: Shared view-model tests pass for both `Fake*ViewModel` and repository-backed implementations.
 
-- [ ] T026 [P] [US3] Parameterize view-model tests across fake and repository-backed implementations in `test/ui/*/*_view_model_test.dart`
-- [ ] T027 [P] [US3] Implement repository-backed `HubViewModel`, `NotesViewModel`, `AlarmViewModel`, `TimerViewModel`, `MedsViewModel`, and `EventsViewModel` in `lib/ui/*/*_view_model.dart`
-- [ ] T028 [US3] Verify all tests and `dart analyze` pass, and tick Checkpoint 3 in `docs/roles/dev3-data-features.md`
+- [x] T026 [P] [US3] Parameterize view-model tests across fake and repository-backed implementations in `test/ui/*/*_view_model_test.dart`
+- [x] T027 [P] [US3] Implement repository-backed `HubViewModel`, `NotesViewModel`, `AlarmViewModel`, `TimerViewModel`, `MedsViewModel`, `EventsViewModel`, and `QuietAppsViewModel` (Spec 013) in `lib/ui/*/*_view_model.dart`
+- [x] T028 [US3] Verify all tests and `dart analyze` pass, and tick Checkpoint 3 in `docs/roles/dev3-data-features.md`
 
 ---
 
