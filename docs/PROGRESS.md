@@ -2,7 +2,7 @@
 
 Generated 2026-11-23 by `dart run tool/progress.dart` from the checkpoint ticks in `docs/roles/*.md` and from `ROADMAP.md` **on the current branch** (normally `main`). Work that is not merged yet is listed under "Unmerged branches". Do not edit by hand.
 
-**All roles: 11 of 30 checkpoints done** ███████░░░░░░░░░░░░░
+**All roles: 12 of 30 checkpoints done** ████████░░░░░░░░░░░░
 
 ## By role
 
@@ -12,7 +12,7 @@ Generated 2026-11-23 by `dart run tool/progress.dart` from the checkpoint ticks 
 | Assets 2: Art + Product | ░░░░░░░░░░ | 0/6 | 1. Pose list + names. |
 | Dev 1: Native + Overlay | ██████████ | 6/6 | all done |
 | Dev 2: Ideator + Brain + Scheduler | ░░░░░░░░░░ | 0/7 | 1. Ideas + state diagram. |
-| Dev 3: Data + Features + View-models | ████████░░ | 5/6 | 5. Swap fakes for real. |
+| Dev 3: Data + Features + View-models | ██████████ | 6/6 | all done |
 
 ## Milestones
 
@@ -24,9 +24,9 @@ Generated 2026-11-23 by `dart run tool/progress.dart` from the checkpoint ticks 
 - ✅ ADR-0001 overlay mechanism decided (hybrid; see `docs/adr/0001-overlay-mechanis…
 - ✅ Role split + owners assigned (3 devs + 2 assets; see `docs/roles/`)
 
-### Milestone 1: Core Engine (PDF Phase 1): 2/4
+### Milestone 1: Core Engine (PDF Phase 1): 3/4
 
-- 🟡 001 drift data model (reminders, notes, timers, meds, events, queue, quiet apps…
+- ✅ 001 drift data model (reminders, notes, timers, meds, events, queue, quiet apps…
 - ✅ 004 `context_gate` native bridge: contract + fake + Kotlin impl (call and fulls…
 - ✅ 005 corner overlay engine: spawns, non-focusable, auto-retract 8–12 s (works wh…
 - ⬜ 007 Sanctuary hub UI shell (`MyApp → MaterialApp → MyHomePage → Scaffold`)

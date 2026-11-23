@@ -53,7 +53,7 @@ States: `idle → peeking(request) → awaitingResponse → {acted | snoozed | r
 A `soft` nudge is suppressed if any of: `isGameLikely`, `isFullscreenLandscapeVideo`, `isInCall`, `isDnd`, or the foreground package is in the user's Quiet Apps. `hard` reminders (alarms, meds, events) are **not** suppressed by the game gate. Whether they bypass DND is a spec-002 decision (alarms already ring through DND at the sound level). What a `null` fact means is Dev 2's decision to record. Suppressed nudges go to the deferred queue and resurface later (design note in `docs/roles/dev2-brain-scheduler.md`).
 
 ## Data model (draft; spec 001, Dev 3)
-`reminders`, `reminder_instances`, `deferred_queue`, `notes`, `timers`, `meds`, `events`, `quiet_apps`, `settings`. drift (SQLite), 100% local; the app screen and the background engine both open it, so sharing it safely is part of spec 001.
+`reminders`, `reminder_instances`, `deferred_queue`, `notes`, `timers`, `meds`, `events`, `quiet_apps`, `settings`. drift (SQLite), 100% local; the app screen and the background engine both open it, so sharing it safely is part of spec 001. Both engines start it the same way through `openAppData()` (`lib/app_data.dart`): open the WAL database, seed defaults on first run, re-arm stored alarms and medication doses. If storage fails it returns null and logs, so the overlay and permission screens still work. Verified on a phone (`specs/001-data-model/verification.md`).
 
 ## Privacy (evidence in `docs/PRIVACY_AUDIT.md`)
 No internet permission in the release APK, no network or analytics libraries, backups off, foreground-app data only in memory. Permissions are requested progressively after a plain explanation.

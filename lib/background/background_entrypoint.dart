@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../app_data.dart';
 import '../platform/context_gate.dart';
 import '../platform/method_channel_context_gate.dart';
 import '../platform/overlay_request.dart';
@@ -17,6 +18,9 @@ import '../platform/overlay_request.dart';
 /// Private channel between the service and this headless engine.
 /// Native -> Dart: `nudgeIn` (seconds, debug only). Dart -> native: `ready`.
 const _backgroundChannel = MethodChannel('com.wijit/background');
+
+/// Kept for the life of the service so its alarm listener stays attached.
+AppData? _backgroundData;
 
 @pragma('vm:entry-point')
 void backgroundMain() {
@@ -31,6 +35,13 @@ void backgroundMain() {
     return null;
   });
   gate.overlayEvents.listen((e) => debugPrint('BG_OVERLAY_EVENT ${e.name}'));
+
+  // Same shared start-up as the app: open the database, re-arm alarms and doses. Not awaited so
+  // the service is ready for native right away; a storage failure only logs.
+  openAppData().then((data) {
+    _backgroundData = data;
+    debugPrint('BG_DATA ${_backgroundData == null ? 'unavailable' : 'ready'}');
+  });
 
   // Tell native the handler exists, so it can send anything that was waiting.
   _backgroundChannel.invokeMethod<void>('ready');
