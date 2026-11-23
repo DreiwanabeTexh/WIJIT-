@@ -3,6 +3,8 @@ import 'package:wijit/data/db/drift_reminder_repository.dart';
 import 'package:wijit/data/db/wijit_database.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/clock.dart';
+import 'package:wijit/platform/alarm_request.dart';
+import 'package:wijit/platform/fake_alarm_scheduler.dart';
 import 'package:wijit/ui/alarm/alarm_view_model.dart';
 
 void _runAlarmContractTests(
@@ -92,6 +94,37 @@ void main() {
       );
       await vm.refresh();
       return vm;
+    },
+  );
+
+  test(
+    'RepositoryAlarmViewModel syncs native AlarmScheduler when provided',
+    () async {
+      final clock = FakeClock(t0);
+      final scheduler = FakeAlarmScheduler(clock);
+      final db = WijitDatabase.inMemory();
+      addTearDown(db.close);
+      final vm = RepositoryAlarmViewModel(
+        DriftReminderRepository(db),
+        clock: clock,
+        alarmScheduler: scheduler,
+      );
+
+      final created = await vm.addAlarm(
+        title: 'Class alarm',
+        timeOfDayMinutes: 8 * 60,
+      );
+      expect(await scheduler.pending(), hasLength(1));
+      expect((await scheduler.pending()).first.kind, AlarmKind.alarm);
+
+      await vm.toggleAlarm(created.id, false);
+      expect(await scheduler.pending(), isEmpty);
+
+      await vm.toggleAlarm(created.id, true);
+      expect(await scheduler.pending(), hasLength(1));
+
+      await vm.deleteAlarm(created.id);
+      expect(await scheduler.pending(), isEmpty);
     },
   );
 }
