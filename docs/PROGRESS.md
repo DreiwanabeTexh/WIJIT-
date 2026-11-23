@@ -1,8 +1,8 @@
 # Project progress
 
-Generated 2026-11-22 by `dart run tool/progress.dart` from the checkpoint ticks in `docs/roles/*.md` and from `ROADMAP.md` **on the current branch** (normally `main`). Work that is not merged yet is listed under "Unmerged branches". Do not edit by hand.
+Generated 2026-11-23 by `dart run tool/progress.dart` from the checkpoint ticks in `docs/roles/*.md` and from `ROADMAP.md` **on the current branch** (normally `main`). Work that is not merged yet is listed under "Unmerged branches". Do not edit by hand.
 
-**All roles: 6 of 30 checkpoints done** ████░░░░░░░░░░░░░░░░
+**All roles: 11 of 30 checkpoints done** ███████░░░░░░░░░░░░░
 
 ## By role
 
@@ -12,7 +12,7 @@ Generated 2026-11-22 by `dart run tool/progress.dart` from the checkpoint ticks 
 | Assets 2: Art + Product | ░░░░░░░░░░ | 0/6 | 1. Pose list + names. |
 | Dev 1: Native + Overlay | ██████████ | 6/6 | all done |
 | Dev 2: Ideator + Brain + Scheduler | ░░░░░░░░░░ | 0/7 | 1. Ideas + state diagram. |
-| Dev 3: Data + Features + View-models | ░░░░░░░░░░ | 0/6 | 1. Fakes first (week 1). |
+| Dev 3: Data + Features + View-models | ████████░░ | 5/6 | 5. Swap fakes for real. |
 
 ## Milestones
 
@@ -26,7 +26,7 @@ Generated 2026-11-22 by `dart run tool/progress.dart` from the checkpoint ticks 
 
 ### Milestone 1: Core Engine (PDF Phase 1): 2/4
 
-- ⬜ 001 drift data model (reminders, notes, timers, meds, events, queue, quiet apps)
+- 🟡 001 drift data model (reminders, notes, timers, meds, events, queue, quiet apps…
 - ✅ 004 `context_gate` native bridge: contract + fake + Kotlin impl (call and fulls…
 - ✅ 005 corner overlay engine: spawns, non-focusable, auto-retract 8–12 s (works wh…
 - ⬜ 007 Sanctuary hub UI shell (`MyApp → MaterialApp → MyHomePage → Scaffold`)
@@ -40,7 +40,7 @@ Generated 2026-11-22 by `dart run tool/progress.dart` from the checkpoint ticks 
 
 ### Milestone 3: Feature completeness: 1/3
 
-- ⬜ 008 notes / alarm / timer / meds / events (birthdays)
+- 🟡 008 notes / alarm / timer / meds / events (birthdays) — Dev 3 feature logic + S…
 - ✅ 009 progressive permission onboarding (`SYSTEM_ALERT_WINDOW`, `PACKAGE_USAGE_ST…
 - ⬜ Quick-reminder bar (`Container → Row → Columns → (Icon, Container → Text)`)
 
@@ -60,14 +60,14 @@ Generated 2026-11-22 by `dart run tool/progress.dart` from the checkpoint ticks 
 
 | ID | Name | Owner | Status |
 |---|---|---|---|
-| 001 | drift data model | Dev 3 | ⬜ todo |
+| 001 | drift data model | Dev 3 | 🟡 in progress (CP1-3 & CP6 done; CP5 device check pending) |
 | 002 | reminder scheduler | Dev 2 | ⬜ todo |
 | 003 | OJO FSM + dialogue | Dev 2 | ⬜ todo |
 | 004 | context_gate bridge | Dev 1 | ✅ done |
 | 005 | overlay engine | Dev 1 | ✅ done |
 | 006 | deferred queue | Dev 2 | ⬜ todo |
 | 007 | Sanctuary hub UI | Assets 1 | ⬜ todo |
-| 008 | notes/alarm/timer/meds/events | Dev 3 (logic) + Assets 1 (screens) | ⬜ todo |
+| 008 | notes/alarm/timer/meds/events | Dev 3 (logic) + Assets 1 (screens) | 🟡 in progress (Dev 3 logic done) |
 | 009 | permission onboarding | Dev 1 (logic) + Assets 1 (screens) | ✅ done (minimal screens) |
 | 010 | speech bubble + OJO art | Assets 2 | ⬜ todo |
 | 011 | background service (OJO keeps watch with the app closed) | Dev 1 | ✅ done |
@@ -76,6 +76,4 @@ Generated 2026-11-22 by `dart run tool/progress.dart` from the checkpoint ticks 
 
 ## Unmerged branches
 
-Work pushed to GitHub that is not in `main` yet (waiting for a pull request or a merge):
-
-- `origin/feat/001-data-model`: 7 commits, last on 2026-11-22
+No unmerged branches: everything pushed to GitHub is in `main`.
