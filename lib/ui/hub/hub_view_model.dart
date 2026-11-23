@@ -8,6 +8,11 @@ import '../../data/models/app_settings.dart';
 import '../../data/models/deferred_nudge.dart';
 import '../../data/models/quiet_app.dart';
 import '../../data/models/reminder.dart';
+import '../../data/repositories/deferred_queue_repository.dart';
+import '../../data/repositories/quiet_apps_repository.dart';
+import '../../data/repositories/reminder_repository.dart';
+import '../../data/repositories/settings_repository.dart';
+import '../../data/wijit_data.dart';
 import '../../domain/clock.dart';
 
 const Set<ReminderKind> _quickReminderKinds = {
@@ -19,9 +24,9 @@ const Set<ReminderKind> _quickReminderKinds = {
 
 /// Screen contract for the Sanctuary Hub + quick-reminder bar (Spec 007).
 ///
-/// Screen widgets should depend only on [HubViewModel], never on
-/// [FakeHubViewModel], so swapping to the repository-backed implementation in
-/// Checkpoint 3 requires zero screen edits.
+/// Screen widgets should depend only on [HubViewModel], never on a concrete
+/// subclass, so swapping between fake and Drift repositories requires zero
+/// screen edits.
 abstract class HubViewModel extends ChangeNotifier {
   List<Reminder> get quickReminders;
   List<DeferredNudge> get deferredQueue;
@@ -48,54 +53,47 @@ abstract class HubViewModel extends ChangeNotifier {
   Future<void> updateSettings(AppSettings settings);
 }
 
-/// Checkpoint 1 fake implementation backed by in-memory repositories and
-/// realistic default sample data so Assets 1 can build the Sanctuary hub now.
-class FakeHubViewModel extends HubViewModel {
-  FakeHubViewModel({
+/// Real repository-backed [HubViewModel] (Checkpoint 3).
+class RepositoryHubViewModel extends HubViewModel {
+  RepositoryHubViewModel({
+    required ReminderRepository reminders,
+    required DeferredQueueRepository deferredQueue,
+    required QuietAppsRepository quietApps,
+    required SettingsRepository settings,
     Clock? clock,
-    bool seeded = true,
-    List<Reminder>? initialQuickReminders,
-    List<DeferredNudge>? initialDeferredQueue,
-    List<QuietApp>? initialQuietApps,
+    List<Reminder> initialQuickReminders = const [],
+    List<DeferredNudge> initialDeferredQueue = const [],
+    List<QuietApp> initialQuietApps = const [],
     AppSettings initialSettings = const AppSettings.defaults(),
-  }) : _clock = clock ?? const SystemClock() {
-    final now = _clock.now();
-    final reminders =
-        initialQuickReminders ?? (seeded ? _defaultQuickReminders(now) : []);
-    final deferred =
-        initialDeferredQueue ?? (seeded ? _defaultDeferred(now) : []);
-    final quiet = initialQuietApps ?? (seeded ? _defaultQuietApps(now) : []);
+  }) : _reminderRepo = reminders,
+       _deferred = deferredQueue,
+       _quietAppsRepo = quietApps,
+       _settingsRepo = settings,
+       _clock = clock ?? const SystemClock(),
+       _quickReminders = List<Reminder>.unmodifiable(initialQuickReminders),
+       _deferredQueue = List<DeferredNudge>.unmodifiable(initialDeferredQueue),
+       _quietAppList = List<QuietApp>.unmodifiable(initialQuietApps),
+       _settings = initialSettings;
 
-    _reminders = InMemoryReminderRepository(initialReminders: reminders);
-    _deferred = InMemoryDeferredQueueRepository(initialItems: deferred);
-    _quietApps = InMemoryQuietAppsRepository(initialApps: quiet);
-    _settingsRepo = InMemorySettingsRepository(
-      initialSettings: initialSettings,
-    );
+  factory RepositoryHubViewModel.fromData(WijitData data, {Clock? clock}) =>
+      RepositoryHubViewModel(
+        reminders: data.reminders,
+        deferredQueue: data.deferredQueue,
+        quietApps: data.quietApps,
+        settings: data.settings,
+        clock: clock,
+      );
 
-    _quickReminders = List<Reminder>.unmodifiable(
-      reminders.where((r) => _quickReminderKinds.contains(r.kind)),
-    );
-    _deferredQueue = List<DeferredNudge>.unmodifiable(deferred);
-    _quietAppList = List<QuietApp>.unmodifiable(
-      List<QuietApp>.of(quiet)..sort(
-        (a, b) =>
-            a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()),
-      ),
-    );
-    _settings = initialSettings;
-  }
-
+  final ReminderRepository _reminderRepo;
+  final DeferredQueueRepository _deferred;
+  final QuietAppsRepository _quietAppsRepo;
+  final SettingsRepository _settingsRepo;
   final Clock _clock;
-  late final InMemoryReminderRepository _reminders;
-  late final InMemoryDeferredQueueRepository _deferred;
-  late final InMemoryQuietAppsRepository _quietApps;
-  late final InMemorySettingsRepository _settingsRepo;
 
-  List<Reminder> _quickReminders = const [];
-  List<DeferredNudge> _deferredQueue = const [];
-  List<QuietApp> _quietAppList = const [];
-  AppSettings _settings = const AppSettings.defaults();
+  List<Reminder> _quickReminders;
+  List<DeferredNudge> _deferredQueue;
+  List<QuietApp> _quietAppList;
+  AppSettings _settings;
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -118,12 +116,12 @@ class FakeHubViewModel extends HubViewModel {
   String? get errorMessage => _errorMessage;
 
   Future<void> _syncState() async {
-    final allReminders = await _reminders.getAll();
+    final allReminders = await _reminderRepo.getAll();
     _quickReminders = List<Reminder>.unmodifiable(
       allReminders.where((r) => _quickReminderKinds.contains(r.kind)),
     );
     _deferredQueue = await _deferred.getPending(now: _clock.now());
-    _quietAppList = await _quietApps.getAll();
+    _quietAppList = await _quietAppsRepo.getAll();
     _settings = await _settingsRepo.getSettings();
   }
 
@@ -145,7 +143,11 @@ class FakeHubViewModel extends HubViewModel {
   @override
   Future<void> toggleQuickReminder(int reminderId, bool enabled) async {
     _errorMessage = null;
-    await _reminders.setEnabled(reminderId, enabled, updatedAt: _clock.now());
+    await _reminderRepo.setEnabled(
+      reminderId,
+      enabled,
+      updatedAt: _clock.now(),
+    );
     await _syncState();
     notifyListeners();
   }
@@ -157,11 +159,11 @@ class FakeHubViewModel extends HubViewModel {
   ) async {
     _errorMessage = null;
     try {
-      final existing = await _reminders.getById(reminderId);
+      final existing = await _reminderRepo.getById(reminderId);
       if (existing == null) {
         throw StateError('Reminder $reminderId does not exist');
       }
-      await _reminders.update(
+      await _reminderRepo.update(
         existing.copyWith(
           scheduleType: ReminderScheduleType.interval,
           intervalMinutes: intervalMinutes,
@@ -184,11 +186,11 @@ class FakeHubViewModel extends HubViewModel {
   ) async {
     _errorMessage = null;
     try {
-      final existing = await _reminders.getById(reminderId);
+      final existing = await _reminderRepo.getById(reminderId);
       if (existing == null) {
         throw StateError('Reminder $reminderId does not exist');
       }
-      await _reminders.update(
+      await _reminderRepo.update(
         existing.copyWith(
           scheduleType: ReminderScheduleType.dailyTime,
           timeOfDayMinutes: timeOfDayMinutes,
@@ -227,7 +229,7 @@ class FakeHubViewModel extends HubViewModel {
   }) async {
     _errorMessage = null;
     try {
-      await _quietApps.add(
+      await _quietAppsRepo.add(
         QuietApp(
           packageName: packageName,
           displayName: displayName,
@@ -246,7 +248,7 @@ class FakeHubViewModel extends HubViewModel {
   @override
   Future<void> removeQuietApp(String packageName) async {
     _errorMessage = null;
-    await _quietApps.remove(packageName);
+    await _quietAppsRepo.remove(packageName);
     await _syncState();
     notifyListeners();
   }
@@ -258,6 +260,58 @@ class FakeHubViewModel extends HubViewModel {
     await _syncState();
     notifyListeners();
   }
+}
+
+/// Checkpoint 1 fake implementation backed by in-memory repositories and
+/// realistic default sample data so Assets 1 can build screens without a DB.
+class FakeHubViewModel extends RepositoryHubViewModel {
+  factory FakeHubViewModel({
+    Clock? clock,
+    bool seeded = true,
+    List<Reminder>? initialQuickReminders,
+    List<DeferredNudge>? initialDeferredQueue,
+    List<QuietApp>? initialQuietApps,
+    AppSettings initialSettings = const AppSettings.defaults(),
+  }) {
+    final activeClock = clock ?? const SystemClock();
+    final now = activeClock.now();
+    final reminders =
+        initialQuickReminders ?? (seeded ? _defaultQuickReminders(now) : []);
+    final deferred =
+        initialDeferredQueue ?? (seeded ? _defaultDeferred(now) : []);
+    final quiet = initialQuietApps ?? (seeded ? _defaultQuietApps(now) : []);
+    final sortedQuiet = List<QuietApp>.of(quiet)
+      ..sort(
+        (a, b) =>
+            a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()),
+      );
+
+    return FakeHubViewModel._(
+      reminders: InMemoryReminderRepository(initialReminders: reminders),
+      deferredQueue: InMemoryDeferredQueueRepository(initialItems: deferred),
+      quietApps: InMemoryQuietAppsRepository(initialApps: quiet),
+      settings: InMemorySettingsRepository(initialSettings: initialSettings),
+      clock: activeClock,
+      initialQuickReminders: reminders
+          .where((r) => _quickReminderKinds.contains(r.kind))
+          .toList(),
+      initialDeferredQueue: deferred,
+      initialQuietApps: sortedQuiet,
+      initialSettings: initialSettings,
+    );
+  }
+
+  FakeHubViewModel._({
+    required super.reminders,
+    required super.deferredQueue,
+    required super.quietApps,
+    required super.settings,
+    required super.clock,
+    required super.initialQuickReminders,
+    required super.initialDeferredQueue,
+    required super.initialQuietApps,
+    required super.initialSettings,
+  });
 
   static List<Reminder> _defaultQuickReminders(DateTime now) => [
     Reminder(

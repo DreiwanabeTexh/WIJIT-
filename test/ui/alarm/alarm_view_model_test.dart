@@ -1,33 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wijit/data/db/drift_reminder_repository.dart';
+import 'package:wijit/data/db/wijit_database.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/clock.dart';
 import 'package:wijit/ui/alarm/alarm_view_model.dart';
 
-void main() {
+void _runAlarmContractTests(
+  String label,
+  Future<AlarmViewModel> Function(FakeClock clock) createEmptyVm,
+) {
   final t0 = DateTime(2026, 11, 22, 7, 0);
 
-  group('FakeAlarmViewModel (AlarmViewModel contract)', () {
-    test('provides seeded hard alarms sorted by time of day', () {
-      final AlarmViewModel vm = FakeAlarmViewModel(clock: FakeClock(t0));
-      expect(vm.alarms, isNotEmpty);
-      expect(
-        vm.alarms.every(
-          (a) =>
-              a.kind == ReminderKind.alarm &&
-              a.priority == ReminderPriority.hard,
-        ),
-        isTrue,
-      );
-    });
-
+  group(label, () {
     test(
       'adds, edits, toggles and deletes alarms with notifications',
       () async {
         final clock = FakeClock(t0);
-        final AlarmViewModel vm = FakeAlarmViewModel(
-          clock: clock,
-          seeded: false,
-        );
+        final vm = await createEmptyVm(clock);
         var notifications = 0;
         vm.addListener(() => notifications++);
 
@@ -41,7 +30,6 @@ void main() {
           repeatDays: const {1, 2, 3, 4, 5},
         );
 
-        // Sorted ascending by timeOfDayMinutes
         expect(vm.alarms.map((a) => a.id).toList(), [
           morningAlarm.id,
           lateAlarm.id,
@@ -67,4 +55,43 @@ void main() {
       },
     );
   });
+}
+
+void main() {
+  final t0 = DateTime(2026, 11, 22, 7, 0);
+
+  test(
+    'FakeAlarmViewModel provides seeded hard alarms sorted by time of day',
+    () {
+      final AlarmViewModel vm = FakeAlarmViewModel(clock: FakeClock(t0));
+      expect(vm.alarms, isNotEmpty);
+      expect(
+        vm.alarms.every(
+          (a) =>
+              a.kind == ReminderKind.alarm &&
+              a.priority == ReminderPriority.hard,
+        ),
+        isTrue,
+      );
+    },
+  );
+
+  _runAlarmContractTests(
+    'FakeAlarmViewModel (AlarmViewModel contract)',
+    (clock) async => FakeAlarmViewModel(clock: clock, seeded: false),
+  );
+
+  _runAlarmContractTests(
+    'RepositoryAlarmViewModel backed by Drift SQLite (AlarmViewModel contract)',
+    (clock) async {
+      final db = WijitDatabase.inMemory();
+      addTearDown(db.close);
+      final vm = RepositoryAlarmViewModel(
+        DriftReminderRepository(db),
+        clock: clock,
+      );
+      await vm.refresh();
+      return vm;
+    },
+  );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/fakes/in_memory_timer_repository.dart';
 import '../../data/models/timer_entry.dart';
+import '../../data/repositories/timer_repository.dart';
 import '../../domain/clock.dart';
 
 /// Screen contract for Timers (Spec 008).
@@ -21,22 +22,18 @@ abstract class TimerViewModel extends ChangeNotifier {
   Future<void> deleteTimer(int timerId);
 }
 
-/// Checkpoint 1 fake implementation for Assets 1's Timer screen.
-class FakeTimerViewModel extends TimerViewModel {
-  FakeTimerViewModel({
+/// Real repository-backed [TimerViewModel] (Checkpoint 3).
+class RepositoryTimerViewModel extends TimerViewModel {
+  RepositoryTimerViewModel(
+    this._repo, {
     Clock? clock,
-    bool seeded = true,
-    List<TimerEntry>? initialTimers,
-  }) : _clock = clock ?? const SystemClock() {
-    final now = _clock.now();
-    final seed = initialTimers ?? (seeded ? _defaultTimers(now) : const []);
-    _repo = InMemoryTimerRepository(initialTimers: seed);
-    _timers = List<TimerEntry>.unmodifiable(seed);
-  }
+    List<TimerEntry> initialTimers = const [],
+  }) : _clock = clock ?? const SystemClock(),
+       _timers = List<TimerEntry>.unmodifiable(initialTimers);
 
+  final TimerRepository _repo;
   final Clock _clock;
-  late final InMemoryTimerRepository _repo;
-  List<TimerEntry> _timers = const [];
+  List<TimerEntry> _timers;
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -159,6 +156,27 @@ class FakeTimerViewModel extends TimerViewModel {
     _timers = await _repo.getAll();
     notifyListeners();
   }
+}
+
+/// Checkpoint 1 fake implementation for Assets 1's Timer screen.
+class FakeTimerViewModel extends RepositoryTimerViewModel {
+  factory FakeTimerViewModel({
+    Clock? clock,
+    bool seeded = true,
+    List<TimerEntry>? initialTimers,
+  }) {
+    final activeClock = clock ?? const SystemClock();
+    final seed =
+        initialTimers ??
+        (seeded ? _defaultTimers(activeClock.now()) : const []);
+    return FakeTimerViewModel._(
+      InMemoryTimerRepository(initialTimers: seed),
+      clock: activeClock,
+      initialTimers: seed,
+    );
+  }
+
+  FakeTimerViewModel._(super.repo, {super.clock, super.initialTimers});
 
   static List<TimerEntry> _defaultTimers(DateTime now) => [
     TimerEntry(

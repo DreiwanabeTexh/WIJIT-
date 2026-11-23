@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/fakes/in_memory_event_repository.dart';
 import '../../data/models/schedule_event.dart';
+import '../../data/repositories/event_repository.dart';
 import '../../domain/clock.dart';
 
 /// Screen contract for Events including birthdays (Spec 008).
@@ -28,22 +29,18 @@ abstract class EventsViewModel extends ChangeNotifier {
   Future<void> deleteEvent(int eventId);
 }
 
-/// Checkpoint 1 fake implementation for Assets 1's Events screen.
-class FakeEventsViewModel extends EventsViewModel {
-  FakeEventsViewModel({
+/// Real repository-backed [EventsViewModel] (Checkpoint 3).
+class RepositoryEventsViewModel extends EventsViewModel {
+  RepositoryEventsViewModel(
+    this._repo, {
     Clock? clock,
-    bool seeded = true,
-    List<ScheduleEvent>? initialEvents,
-  }) : _clock = clock ?? const SystemClock() {
-    final now = _clock.now();
-    final seed = initialEvents ?? (seeded ? _defaultEvents(now) : const []);
-    _repo = InMemoryEventRepository(initialEvents: seed);
-    _events = List<ScheduleEvent>.unmodifiable(_sort(seed));
-  }
+    List<ScheduleEvent> initialEvents = const [],
+  }) : _clock = clock ?? const SystemClock(),
+       _events = List<ScheduleEvent>.unmodifiable(_sort(initialEvents));
 
+  final EventRepository _repo;
   final Clock _clock;
-  late final InMemoryEventRepository _repo;
-  List<ScheduleEvent> _events = const [];
+  List<ScheduleEvent> _events;
   bool _birthdaysOnly = false;
   bool _isLoading = false;
   String? _errorMessage;
@@ -144,6 +141,27 @@ class FakeEventsViewModel extends EventsViewModel {
       });
     return list;
   }
+}
+
+/// Checkpoint 1 fake implementation for Assets 1's Events screen.
+class FakeEventsViewModel extends RepositoryEventsViewModel {
+  factory FakeEventsViewModel({
+    Clock? clock,
+    bool seeded = true,
+    List<ScheduleEvent>? initialEvents,
+  }) {
+    final activeClock = clock ?? const SystemClock();
+    final seed =
+        initialEvents ??
+        (seeded ? _defaultEvents(activeClock.now()) : const []);
+    return FakeEventsViewModel._(
+      InMemoryEventRepository(initialEvents: seed),
+      clock: activeClock,
+      initialEvents: seed,
+    );
+  }
+
+  FakeEventsViewModel._(super.repo, {super.clock, super.initialEvents});
 
   static List<ScheduleEvent> _defaultEvents(DateTime now) => [
     ScheduleEvent(

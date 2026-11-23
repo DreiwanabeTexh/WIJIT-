@@ -1,28 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wijit/data/db/drift_note_repository.dart';
+import 'package:wijit/data/db/wijit_database.dart';
 import 'package:wijit/domain/clock.dart';
 import 'package:wijit/ui/notes/notes_view_model.dart';
 
-void main() {
+void _runNotesContractTests(
+  String label,
+  Future<NotesViewModel> Function(FakeClock clock) createEmptyVm,
+) {
   final t0 = DateTime(2026, 11, 22, 9, 0);
 
-  group('FakeNotesViewModel (NotesViewModel contract)', () {
-    test(
-      'provides seeded sample notes by default and supports empty override',
-      () {
-        final NotesViewModel seeded = FakeNotesViewModel(clock: FakeClock(t0));
-        expect(seeded.notes, isNotEmpty);
-
-        final NotesViewModel empty = FakeNotesViewModel(
-          clock: FakeClock(t0),
-          seeded: false,
-        );
-        expect(empty.notes, isEmpty);
-      },
-    );
-
+  group(label, () {
     test('adds, edits, pins, deletes notes and notifies listeners', () async {
       final clock = FakeClock(t0);
-      final NotesViewModel vm = FakeNotesViewModel(clock: clock, seeded: false);
+      final vm = await createEmptyVm(clock);
       var notifications = 0;
       vm.addListener(() => notifications++);
 
@@ -50,10 +41,7 @@ void main() {
     });
 
     test('records errorMessage and throws on blank note title', () async {
-      final NotesViewModel vm = FakeNotesViewModel(
-        clock: FakeClock(t0),
-        seeded: false,
-      );
+      final vm = await createEmptyVm(FakeClock(t0));
       await expectLater(
         () => vm.addNote(title: '  ', content: 'body'),
         throwsArgumentError,
@@ -61,4 +49,41 @@ void main() {
       expect(vm.errorMessage, isNotNull);
     });
   });
+}
+
+void main() {
+  final t0 = DateTime(2026, 11, 22, 9, 0);
+
+  test(
+    'FakeNotesViewModel provides seeded notes by default and empty override',
+    () {
+      final NotesViewModel seeded = FakeNotesViewModel(clock: FakeClock(t0));
+      expect(seeded.notes, isNotEmpty);
+
+      final NotesViewModel empty = FakeNotesViewModel(
+        clock: FakeClock(t0),
+        seeded: false,
+      );
+      expect(empty.notes, isEmpty);
+    },
+  );
+
+  _runNotesContractTests(
+    'FakeNotesViewModel (NotesViewModel contract)',
+    (clock) async => FakeNotesViewModel(clock: clock, seeded: false),
+  );
+
+  _runNotesContractTests(
+    'RepositoryNotesViewModel backed by Drift SQLite (NotesViewModel contract)',
+    (clock) async {
+      final db = WijitDatabase.inMemory();
+      addTearDown(db.close);
+      final vm = RepositoryNotesViewModel(
+        DriftNoteRepository(db),
+        clock: clock,
+      );
+      await vm.refresh();
+      return vm;
+    },
+  );
 }
