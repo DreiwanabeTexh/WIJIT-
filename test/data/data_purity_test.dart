@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final dartFiles = [
     File('lib/data/data.dart'),
+    File('lib/data/wijit_data.dart'),
     ...Directory(
       'lib/data/models',
     ).listSync().whereType<File>().where((f) => f.path.endsWith('.dart')),
@@ -17,10 +18,16 @@ void main() {
     ...Directory(
       'lib/data/fakes',
     ).listSync().whereType<File>().where((f) => f.path.endsWith('.dart')),
+    ...Directory('lib/data/db').listSync().whereType<File>().where(
+      (f) =>
+          f.path.endsWith('.dart') &&
+          !f.path.endsWith('.g.dart') &&
+          !f.path.endsWith('local_database_opener.dart'),
+    ),
   ];
 
   test('pure data contract directories are non-empty', () {
-    expect(dartFiles.length, greaterThanOrEqualTo(25));
+    expect(dartFiles.length, greaterThanOrEqualTo(36));
   });
 
   for (final file in dartFiles) {
