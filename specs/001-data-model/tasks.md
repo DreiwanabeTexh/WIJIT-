@@ -68,11 +68,11 @@
 
 **Independent Test**: `flutter test test/data/` runs the shared contract suites against every `Drift*Repository` backed by `NativeDatabase.memory()`.
 
-- [ ] T021 [US2] Write failing drift contract test entrypoints in `test/data/db/drift_repositories_test.dart` invoking `core_repository_contracts.dart` and `feature_repository_contracts.dart`
-- [ ] T022 [US2] Define all 9 drift tables (`reminders`, `reminder_instances`, `deferred_queue`, `notes`, `timers`, `meds`, `events`, `quiet_apps`, `settings`) and `WijitDatabase` (with WAL / `busy_timeout = 5000` / `foreign_keys = ON` setup) in `lib/data/db/wijit_database.dart` and run `dart run build_runner build --delete-conflicting-outputs`
-- [ ] T023 [P] [US2] Implement `DriftReminderRepository`, `DriftDeferredQueueRepository`, `DriftQuietAppsRepository`, and `DriftSettingsRepository` in `lib/data/db/`
-- [ ] T024 [P] [US2] Implement `DriftNoteRepository`, `DriftTimerRepository`, `DriftMedRepository`, and `DriftEventRepository` in `lib/data/db/`
-- [ ] T025 [US2] Verify all contract tests pass on in-memory drift DB, run `dart analyze` and `flutter test`, and tick Checkpoint 2 in `docs/roles/dev3-data-features.md`
+- [x] T021 [US2] Write failing drift contract test entrypoints in `test/data/db/drift_repositories_test.dart` invoking `core_repository_contracts.dart` and `feature_repository_contracts.dart`
+- [x] T022 [US2] Define all 9 drift tables (`reminders`, `reminder_instances`, `deferred_queue`, `notes`, `timers`, `meds`, `events`, `quiet_apps`, `settings`) and `WijitDatabase` (with WAL / `busy_timeout = 5000` / `foreign_keys = ON` setup) in `lib/data/db/wijit_database.dart` and run `dart run build_runner build --delete-conflicting-outputs`
+- [x] T023 [P] [US2] Implement `DriftReminderRepository`, `DriftDeferredQueueRepository`, `DriftQuietAppsRepository`, and `DriftSettingsRepository` in `lib/data/db/`
+- [x] T024 [P] [US2] Implement `DriftNoteRepository`, `DriftTimerRepository`, `DriftMedRepository`, and `DriftEventRepository` in `lib/data/db/`
+- [x] T025 [US2] Verify all contract tests pass on in-memory drift DB, run `dart analyze` and `flutter test`, and tick Checkpoint 2 in `docs/roles/dev3-data-features.md`
 
 ---
 
@@ -94,7 +94,7 @@
 
 **Independent Test**: Automated two-connection WAL test passes plus recorded emulator/device restart check in `specs/001-data-model/verification.md`.
 
-- [ ] T029 [US4] Write failing two-connection WAL visibility & close/reopen restart test in `test/data/db/database_concurrency_test.dart` and add `WijitDatabase.openLocal()` factory in `lib/data/db/wijit_database.dart`
+- [x] T029 [US4] Write failing two-connection WAL visibility & close/reopen restart test in `test/data/db/database_concurrency_test.dart` and add `openLocalWijitDatabase()` in `lib/data/db/local_database_opener.dart`
 - [ ] T030 [US4] Wire real repositories into app startup (coordinating with Dev 1/Assets 1 on `lib/main.dart`), verify restart survival on emulator/device, record results in `specs/001-data-model/verification.md`, and tick Checkpoint 5 + `ROADMAP.md` Spec 001
 
 ---
