@@ -38,7 +38,7 @@ Repository interfaces (`ReminderRepository`, `DeferredQueueRepository`, and one 
 - [x] **1. Fakes first (week 1).** Repository interfaces with in-memory fakes, plus a fake view-model for the hub, notes, alarm, timer, meds and events screens. *Done when:* Dev 2 and Assets 1 can build against them. Announce it to the team.
 - [x] **2. drift schema.** Tables for `reminders`, `reminder_instances`, `deferred_queue`, `notes`, `timers`, `meds`, `events`, `quiet_apps`, `settings`, with repositories. *Done when:* repository tests pass on an in-memory DB.
 - [x] **3. Real view-models.** Replace the fake data with the repositories for each screen. *Done when:* each view-model has tests and exposes the same interface as its fake.
-- [ ] **4. Feature logic (008).** Notes, alarm, timer, meds and events (including birthdays). *Done when:* tests cover create, edit, delete and "what is due".
+- [x] **4. Feature logic (008).** Notes, alarm, timer, meds and events (including birthdays). *Done when:* tests cover create, edit, delete and "what is due".
 - [ ] **5. Swap fakes for real.** The app runs on the real repositories. *Done when:* data survives an app restart.
 - [x] **6. Hard-reminder research.** Short note in `docs/` on exact alarms and foreground services for hard reminders on Android 13/14, with a recommendation. *Done when:* the note is committed and shared with Dev 1 and Dev 2.
 
