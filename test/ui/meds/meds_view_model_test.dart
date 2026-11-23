@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/data/db/drift_med_repository.dart';
 import 'package:wijit/data/db/wijit_database.dart';
 import 'package:wijit/domain/clock.dart';
+import 'package:wijit/platform/alarm_request.dart';
+import 'package:wijit/platform/fake_alarm_scheduler.dart';
 import 'package:wijit/ui/meds/meds_view_model.dart';
 
 void _runMedsContractTests(
@@ -71,6 +73,39 @@ void main() {
       final vm = RepositoryMedsViewModel(DriftMedRepository(db), clock: clock);
       await vm.refresh();
       return vm;
+    },
+  );
+
+  test(
+    'RepositoryMedsViewModel syncs native AlarmScheduler doses when provided',
+    () async {
+      final clock = FakeClock(t0);
+      final scheduler = FakeAlarmScheduler(clock);
+      final db = WijitDatabase.inMemory();
+      addTearDown(db.close);
+      final vm = RepositoryMedsViewModel(
+        DriftMedRepository(db),
+        clock: clock,
+        alarmScheduler: scheduler,
+      );
+
+      final created = await vm.addMedication(
+        name: 'Vitamin C',
+        dosage: '500 mg',
+        scheduleMinutesOfDay: const [9 * 60, 21 * 60],
+      );
+      final pending = await scheduler.pending();
+      expect(pending, hasLength(2));
+      expect(pending.every((r) => r.kind == AlarmKind.medication), isTrue);
+
+      await vm.toggleMedication(created.id, false);
+      expect(await scheduler.pending(), isEmpty);
+
+      await vm.toggleMedication(created.id, true);
+      expect(await scheduler.pending(), hasLength(2));
+
+      await vm.deleteMedication(created.id);
+      expect(await scheduler.pending(), isEmpty);
     },
   );
 }

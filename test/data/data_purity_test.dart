@@ -18,6 +18,9 @@ void main() {
     ...Directory(
       'lib/data/fakes',
     ).listSync().whereType<File>().where((f) => f.path.endsWith('.dart')),
+    ...Directory(
+      'lib/data/features',
+    ).listSync().whereType<File>().where((f) => f.path.endsWith('.dart')),
     ...Directory('lib/data/db').listSync().whereType<File>().where(
       (f) =>
           f.path.endsWith('.dart') &&
@@ -27,7 +30,7 @@ void main() {
   ];
 
   test('pure data contract directories are non-empty', () {
-    expect(dartFiles.length, greaterThanOrEqualTo(36));
+    expect(dartFiles.length, greaterThanOrEqualTo(43));
   });
 
   for (final file in dartFiles) {
