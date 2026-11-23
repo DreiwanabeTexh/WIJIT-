@@ -15,7 +15,14 @@
 | View-model parity (Fake vs. Real Drift) | All 7 view-model suites (`hub`, `notes`, `alarm`, `timer`, `meds`, `events`, `quiet_apps`) run shared behavioral contracts against both `Fake*ViewModel` and `Repository*ViewModel` backed by `WijitDatabase.inMemory()` | Pass |
 | Full project suite | `flutter test` | Pass (all tests green) |
 
-## Not Yet Verified on a Physical Phone / Emulator (Honest List — Checkpoint 5)
+## Verified on a physical phone (Dev 1, 2026-11-23; Android 15, arm64)
 
-- **On-device force-close + relaunch survival:** No Android emulator or USB phone (`adb`) was connected in this dev environment. A dev-only probe (`tool/data_debug.dart`) is committed so Dev 3 or Dev 1 can run `flutter run -d <device-id> -t tool/data_debug.dart`, write records, force-close the app, relaunch, and confirm survival on Android.
-- **Final `lib/main.dart` & `backgroundMain` wiring:** Owned by Dev 1 (`docs/roles/dev1-native-overlay.md`) once Assets 1's screens and Dev 2's scheduler merge. Checkpoint 5 remains unchecked in `docs/roles/dev3-data-features.md` until the real app (not just automated SQLite file tests) is verified surviving a restart on a device.
+- **Restart survival (probe):** `tool/data_debug.dart` on a clean install showed the 3 seeded defaults and nothing else. After "Write test records" it showed Notes 1, Deferred nudges 1, Quiet apps 1 and the corner flipped from `bottomRight` to `bottomLeft`. The app was force-stopped (no process left), relaunched, and all four values were unchanged.
+- **Real app on the real repositories:** `lib/main.dart` and `backgroundMain()` both call `openAppData()` (`lib/app_data.dart`): open the shared WAL database, seed defaults on first run, re-arm stored hard alarms and medication doses with the native scheduler, and keep them armed when one rings. On the phone the real app created `wijit.sqlite` (+ `-wal`, `-shm`) in its private folder with no data error logged; with background mode on, the headless engine opened the same database (`BG_DATA ready`) and did so again after a force-stop and relaunch (the service restarts itself). No crashes.
+- **Automated:** `test/app_data_test.dart` (3 tests): defaults seeded once even when started twice, a database failure returns null instead of throwing, a lost future alarm is re-armed on startup.
+
+## Not verified
+
+- A repeating alarm or medication dose actually re-arming after it rings on the phone (covered by unit tests with the fake scheduler; no screen creates alarms yet).
+- Other phone makers and Android versions.
+

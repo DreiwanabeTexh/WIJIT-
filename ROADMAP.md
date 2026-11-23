@@ -12,7 +12,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - [x] Role split + owners assigned (3 devs + 2 assets; see `docs/roles/`)
 
 ## Milestone 1: Core Engine (PDF Phase 1)
-- [~] 001 drift data model (reminders, notes, timers, meds, events, queue, quiet apps) — Checkpoints 1–3 & 6 done (fakes, drift WAL schema, real view-models, research note); on-device restart check (CP5) pending final app wiring
+- [x] 001 drift data model (reminders, notes, timers, meds, events, queue, quiet apps) — all Dev 3 checkpoints done; real repositories wired into `main()` and `backgroundMain()`, restart survival verified on a phone (see `specs/001-data-model/verification.md`)
 - [x] 004 `context_gate` native bridge: contract + fake + Kotlin impl (call and fullscreen-video checks still unverified on device; see specs/004-context-gate/verification.md)
 - [x] 005 corner overlay engine: spawns, non-focusable, auto-retract 8–12 s (works while the app process is alive; app fully closed needs a foreground service, see specs/005-overlay-engine/verification.md)
 - [ ] 007 Sanctuary hub UI shell (`MyApp → MaterialApp → MyHomePage → Scaffold`)
