@@ -12,7 +12,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - [x] Role split + owners assigned (3 devs + 2 assets; see `docs/roles/`)
 
 ## Milestone 1: Core Engine (PDF Phase 1)
-- [~] 001 drift data model (reminders, notes, timers, meds, events, queue, quiet apps) — Checkpoints 1–2 (fakes + drift schema + WAL repos) done; real view-models next
+- [~] 001 drift data model (reminders, notes, timers, meds, events, queue, quiet apps) — Checkpoints 1–3 & 6 done (fakes, drift WAL schema, real view-models, research note); on-device restart check (CP5) pending final app wiring
 - [x] 004 `context_gate` native bridge: contract + fake + Kotlin impl (call and fullscreen-video checks still unverified on device; see specs/004-context-gate/verification.md)
 - [x] 005 corner overlay engine: spawns, non-focusable, auto-retract 8–12 s (works while the app process is alive; app fully closed needs a foreground service, see specs/005-overlay-engine/verification.md)
 - [ ] 007 Sanctuary hub UI shell (`MyApp → MaterialApp → MyHomePage → Scaffold`)
@@ -43,7 +43,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 ## Spec index
 | ID | Name | Depends on | Owner | Status |
 |---|---|---|---|---|
-| 001 | drift data model | none | Dev 3 | in progress (CP1-2 done) |
+| 001 | drift data model | none | Dev 3 | in progress (CP1-3 & CP6 done; CP5 device check pending) |
 | 002 | reminder scheduler | 001 | Dev 2 | todo |
 | 003 | OJO FSM + dialogue | none | Dev 2 | todo |
 | 004 | context_gate bridge | none | Dev 1 | done |
