@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/fakes/in_memory_med_repository.dart';
+import '../../data/features/med_feature.dart';
 import '../../data/models/medication.dart';
 import '../../data/repositories/med_repository.dart';
 import '../../domain/clock.dart';
+import '../../platform/alarm_scheduler.dart';
 
 /// Screen contract for Medications (Spec 008).
 abstract class MedsViewModel extends ChangeNotifier {
@@ -26,17 +28,24 @@ abstract class MedsViewModel extends ChangeNotifier {
   Future<void> deleteMedication(int medId);
 }
 
-/// Real repository-backed [MedsViewModel] (Checkpoint 3).
+/// Real repository-backed [MedsViewModel] (Checkpoints 3 & 4).
+///
+/// When [alarmScheduler] (Spec 012) is provided, every create, edit, toggle,
+/// and delete automatically keeps native medication exact alarms in sync.
 class RepositoryMedsViewModel extends MedsViewModel {
   RepositoryMedsViewModel(
-    this._repo, {
+    MedRepository repo, {
     Clock? clock,
+    AlarmScheduler? alarmScheduler,
     List<Medication> initialMedications = const [],
-  }) : _clock = clock ?? const SystemClock(),
+  }) : _feature = MedFeature(
+         repo,
+         clock ?? const SystemClock(),
+         alarmScheduler: alarmScheduler,
+       ),
        _medications = List<Medication>.unmodifiable(_sort(initialMedications));
 
-  final MedRepository _repo;
-  final Clock _clock;
+  final MedFeature _feature;
   List<Medication> _medications;
   bool _isLoading = false;
   String? _errorMessage;
@@ -60,7 +69,7 @@ class RepositoryMedsViewModel extends MedsViewModel {
     _errorMessage = null;
     notifyListeners();
     try {
-      _medications = await _repo.getAll();
+      _medications = await _feature.listAll();
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
@@ -79,17 +88,14 @@ class RepositoryMedsViewModel extends MedsViewModel {
   }) async {
     _errorMessage = null;
     try {
-      final created = await _repo.create(
-        MedicationDraft(
-          name: name,
-          dosage: dosage,
-          notes: notes,
-          scheduleMinutesOfDay: scheduleMinutesOfDay,
-          repeatDays: repeatDays,
-          createdAt: _clock.now(),
-        ),
+      final created = await _feature.create(
+        name: name,
+        dosage: dosage,
+        notes: notes,
+        scheduleMinutesOfDay: scheduleMinutesOfDay,
+        repeatDays: repeatDays,
       );
-      _medications = await _repo.getAll();
+      _medications = await _feature.listAll();
       notifyListeners();
       return created;
     } on ArgumentError catch (e) {
@@ -102,32 +108,32 @@ class RepositoryMedsViewModel extends MedsViewModel {
   @override
   Future<void> editMedication(Medication medication) async {
     _errorMessage = null;
-    await _repo.update(medication);
-    _medications = await _repo.getAll();
+    await _feature.edit(medication);
+    _medications = await _feature.listAll();
     notifyListeners();
   }
 
   @override
   Future<void> toggleMedication(int medId, bool enabled) async {
     _errorMessage = null;
-    await _repo.setEnabled(medId, enabled, updatedAt: _clock.now());
-    _medications = await _repo.getAll();
+    await _feature.setEnabled(medId, enabled);
+    _medications = await _feature.listAll();
     notifyListeners();
   }
 
   @override
   Future<void> markTaken(int medId) async {
     _errorMessage = null;
-    await _repo.markTaken(medId, _clock.now());
-    _medications = await _repo.getAll();
+    await _feature.markTaken(medId);
+    _medications = await _feature.listAll();
     notifyListeners();
   }
 
   @override
   Future<void> deleteMedication(int medId) async {
     _errorMessage = null;
-    await _repo.delete(medId);
-    _medications = await _repo.getAll();
+    await _feature.delete(medId);
+    _medications = await _feature.listAll();
     notifyListeners();
   }
 
