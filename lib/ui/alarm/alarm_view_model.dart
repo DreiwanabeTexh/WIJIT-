@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/fakes/in_memory_reminder_repository.dart';
+import '../../data/features/alarm_feature.dart';
 import '../../data/models/reminder.dart';
 import '../../data/repositories/reminder_repository.dart';
 import '../../domain/clock.dart';
+import '../../platform/alarm_scheduler.dart';
 
 /// Screen contract for Alarms (Spec 008). Alarms are stored as hard reminders
 /// (`ReminderKind.alarm`, `ReminderPriority.hard`).
@@ -24,17 +26,24 @@ abstract class AlarmViewModel extends ChangeNotifier {
   Future<void> deleteAlarm(int alarmId);
 }
 
-/// Real repository-backed [AlarmViewModel] (Checkpoint 3).
+/// Real repository-backed [AlarmViewModel] (Checkpoints 3 & 4).
+///
+/// When [alarmScheduler] (Spec 012) is provided, every create, edit, toggle,
+/// and delete automatically keeps native exact alarms in sync.
 class RepositoryAlarmViewModel extends AlarmViewModel {
   RepositoryAlarmViewModel(
-    this._repo, {
+    ReminderRepository repo, {
     Clock? clock,
+    AlarmScheduler? alarmScheduler,
     List<Reminder> initialAlarms = const [],
-  }) : _clock = clock ?? const SystemClock(),
+  }) : _feature = AlarmFeature(
+         repo,
+         clock ?? const SystemClock(),
+         alarmScheduler: alarmScheduler,
+       ),
        _alarms = List<Reminder>.unmodifiable(_sort(initialAlarms));
 
-  final ReminderRepository _repo;
-  final Clock _clock;
+  final AlarmFeature _feature;
   List<Reminder> _alarms;
   bool _isLoading = false;
   String? _errorMessage;
@@ -49,8 +58,7 @@ class RepositoryAlarmViewModel extends AlarmViewModel {
   String? get errorMessage => _errorMessage;
 
   Future<void> _sync() async {
-    final items = await _repo.getByKind(ReminderKind.alarm);
-    _alarms = List<Reminder>.unmodifiable(_sort(items));
+    _alarms = await _feature.listAll();
   }
 
   @override
@@ -77,19 +85,11 @@ class RepositoryAlarmViewModel extends AlarmViewModel {
   }) async {
     _errorMessage = null;
     try {
-      final created = await _repo.create(
-        ReminderDraft(
-          title: title,
-          message: message,
-          kind: ReminderKind.alarm,
-          priority: ReminderPriority.hard,
-          scheduleType: repeatDays.isEmpty
-              ? ReminderScheduleType.dailyTime
-              : ReminderScheduleType.weeklyDays,
-          timeOfDayMinutes: timeOfDayMinutes,
-          repeatDays: repeatDays,
-          createdAt: _clock.now(),
-        ),
+      final created = await _feature.create(
+        title: title,
+        timeOfDayMinutes: timeOfDayMinutes,
+        repeatDays: repeatDays,
+        message: message,
       );
       await _sync();
       notifyListeners();
@@ -104,7 +104,7 @@ class RepositoryAlarmViewModel extends AlarmViewModel {
   @override
   Future<void> editAlarm(Reminder alarm) async {
     _errorMessage = null;
-    await _repo.update(alarm);
+    await _feature.edit(alarm);
     await _sync();
     notifyListeners();
   }
@@ -112,7 +112,7 @@ class RepositoryAlarmViewModel extends AlarmViewModel {
   @override
   Future<void> toggleAlarm(int alarmId, bool enabled) async {
     _errorMessage = null;
-    await _repo.setEnabled(alarmId, enabled, updatedAt: _clock.now());
+    await _feature.setEnabled(alarmId, enabled);
     await _sync();
     notifyListeners();
   }
@@ -120,7 +120,7 @@ class RepositoryAlarmViewModel extends AlarmViewModel {
   @override
   Future<void> deleteAlarm(int alarmId) async {
     _errorMessage = null;
-    await _repo.delete(alarmId);
+    await _feature.delete(alarmId);
     await _sync();
     notifyListeners();
   }

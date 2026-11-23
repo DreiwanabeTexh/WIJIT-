@@ -26,7 +26,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - **Exit:** zero soft nudges during a game session in manual + Patrol test; queue shows them afterwards.
 
 ## Milestone 3: Feature completeness
-- [ ] 008 notes / alarm / timer / meds / events (birthdays)
+- [~] 008 notes / alarm / timer / meds / events (birthdays) — Dev 3 feature logic + Spec 012 alarm sync done; Assets 1 screens pending
 - [x] 009 progressive permission onboarding (`SYSTEM_ALERT_WINDOW`, `PACKAGE_USAGE_STATS`) (minimal screens built by Dev 1; Assets 1 may restyle)
 - [ ] Quick-reminder bar (`Container → Row → Columns → (Icon, Container → Text)`)
 
@@ -50,7 +50,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 | 005 | overlay engine | 004, ADR-0001 | Dev 1 | done |
 | 006 | deferred queue | 001, 002, 004 | Dev 2 | todo |
 | 007 | Sanctuary hub UI | 001 | Assets 1 | todo |
-| 008 | notes/alarm/timer/meds/events | 001, 002 | Dev 3 (logic) + Assets 1 (screens) | todo |
+| 008 | notes/alarm/timer/meds/events | 001, 002 | Dev 3 (logic) + Assets 1 (screens) | in progress (Dev 3 logic done) |
 | 009 | permission onboarding | 004, 005 | Dev 1 (logic) + Assets 1 (screens) | done (minimal screens) |
 | 010 | speech bubble + OJO art | none | Assets 2 | todo |
 | 011 | background service (OJO keeps watch with the app closed) | 004, 005 | Dev 1 | done |
