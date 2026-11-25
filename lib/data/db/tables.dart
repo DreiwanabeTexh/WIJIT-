@@ -85,6 +85,19 @@ class Meds extends Table {
   IntColumn get updatedAtMicros => integer()();
 }
 
+@DataClassName('MedDoseLogRow')
+class MedDoseLogs extends Table {
+  @override
+  String get tableName => 'med_dose_logs';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get medId =>
+      integer().references(Meds, #id, onDelete: KeyAction.cascade)();
+  IntColumn get doseIndex => integer()();
+  IntColumn get scheduledForMicros => integer()();
+  IntColumn get takenAtMicros => integer()();
+}
+
 @DataClassName('EventRow')
 class Events extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -97,6 +110,7 @@ class Events extends Table {
   IntColumn get remindBeforeMinutes =>
       integer().withDefault(const Constant(60))();
   BoolColumn get enabled => boolean().withDefault(const Constant(true))();
+  IntColumn get acknowledgedOccurrenceMicros => integer().nullable()();
   IntColumn get createdAtMicros => integer()();
   IntColumn get updatedAtMicros => integer()();
 }
