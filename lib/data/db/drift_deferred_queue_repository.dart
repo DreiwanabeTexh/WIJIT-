@@ -79,6 +79,11 @@ class DriftDeferredQueueRepository implements DeferredQueueRepository {
   }
 
   @override
+  Stream<List<DeferredNudge>> watchPending({DateTime? now}) => _pendingQuery(
+    now: now,
+  ).watch().map((rows) => List<DeferredNudge>.unmodifiable(rows.map(_mapRow)));
+
+  @override
   Future<DeferredNudge?> peekNext({DateTime? now}) async {
     final row = await (_pendingQuery(now: now)..limit(1)).getSingleOrNull();
     return row == null ? null : _mapRow(row);

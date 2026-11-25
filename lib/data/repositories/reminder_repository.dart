@@ -4,6 +4,7 @@ import '../models/reminder.dart';
 /// Pure Dart (constitution II): usable directly by `lib/domain/`.
 abstract class ReminderRepository {
   Future<List<Reminder>> getAll();
+  Stream<List<Reminder>> watchAll();
   Future<List<Reminder>> getEnabled();
   Future<List<Reminder>> getByKind(ReminderKind kind);
   Future<Reminder?> getById(int id);

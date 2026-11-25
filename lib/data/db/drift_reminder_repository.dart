@@ -49,6 +49,12 @@ class DriftReminderRepository implements ReminderRepository {
   }
 
   @override
+  Stream<List<Reminder>> watchAll() =>
+      (_db.select(_db.reminders)..orderBy([(t) => OrderingTerm.asc(t.id)]))
+          .watch()
+          .map((rows) => List<Reminder>.unmodifiable(rows.map(_mapReminder)));
+
+  @override
   Future<List<Reminder>> getEnabled() async {
     final rows =
         await (_db.select(_db.reminders)
