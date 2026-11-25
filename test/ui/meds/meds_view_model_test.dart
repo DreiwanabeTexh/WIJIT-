@@ -178,4 +178,29 @@ void main() {
       expect(vm.errorMessage, isNull);
     },
   );
+
+  test(
+    'MedsViewModel exposes todayAdherence, takenDoseIndicesToday, nextDoseAt, and markDoseTaken',
+    () async {
+      final clock = FakeClock(DateTime(2026, 11, 23, 8, 15));
+      final db = WijitDatabase.inMemory();
+      addTearDown(db.close);
+      final vm = RepositoryMedsViewModel(DriftMedRepository(db), clock: clock);
+
+      final med = await vm.addMedication(
+        name: 'Vitamin C',
+        dosage: '500 mg',
+        scheduleMinutesOfDay: const [8 * 60, 20 * 60],
+      );
+      expect(vm.todayAdherence.scheduledDoses, 2);
+      expect(vm.todayAdherence.takenDoses, 0);
+      expect(vm.takenDoseIndicesToday(med.id), isEmpty);
+      expect(vm.nextDoseAt(med), DateTime(2026, 11, 23, 20, 0));
+
+      await vm.markDoseTaken(med.id, 0);
+      expect(vm.todayAdherence.takenDoses, 1);
+      expect(vm.todayAdherence.adherenceRatio, closeTo(0.5, 1e-6));
+      expect(vm.takenDoseIndicesToday(med.id), {0});
+    },
+  );
 }
