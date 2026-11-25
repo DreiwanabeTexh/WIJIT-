@@ -187,6 +187,13 @@ class WijitData {
     _inMemorySeeded = false;
   }
 
+  /// Wipes every local record and re-seeds the default wellness reminders and
+  /// default [AppSettings] cleanly (for campus beta resets or clean slates).
+  Future<void> resetToDefaults(DateTime now) async {
+    await clearAllLocalData();
+    await seedDefaultsIfFirstRun(now);
+  }
+
   /// Closes the underlying SQLite connection safely (idempotent).
   Future<void> close() async {
     if (_closed) return;

@@ -121,6 +121,23 @@ void _runHubContractTests(
         expect(notifications, 1);
       },
     );
+
+    test('resetSettingsToDefaults restores default AppSettings', () async {
+      final vm = await createVm(FakeClock(t0), seeded: false);
+      await vm.updateSettings(
+        AppSettings(
+          overlayCorner: OverlayCorner.bottomLeft,
+          retractSeconds: 8,
+          defaultSnoozeMinutes: 5,
+          hardRemindersBypassDnd: false,
+          backgroundModeEnabled: true,
+        ),
+      );
+      expect(vm.settings, isNot(const AppSettings.defaults()));
+
+      await vm.resetSettingsToDefaults();
+      expect(vm.settings, const AppSettings.defaults());
+    });
   });
 }
 
@@ -175,6 +192,45 @@ void main() {
       final vm = RepositoryHubViewModel.fromData(data, clock: clock);
       await vm.refresh();
       return vm;
+    },
+  );
+
+  test(
+    'WijitData.resetToDefaults wipes all tables and re-seeds default wellness reminders',
+    () async {
+      final data = WijitData.fromDatabase(WijitDatabase.inMemory());
+      addTearDown(data.close);
+      await data.seedDefaultsIfFirstRun(t0);
+      await data.settings.saveSettings(
+        AppSettings(
+          overlayCorner: OverlayCorner.bottomLeft,
+          retractSeconds: 8,
+          defaultSnoozeMinutes: 5,
+          hardRemindersBypassDnd: false,
+          backgroundModeEnabled: true,
+        ),
+      );
+      await data.reminders.create(
+        ReminderDraft(
+          title: 'Custom alarm',
+          kind: ReminderKind.alarm,
+          priority: ReminderPriority.hard,
+          scheduleType: ReminderScheduleType.dailyTime,
+          timeOfDayMinutes: 7 * 60,
+          createdAt: t0,
+        ),
+      );
+
+      await data.resetToDefaults(t0.add(const Duration(hours: 1)));
+
+      final reminders = await data.reminders.getAll();
+      expect(reminders, hasLength(3));
+      expect(reminders.map((r) => r.kind).toSet(), {
+        ReminderKind.water,
+        ReminderKind.stretch,
+        ReminderKind.bedtime,
+      });
+      expect(await data.settings.getSettings(), const AppSettings.defaults());
     },
   );
 }

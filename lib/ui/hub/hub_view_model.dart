@@ -51,6 +51,7 @@ abstract class HubViewModel extends ChangeNotifier {
   });
   Future<void> removeQuietApp(String packageName);
   Future<void> updateSettings(AppSettings settings);
+  Future<void> resetSettingsToDefaults();
   void clearError();
 }
 
@@ -267,6 +268,11 @@ class RepositoryHubViewModel extends HubViewModel {
     await _settingsRepo.saveSettings(settings);
     await _syncState();
     notifyListeners();
+  }
+
+  @override
+  Future<void> resetSettingsToDefaults() async {
+    await updateSettings(const AppSettings.defaults());
   }
 }
 
