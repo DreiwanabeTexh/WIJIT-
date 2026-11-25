@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/fakes/in_memory_note_repository.dart';
+import '../../data/features/notes_feature.dart';
 import '../../data/models/note.dart';
 import '../../data/repositories/note_repository.dart';
 import '../../domain/clock.dart';
@@ -8,9 +9,12 @@ import '../../domain/clock.dart';
 /// Screen contract for Notes (Spec 008).
 abstract class NotesViewModel extends ChangeNotifier {
   List<Note> get notes;
+  String get searchQuery;
+  List<Note> get filteredNotes;
   bool get isLoading;
   String? get errorMessage;
 
+  void setSearchQuery(String query);
   Future<void> refresh();
   Future<Note> addNote({
     required String title,
@@ -23,18 +27,18 @@ abstract class NotesViewModel extends ChangeNotifier {
   void clearError();
 }
 
-/// Real repository-backed [NotesViewModel] (Checkpoint 3).
+/// Real repository-backed [NotesViewModel] delegating to [NotesFeature].
 class RepositoryNotesViewModel extends NotesViewModel {
   RepositoryNotesViewModel(
-    this._repo, {
+    NoteRepository repo, {
     Clock? clock,
     List<Note> initialNotes = const [],
-  }) : _clock = clock ?? const SystemClock(),
+  }) : _feature = NotesFeature(repo, clock ?? const SystemClock()),
        _notes = List<Note>.unmodifiable(initialNotes);
 
-  final NoteRepository _repo;
-  final Clock _clock;
+  final NotesFeature _feature;
   List<Note> _notes;
+  String _searchQuery = '';
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -42,10 +46,33 @@ class RepositoryNotesViewModel extends NotesViewModel {
   List<Note> get notes => _notes;
 
   @override
+  String get searchQuery => _searchQuery;
+
+  @override
+  List<Note> get filteredNotes {
+    final trimmed = _searchQuery.trim().toLowerCase();
+    if (trimmed.isEmpty) return _notes;
+    return List<Note>.unmodifiable(
+      _notes.where(
+        (n) =>
+            n.title.toLowerCase().contains(trimmed) ||
+            n.content.toLowerCase().contains(trimmed),
+      ),
+    );
+  }
+
+  @override
   bool get isLoading => _isLoading;
 
   @override
   String? get errorMessage => _errorMessage;
+
+  @override
+  void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
+    _searchQuery = query;
+    notifyListeners();
+  }
 
   @override
   void clearError() {
@@ -60,7 +87,7 @@ class RepositoryNotesViewModel extends NotesViewModel {
     _errorMessage = null;
     notifyListeners();
     try {
-      _notes = await _repo.getAll();
+      _notes = await _feature.listAll();
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
@@ -77,15 +104,12 @@ class RepositoryNotesViewModel extends NotesViewModel {
   }) async {
     _errorMessage = null;
     try {
-      final created = await _repo.create(
-        NoteDraft(
-          title: title,
-          content: content,
-          isPinned: isPinned,
-          createdAt: _clock.now(),
-        ),
+      final created = await _feature.create(
+        title: title,
+        content: content,
+        isPinned: isPinned,
       );
-      _notes = await _repo.getAll();
+      _notes = await _feature.listAll();
       notifyListeners();
       return created;
     } on ArgumentError catch (e) {
@@ -98,28 +122,33 @@ class RepositoryNotesViewModel extends NotesViewModel {
   @override
   Future<void> editNote(Note note) async {
     _errorMessage = null;
-    await _repo.update(note);
-    _notes = await _repo.getAll();
+    await _feature.edit(
+      note.id,
+      title: note.title,
+      content: note.content,
+      isPinned: note.isPinned,
+    );
+    _notes = await _feature.listAll();
     notifyListeners();
   }
 
   @override
   Future<void> togglePin(int noteId) async {
     _errorMessage = null;
-    final existing = await _repo.getById(noteId);
-    if (existing == null) return;
-    await _repo.update(
-      existing.copyWith(isPinned: !existing.isPinned, updatedAt: _clock.now()),
-    );
-    _notes = await _repo.getAll();
+    try {
+      await _feature.togglePin(noteId);
+    } on StateError {
+      return;
+    }
+    _notes = await _feature.listAll();
     notifyListeners();
   }
 
   @override
   Future<void> deleteNote(int noteId) async {
     _errorMessage = null;
-    await _repo.delete(noteId);
-    _notes = await _repo.getAll();
+    await _feature.delete(noteId);
+    _notes = await _feature.listAll();
     notifyListeners();
   }
 }

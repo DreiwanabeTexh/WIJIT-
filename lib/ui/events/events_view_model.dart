@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/fakes/in_memory_event_repository.dart';
+import '../../data/features/event_feature.dart';
 import '../../data/models/schedule_event.dart';
 import '../../data/repositories/event_repository.dart';
 import '../../domain/clock.dart';
@@ -13,6 +14,11 @@ abstract class EventsViewModel extends ChangeNotifier {
   List<ScheduleEvent> get visibleEvents => birthdaysOnly ? birthdays : events;
   bool get isLoading;
   String? get errorMessage;
+
+  List<ScheduleEvent> upcomingEvents({
+    Duration horizon = const Duration(days: 30),
+  });
+  bool isDueNow(ScheduleEvent event);
 
   Future<void> refresh();
   void setBirthdaysOnly(bool value);
@@ -31,17 +37,18 @@ abstract class EventsViewModel extends ChangeNotifier {
   void clearError();
 }
 
-/// Real repository-backed [EventsViewModel] (Checkpoint 3).
+/// Real repository-backed [EventsViewModel] delegating to [EventFeature].
 class RepositoryEventsViewModel extends EventsViewModel {
   RepositoryEventsViewModel(
-    this._repo, {
+    EventRepository repo, {
     Clock? clock,
     List<ScheduleEvent> initialEvents = const [],
   }) : _clock = clock ?? const SystemClock(),
+       _feature = EventFeature(repo, clock ?? const SystemClock()),
        _events = List<ScheduleEvent>.unmodifiable(_sort(initialEvents));
 
-  final EventRepository _repo;
   final Clock _clock;
+  final EventFeature _feature;
   List<ScheduleEvent> _events;
   bool _birthdaysOnly = false;
   bool _isLoading = false;
@@ -64,6 +71,30 @@ class RepositoryEventsViewModel extends EventsViewModel {
   String? get errorMessage => _errorMessage;
 
   @override
+  List<ScheduleEvent> upcomingEvents({
+    Duration horizon = const Duration(days: 30),
+  }) {
+    final now = _clock.now();
+    final until = now.add(horizon);
+    final matches = <(ScheduleEvent, DateTime)>[];
+    for (final event in _events) {
+      if (!event.enabled) continue;
+      final occ = event.nextOccurrenceOnOrAfter(now);
+      if (occ != null && !occ.isAfter(until)) {
+        matches.add((event, occ));
+      }
+    }
+    matches.sort((a, b) {
+      final cmp = a.$2.compareTo(b.$2);
+      return cmp != 0 ? cmp : a.$1.id.compareTo(b.$1.id);
+    });
+    return List<ScheduleEvent>.unmodifiable(matches.map((p) => p.$1));
+  }
+
+  @override
+  bool isDueNow(ScheduleEvent event) => event.isDueAt(_clock.now());
+
+  @override
   void clearError() {
     if (_errorMessage == null) return;
     _errorMessage = null;
@@ -76,7 +107,7 @@ class RepositoryEventsViewModel extends EventsViewModel {
     _errorMessage = null;
     notifyListeners();
     try {
-      _events = await _repo.getAll();
+      _events = await _feature.listAll();
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
@@ -104,19 +135,16 @@ class RepositoryEventsViewModel extends EventsViewModel {
   }) async {
     _errorMessage = null;
     try {
-      final created = await _repo.create(
-        ScheduleEventDraft(
-          title: title,
-          description: description,
-          eventDate: eventDate,
-          isBirthday: isBirthday,
-          isAllDay: isAllDay,
-          recurYearly: recurYearly,
-          remindBeforeMinutes: remindBeforeMinutes,
-          createdAt: _clock.now(),
-        ),
+      final created = await _feature.create(
+        title: title,
+        eventDate: eventDate,
+        description: description,
+        isBirthday: isBirthday,
+        isAllDay: isAllDay,
+        recurYearly: recurYearly,
+        remindBeforeMinutes: remindBeforeMinutes,
       );
-      _events = await _repo.getAll();
+      _events = await _feature.listAll();
       notifyListeners();
       return created;
     } on ArgumentError catch (e) {
@@ -129,29 +157,28 @@ class RepositoryEventsViewModel extends EventsViewModel {
   @override
   Future<void> editEvent(ScheduleEvent event) async {
     _errorMessage = null;
-    await _repo.update(event);
-    _events = await _repo.getAll();
+    await _feature.edit(event);
+    _events = await _feature.listAll();
     notifyListeners();
   }
 
   @override
   Future<void> acknowledgeEvent(int eventId) async {
     _errorMessage = null;
-    final existing = await _repo.getById(eventId);
-    if (existing == null) return;
-    final now = _clock.now();
-    final occurrence =
-        existing.nextOccurrenceOnOrAfter(now) ?? existing.eventDate;
-    await _repo.acknowledgeOccurrence(eventId, occurrence, updatedAt: now);
-    _events = await _repo.getAll();
+    try {
+      await _feature.acknowledgeDueOccurrence(eventId);
+    } on StateError {
+      return;
+    }
+    _events = await _feature.listAll();
     notifyListeners();
   }
 
   @override
   Future<void> deleteEvent(int eventId) async {
     _errorMessage = null;
-    await _repo.delete(eventId);
-    _events = await _repo.getAll();
+    await _feature.delete(eventId);
+    _events = await _feature.listAll();
     notifyListeners();
   }
 
