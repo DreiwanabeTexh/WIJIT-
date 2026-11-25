@@ -20,6 +20,7 @@ abstract class NotesViewModel extends ChangeNotifier {
   Future<void> editNote(Note note);
   Future<void> togglePin(int noteId);
   Future<void> deleteNote(int noteId);
+  void clearError();
 }
 
 /// Real repository-backed [NotesViewModel] (Checkpoint 3).
@@ -45,6 +46,13 @@ class RepositoryNotesViewModel extends NotesViewModel {
 
   @override
   String? get errorMessage => _errorMessage;
+
+  @override
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
+  }
 
   @override
   Future<void> refresh() async {

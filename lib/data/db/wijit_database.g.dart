@@ -3589,6 +3589,370 @@ class MedsCompanion extends UpdateCompanion<MedRow> {
   }
 }
 
+class $MedDoseLogsTable extends MedDoseLogs
+    with TableInfo<$MedDoseLogsTable, MedDoseLogRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MedDoseLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _medIdMeta = const VerificationMeta('medId');
+  @override
+  late final GeneratedColumn<int> medId = GeneratedColumn<int>(
+    'med_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES meds (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _doseIndexMeta = const VerificationMeta(
+    'doseIndex',
+  );
+  @override
+  late final GeneratedColumn<int> doseIndex = GeneratedColumn<int>(
+    'dose_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scheduledForMicrosMeta =
+      const VerificationMeta('scheduledForMicros');
+  @override
+  late final GeneratedColumn<int> scheduledForMicros = GeneratedColumn<int>(
+    'scheduled_for_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _takenAtMicrosMeta = const VerificationMeta(
+    'takenAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> takenAtMicros = GeneratedColumn<int>(
+    'taken_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    medId,
+    doseIndex,
+    scheduledForMicros,
+    takenAtMicros,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'med_dose_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MedDoseLogRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('med_id')) {
+      context.handle(
+        _medIdMeta,
+        medId.isAcceptableOrUnknown(data['med_id']!, _medIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_medIdMeta);
+    }
+    if (data.containsKey('dose_index')) {
+      context.handle(
+        _doseIndexMeta,
+        doseIndex.isAcceptableOrUnknown(data['dose_index']!, _doseIndexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_doseIndexMeta);
+    }
+    if (data.containsKey('scheduled_for_micros')) {
+      context.handle(
+        _scheduledForMicrosMeta,
+        scheduledForMicros.isAcceptableOrUnknown(
+          data['scheduled_for_micros']!,
+          _scheduledForMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_scheduledForMicrosMeta);
+    }
+    if (data.containsKey('taken_at_micros')) {
+      context.handle(
+        _takenAtMicrosMeta,
+        takenAtMicros.isAcceptableOrUnknown(
+          data['taken_at_micros']!,
+          _takenAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_takenAtMicrosMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MedDoseLogRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MedDoseLogRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      medId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}med_id'],
+      )!,
+      doseIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}dose_index'],
+      )!,
+      scheduledForMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}scheduled_for_micros'],
+      )!,
+      takenAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}taken_at_micros'],
+      )!,
+    );
+  }
+
+  @override
+  $MedDoseLogsTable createAlias(String alias) {
+    return $MedDoseLogsTable(attachedDatabase, alias);
+  }
+}
+
+class MedDoseLogRow extends DataClass implements Insertable<MedDoseLogRow> {
+  final int id;
+  final int medId;
+  final int doseIndex;
+  final int scheduledForMicros;
+  final int takenAtMicros;
+  const MedDoseLogRow({
+    required this.id,
+    required this.medId,
+    required this.doseIndex,
+    required this.scheduledForMicros,
+    required this.takenAtMicros,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['med_id'] = Variable<int>(medId);
+    map['dose_index'] = Variable<int>(doseIndex);
+    map['scheduled_for_micros'] = Variable<int>(scheduledForMicros);
+    map['taken_at_micros'] = Variable<int>(takenAtMicros);
+    return map;
+  }
+
+  MedDoseLogsCompanion toCompanion(bool nullToAbsent) {
+    return MedDoseLogsCompanion(
+      id: Value(id),
+      medId: Value(medId),
+      doseIndex: Value(doseIndex),
+      scheduledForMicros: Value(scheduledForMicros),
+      takenAtMicros: Value(takenAtMicros),
+    );
+  }
+
+  factory MedDoseLogRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MedDoseLogRow(
+      id: serializer.fromJson<int>(json['id']),
+      medId: serializer.fromJson<int>(json['medId']),
+      doseIndex: serializer.fromJson<int>(json['doseIndex']),
+      scheduledForMicros: serializer.fromJson<int>(json['scheduledForMicros']),
+      takenAtMicros: serializer.fromJson<int>(json['takenAtMicros']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'medId': serializer.toJson<int>(medId),
+      'doseIndex': serializer.toJson<int>(doseIndex),
+      'scheduledForMicros': serializer.toJson<int>(scheduledForMicros),
+      'takenAtMicros': serializer.toJson<int>(takenAtMicros),
+    };
+  }
+
+  MedDoseLogRow copyWith({
+    int? id,
+    int? medId,
+    int? doseIndex,
+    int? scheduledForMicros,
+    int? takenAtMicros,
+  }) => MedDoseLogRow(
+    id: id ?? this.id,
+    medId: medId ?? this.medId,
+    doseIndex: doseIndex ?? this.doseIndex,
+    scheduledForMicros: scheduledForMicros ?? this.scheduledForMicros,
+    takenAtMicros: takenAtMicros ?? this.takenAtMicros,
+  );
+  MedDoseLogRow copyWithCompanion(MedDoseLogsCompanion data) {
+    return MedDoseLogRow(
+      id: data.id.present ? data.id.value : this.id,
+      medId: data.medId.present ? data.medId.value : this.medId,
+      doseIndex: data.doseIndex.present ? data.doseIndex.value : this.doseIndex,
+      scheduledForMicros: data.scheduledForMicros.present
+          ? data.scheduledForMicros.value
+          : this.scheduledForMicros,
+      takenAtMicros: data.takenAtMicros.present
+          ? data.takenAtMicros.value
+          : this.takenAtMicros,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MedDoseLogRow(')
+          ..write('id: $id, ')
+          ..write('medId: $medId, ')
+          ..write('doseIndex: $doseIndex, ')
+          ..write('scheduledForMicros: $scheduledForMicros, ')
+          ..write('takenAtMicros: $takenAtMicros')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, medId, doseIndex, scheduledForMicros, takenAtMicros);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MedDoseLogRow &&
+          other.id == this.id &&
+          other.medId == this.medId &&
+          other.doseIndex == this.doseIndex &&
+          other.scheduledForMicros == this.scheduledForMicros &&
+          other.takenAtMicros == this.takenAtMicros);
+}
+
+class MedDoseLogsCompanion extends UpdateCompanion<MedDoseLogRow> {
+  final Value<int> id;
+  final Value<int> medId;
+  final Value<int> doseIndex;
+  final Value<int> scheduledForMicros;
+  final Value<int> takenAtMicros;
+  const MedDoseLogsCompanion({
+    this.id = const Value.absent(),
+    this.medId = const Value.absent(),
+    this.doseIndex = const Value.absent(),
+    this.scheduledForMicros = const Value.absent(),
+    this.takenAtMicros = const Value.absent(),
+  });
+  MedDoseLogsCompanion.insert({
+    this.id = const Value.absent(),
+    required int medId,
+    required int doseIndex,
+    required int scheduledForMicros,
+    required int takenAtMicros,
+  }) : medId = Value(medId),
+       doseIndex = Value(doseIndex),
+       scheduledForMicros = Value(scheduledForMicros),
+       takenAtMicros = Value(takenAtMicros);
+  static Insertable<MedDoseLogRow> custom({
+    Expression<int>? id,
+    Expression<int>? medId,
+    Expression<int>? doseIndex,
+    Expression<int>? scheduledForMicros,
+    Expression<int>? takenAtMicros,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (medId != null) 'med_id': medId,
+      if (doseIndex != null) 'dose_index': doseIndex,
+      if (scheduledForMicros != null)
+        'scheduled_for_micros': scheduledForMicros,
+      if (takenAtMicros != null) 'taken_at_micros': takenAtMicros,
+    });
+  }
+
+  MedDoseLogsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? medId,
+    Value<int>? doseIndex,
+    Value<int>? scheduledForMicros,
+    Value<int>? takenAtMicros,
+  }) {
+    return MedDoseLogsCompanion(
+      id: id ?? this.id,
+      medId: medId ?? this.medId,
+      doseIndex: doseIndex ?? this.doseIndex,
+      scheduledForMicros: scheduledForMicros ?? this.scheduledForMicros,
+      takenAtMicros: takenAtMicros ?? this.takenAtMicros,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (medId.present) {
+      map['med_id'] = Variable<int>(medId.value);
+    }
+    if (doseIndex.present) {
+      map['dose_index'] = Variable<int>(doseIndex.value);
+    }
+    if (scheduledForMicros.present) {
+      map['scheduled_for_micros'] = Variable<int>(scheduledForMicros.value);
+    }
+    if (takenAtMicros.present) {
+      map['taken_at_micros'] = Variable<int>(takenAtMicros.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MedDoseLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('medId: $medId, ')
+          ..write('doseIndex: $doseIndex, ')
+          ..write('scheduledForMicros: $scheduledForMicros, ')
+          ..write('takenAtMicros: $takenAtMicros')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -3710,6 +4074,17 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _acknowledgedOccurrenceMicrosMeta =
+      const VerificationMeta('acknowledgedOccurrenceMicros');
+  @override
+  late final GeneratedColumn<int> acknowledgedOccurrenceMicros =
+      GeneratedColumn<int>(
+        'acknowledged_occurrence_micros',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _createdAtMicrosMeta = const VerificationMeta(
     'createdAtMicros',
   );
@@ -3743,6 +4118,7 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
     recurYearly,
     remindBeforeMinutes,
     enabled,
+    acknowledgedOccurrenceMicros,
     createdAtMicros,
     updatedAtMicros,
   ];
@@ -3825,6 +4201,15 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
         enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
       );
     }
+    if (data.containsKey('acknowledged_occurrence_micros')) {
+      context.handle(
+        _acknowledgedOccurrenceMicrosMeta,
+        acknowledgedOccurrenceMicros.isAcceptableOrUnknown(
+          data['acknowledged_occurrence_micros']!,
+          _acknowledgedOccurrenceMicrosMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at_micros')) {
       context.handle(
         _createdAtMicrosMeta,
@@ -3892,6 +4277,10 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}enabled'],
       )!,
+      acknowledgedOccurrenceMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}acknowledged_occurrence_micros'],
+      ),
       createdAtMicros: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at_micros'],
@@ -3919,6 +4308,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
   final bool recurYearly;
   final int remindBeforeMinutes;
   final bool enabled;
+  final int? acknowledgedOccurrenceMicros;
   final int createdAtMicros;
   final int updatedAtMicros;
   const EventRow({
@@ -3931,6 +4321,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     required this.recurYearly,
     required this.remindBeforeMinutes,
     required this.enabled,
+    this.acknowledgedOccurrenceMicros,
     required this.createdAtMicros,
     required this.updatedAtMicros,
   });
@@ -3946,6 +4337,11 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     map['recur_yearly'] = Variable<bool>(recurYearly);
     map['remind_before_minutes'] = Variable<int>(remindBeforeMinutes);
     map['enabled'] = Variable<bool>(enabled);
+    if (!nullToAbsent || acknowledgedOccurrenceMicros != null) {
+      map['acknowledged_occurrence_micros'] = Variable<int>(
+        acknowledgedOccurrenceMicros,
+      );
+    }
     map['created_at_micros'] = Variable<int>(createdAtMicros);
     map['updated_at_micros'] = Variable<int>(updatedAtMicros);
     return map;
@@ -3962,6 +4358,10 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       recurYearly: Value(recurYearly),
       remindBeforeMinutes: Value(remindBeforeMinutes),
       enabled: Value(enabled),
+      acknowledgedOccurrenceMicros:
+          acknowledgedOccurrenceMicros == null && nullToAbsent
+          ? const Value.absent()
+          : Value(acknowledgedOccurrenceMicros),
       createdAtMicros: Value(createdAtMicros),
       updatedAtMicros: Value(updatedAtMicros),
     );
@@ -3984,6 +4384,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
         json['remindBeforeMinutes'],
       ),
       enabled: serializer.fromJson<bool>(json['enabled']),
+      acknowledgedOccurrenceMicros: serializer.fromJson<int?>(
+        json['acknowledgedOccurrenceMicros'],
+      ),
       createdAtMicros: serializer.fromJson<int>(json['createdAtMicros']),
       updatedAtMicros: serializer.fromJson<int>(json['updatedAtMicros']),
     );
@@ -4001,6 +4404,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       'recurYearly': serializer.toJson<bool>(recurYearly),
       'remindBeforeMinutes': serializer.toJson<int>(remindBeforeMinutes),
       'enabled': serializer.toJson<bool>(enabled),
+      'acknowledgedOccurrenceMicros': serializer.toJson<int?>(
+        acknowledgedOccurrenceMicros,
+      ),
       'createdAtMicros': serializer.toJson<int>(createdAtMicros),
       'updatedAtMicros': serializer.toJson<int>(updatedAtMicros),
     };
@@ -4016,6 +4422,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     bool? recurYearly,
     int? remindBeforeMinutes,
     bool? enabled,
+    Value<int?> acknowledgedOccurrenceMicros = const Value.absent(),
     int? createdAtMicros,
     int? updatedAtMicros,
   }) => EventRow(
@@ -4028,6 +4435,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     recurYearly: recurYearly ?? this.recurYearly,
     remindBeforeMinutes: remindBeforeMinutes ?? this.remindBeforeMinutes,
     enabled: enabled ?? this.enabled,
+    acknowledgedOccurrenceMicros: acknowledgedOccurrenceMicros.present
+        ? acknowledgedOccurrenceMicros.value
+        : this.acknowledgedOccurrenceMicros,
     createdAtMicros: createdAtMicros ?? this.createdAtMicros,
     updatedAtMicros: updatedAtMicros ?? this.updatedAtMicros,
   );
@@ -4052,6 +4462,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
           ? data.remindBeforeMinutes.value
           : this.remindBeforeMinutes,
       enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      acknowledgedOccurrenceMicros: data.acknowledgedOccurrenceMicros.present
+          ? data.acknowledgedOccurrenceMicros.value
+          : this.acknowledgedOccurrenceMicros,
       createdAtMicros: data.createdAtMicros.present
           ? data.createdAtMicros.value
           : this.createdAtMicros,
@@ -4073,6 +4486,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
           ..write('recurYearly: $recurYearly, ')
           ..write('remindBeforeMinutes: $remindBeforeMinutes, ')
           ..write('enabled: $enabled, ')
+          ..write(
+            'acknowledgedOccurrenceMicros: $acknowledgedOccurrenceMicros, ',
+          )
           ..write('createdAtMicros: $createdAtMicros, ')
           ..write('updatedAtMicros: $updatedAtMicros')
           ..write(')'))
@@ -4090,6 +4506,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     recurYearly,
     remindBeforeMinutes,
     enabled,
+    acknowledgedOccurrenceMicros,
     createdAtMicros,
     updatedAtMicros,
   );
@@ -4106,6 +4523,8 @@ class EventRow extends DataClass implements Insertable<EventRow> {
           other.recurYearly == this.recurYearly &&
           other.remindBeforeMinutes == this.remindBeforeMinutes &&
           other.enabled == this.enabled &&
+          other.acknowledgedOccurrenceMicros ==
+              this.acknowledgedOccurrenceMicros &&
           other.createdAtMicros == this.createdAtMicros &&
           other.updatedAtMicros == this.updatedAtMicros);
 }
@@ -4120,6 +4539,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
   final Value<bool> recurYearly;
   final Value<int> remindBeforeMinutes;
   final Value<bool> enabled;
+  final Value<int?> acknowledgedOccurrenceMicros;
   final Value<int> createdAtMicros;
   final Value<int> updatedAtMicros;
   const EventsCompanion({
@@ -4132,6 +4552,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     this.recurYearly = const Value.absent(),
     this.remindBeforeMinutes = const Value.absent(),
     this.enabled = const Value.absent(),
+    this.acknowledgedOccurrenceMicros = const Value.absent(),
     this.createdAtMicros = const Value.absent(),
     this.updatedAtMicros = const Value.absent(),
   });
@@ -4145,6 +4566,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     this.recurYearly = const Value.absent(),
     this.remindBeforeMinutes = const Value.absent(),
     this.enabled = const Value.absent(),
+    this.acknowledgedOccurrenceMicros = const Value.absent(),
     required int createdAtMicros,
     required int updatedAtMicros,
   }) : title = Value(title),
@@ -4161,6 +4583,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     Expression<bool>? recurYearly,
     Expression<int>? remindBeforeMinutes,
     Expression<bool>? enabled,
+    Expression<int>? acknowledgedOccurrenceMicros,
     Expression<int>? createdAtMicros,
     Expression<int>? updatedAtMicros,
   }) {
@@ -4175,6 +4598,8 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
       if (remindBeforeMinutes != null)
         'remind_before_minutes': remindBeforeMinutes,
       if (enabled != null) 'enabled': enabled,
+      if (acknowledgedOccurrenceMicros != null)
+        'acknowledged_occurrence_micros': acknowledgedOccurrenceMicros,
       if (createdAtMicros != null) 'created_at_micros': createdAtMicros,
       if (updatedAtMicros != null) 'updated_at_micros': updatedAtMicros,
     });
@@ -4190,6 +4615,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     Value<bool>? recurYearly,
     Value<int>? remindBeforeMinutes,
     Value<bool>? enabled,
+    Value<int?>? acknowledgedOccurrenceMicros,
     Value<int>? createdAtMicros,
     Value<int>? updatedAtMicros,
   }) {
@@ -4203,6 +4629,8 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
       recurYearly: recurYearly ?? this.recurYearly,
       remindBeforeMinutes: remindBeforeMinutes ?? this.remindBeforeMinutes,
       enabled: enabled ?? this.enabled,
+      acknowledgedOccurrenceMicros:
+          acknowledgedOccurrenceMicros ?? this.acknowledgedOccurrenceMicros,
       createdAtMicros: createdAtMicros ?? this.createdAtMicros,
       updatedAtMicros: updatedAtMicros ?? this.updatedAtMicros,
     );
@@ -4238,6 +4666,11 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     if (enabled.present) {
       map['enabled'] = Variable<bool>(enabled.value);
     }
+    if (acknowledgedOccurrenceMicros.present) {
+      map['acknowledged_occurrence_micros'] = Variable<int>(
+        acknowledgedOccurrenceMicros.value,
+      );
+    }
     if (createdAtMicros.present) {
       map['created_at_micros'] = Variable<int>(createdAtMicros.value);
     }
@@ -4259,6 +4692,9 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
           ..write('recurYearly: $recurYearly, ')
           ..write('remindBeforeMinutes: $remindBeforeMinutes, ')
           ..write('enabled: $enabled, ')
+          ..write(
+            'acknowledgedOccurrenceMicros: $acknowledgedOccurrenceMicros, ',
+          )
           ..write('createdAtMicros: $createdAtMicros, ')
           ..write('updatedAtMicros: $updatedAtMicros')
           ..write(')'))
@@ -4772,6 +5208,7 @@ abstract class _$WijitDatabase extends GeneratedDatabase {
   late final $NotesTable notes = $NotesTable(this);
   late final $TimersTable timers = $TimersTable(this);
   late final $MedsTable meds = $MedsTable(this);
+  late final $MedDoseLogsTable medDoseLogs = $MedDoseLogsTable(this);
   late final $EventsTable events = $EventsTable(this);
   late final $QuietAppsTable quietApps = $QuietAppsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
@@ -4786,6 +5223,7 @@ abstract class _$WijitDatabase extends GeneratedDatabase {
     notes,
     timers,
     meds,
+    medDoseLogs,
     events,
     quietApps,
     settings,
@@ -4798,6 +5236,13 @@ abstract class _$WijitDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('reminder_instances', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'meds',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('med_dose_logs', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -6531,6 +6976,29 @@ typedef $$MedsTableUpdateCompanionBuilder =
       Value<int> updatedAtMicros,
     });
 
+final class $$MedsTableReferences
+    extends BaseReferences<_$WijitDatabase, $MedsTable, MedRow> {
+  $$MedsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$MedDoseLogsTable, List<MedDoseLogRow>>
+  _medDoseLogsRefsTable(_$WijitDatabase db) => MultiTypedResultKey.fromTable(
+    db.medDoseLogs,
+    aliasName: 'meds__id__med_dose_logs__med_id',
+  );
+
+  $$MedDoseLogsTableProcessedTableManager get medDoseLogsRefs {
+    final manager = $$MedDoseLogsTableTableManager(
+      $_db,
+      $_db.medDoseLogs,
+    ).filter((f) => f.medId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_medDoseLogsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
 class $$MedsTableFilterComposer extends Composer<_$WijitDatabase, $MedsTable> {
   $$MedsTableFilterComposer({
     required super.$db,
@@ -6588,6 +7056,31 @@ class $$MedsTableFilterComposer extends Composer<_$WijitDatabase, $MedsTable> {
     column: $table.updatedAtMicros,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> medDoseLogsRefs(
+    Expression<bool> Function($$MedDoseLogsTableFilterComposer f) f,
+  ) {
+    final $$MedDoseLogsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.medDoseLogs,
+      getReferencedColumn: (t) => t.medId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MedDoseLogsTableFilterComposer(
+            $db: $db,
+            $table: $db.medDoseLogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$MedsTableOrderingComposer
@@ -6698,6 +7191,31 @@ class $$MedsTableAnnotationComposer
     column: $table.updatedAtMicros,
     builder: (column) => column,
   );
+
+  Expression<T> medDoseLogsRefs<T extends Object>(
+    Expression<T> Function($$MedDoseLogsTableAnnotationComposer a) f,
+  ) {
+    final $$MedDoseLogsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.medDoseLogs,
+      getReferencedColumn: (t) => t.medId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MedDoseLogsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.medDoseLogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$MedsTableTableManager
@@ -6711,9 +7229,9 @@ class $$MedsTableTableManager
           $$MedsTableAnnotationComposer,
           $$MedsTableCreateCompanionBuilder,
           $$MedsTableUpdateCompanionBuilder,
-          (MedRow, BaseReferences<_$WijitDatabase, $MedsTable, MedRow>),
+          (MedRow, $$MedsTableReferences),
           MedRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool medDoseLogsRefs})
         > {
   $$MedsTableTableManager(_$WijitDatabase db, $MedsTable table)
     : super(
@@ -6778,15 +7296,37 @@ class $$MedsTableTableManager
               .map(
                 (e) => (
                   e.readTable<$MedsTable, MedRow>(table),
-                  BaseReferences<_$WijitDatabase, $MedsTable, MedRow>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  $$MedsTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({medDoseLogsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (medDoseLogsRefs) db.medDoseLogs],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (medDoseLogsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      MedRow,
+                      $MedsTable,
+                      MedDoseLogRow,
+                      $MedDoseLogsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$MedsTableReferences
+                          ._medDoseLogsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$MedsTableReferences(db, table, p0).medDoseLogsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'med_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -6801,9 +7341,324 @@ typedef $$MedsTableProcessedTableManager =
       $$MedsTableAnnotationComposer,
       $$MedsTableCreateCompanionBuilder,
       $$MedsTableUpdateCompanionBuilder,
-      (MedRow, BaseReferences<_$WijitDatabase, $MedsTable, MedRow>),
+      (MedRow, $$MedsTableReferences),
       MedRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool medDoseLogsRefs})
+    >;
+typedef $$MedDoseLogsTableCreateCompanionBuilder =
+    MedDoseLogsCompanion Function({
+      Value<int> id,
+      required int medId,
+      required int doseIndex,
+      required int scheduledForMicros,
+      required int takenAtMicros,
+    });
+typedef $$MedDoseLogsTableUpdateCompanionBuilder =
+    MedDoseLogsCompanion Function({
+      Value<int> id,
+      Value<int> medId,
+      Value<int> doseIndex,
+      Value<int> scheduledForMicros,
+      Value<int> takenAtMicros,
+    });
+
+final class $$MedDoseLogsTableReferences
+    extends BaseReferences<_$WijitDatabase, $MedDoseLogsTable, MedDoseLogRow> {
+  $$MedDoseLogsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $MedsTable _medIdTable(_$WijitDatabase db) =>
+      db.meds.createAlias('med_dose_logs__med_id__meds__id');
+
+  $$MedsTableProcessedTableManager get medId {
+    final $_column = $_itemColumn<int>('med_id')!;
+
+    final manager = $$MedsTableTableManager(
+      $_db,
+      $_db.meds,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_medIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MedDoseLogsTableFilterComposer
+    extends Composer<_$WijitDatabase, $MedDoseLogsTable> {
+  $$MedDoseLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get doseIndex => $composableBuilder(
+    column: $table.doseIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get scheduledForMicros => $composableBuilder(
+    column: $table.scheduledForMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get takenAtMicros => $composableBuilder(
+    column: $table.takenAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MedsTableFilterComposer get medId {
+    final $$MedsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.medId,
+      referencedTable: $db.meds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MedsTableFilterComposer(
+            $db: $db,
+            $table: $db.meds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MedDoseLogsTableOrderingComposer
+    extends Composer<_$WijitDatabase, $MedDoseLogsTable> {
+  $$MedDoseLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get doseIndex => $composableBuilder(
+    column: $table.doseIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get scheduledForMicros => $composableBuilder(
+    column: $table.scheduledForMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get takenAtMicros => $composableBuilder(
+    column: $table.takenAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MedsTableOrderingComposer get medId {
+    final $$MedsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.medId,
+      referencedTable: $db.meds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MedsTableOrderingComposer(
+            $db: $db,
+            $table: $db.meds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MedDoseLogsTableAnnotationComposer
+    extends Composer<_$WijitDatabase, $MedDoseLogsTable> {
+  $$MedDoseLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get doseIndex =>
+      $composableBuilder(column: $table.doseIndex, builder: (column) => column);
+
+  GeneratedColumn<int> get scheduledForMicros => $composableBuilder(
+    column: $table.scheduledForMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get takenAtMicros => $composableBuilder(
+    column: $table.takenAtMicros,
+    builder: (column) => column,
+  );
+
+  $$MedsTableAnnotationComposer get medId {
+    final $$MedsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.medId,
+      referencedTable: $db.meds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MedsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.meds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MedDoseLogsTableTableManager
+    extends
+        RootTableManager<
+          _$WijitDatabase,
+          $MedDoseLogsTable,
+          MedDoseLogRow,
+          $$MedDoseLogsTableFilterComposer,
+          $$MedDoseLogsTableOrderingComposer,
+          $$MedDoseLogsTableAnnotationComposer,
+          $$MedDoseLogsTableCreateCompanionBuilder,
+          $$MedDoseLogsTableUpdateCompanionBuilder,
+          (MedDoseLogRow, $$MedDoseLogsTableReferences),
+          MedDoseLogRow,
+          PrefetchHooks Function({bool medId})
+        > {
+  $$MedDoseLogsTableTableManager(_$WijitDatabase db, $MedDoseLogsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MedDoseLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MedDoseLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MedDoseLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> medId = const Value.absent(),
+                Value<int> doseIndex = const Value.absent(),
+                Value<int> scheduledForMicros = const Value.absent(),
+                Value<int> takenAtMicros = const Value.absent(),
+              }) => MedDoseLogsCompanion(
+                id: id,
+                medId: medId,
+                doseIndex: doseIndex,
+                scheduledForMicros: scheduledForMicros,
+                takenAtMicros: takenAtMicros,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int medId,
+                required int doseIndex,
+                required int scheduledForMicros,
+                required int takenAtMicros,
+              }) => MedDoseLogsCompanion.insert(
+                id: id,
+                medId: medId,
+                doseIndex: doseIndex,
+                scheduledForMicros: scheduledForMicros,
+                takenAtMicros: takenAtMicros,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MedDoseLogsTable, MedDoseLogRow>(table),
+                  $$MedDoseLogsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({medId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (medId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.medId,
+                                referencedTable: $$MedDoseLogsTableReferences
+                                    ._medIdTable(db),
+                                referencedColumn: $$MedDoseLogsTableReferences
+                                    ._medIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MedDoseLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$WijitDatabase,
+      $MedDoseLogsTable,
+      MedDoseLogRow,
+      $$MedDoseLogsTableFilterComposer,
+      $$MedDoseLogsTableOrderingComposer,
+      $$MedDoseLogsTableAnnotationComposer,
+      $$MedDoseLogsTableCreateCompanionBuilder,
+      $$MedDoseLogsTableUpdateCompanionBuilder,
+      (MedDoseLogRow, $$MedDoseLogsTableReferences),
+      MedDoseLogRow,
+      PrefetchHooks Function({bool medId})
     >;
 typedef $$EventsTableCreateCompanionBuilder =
     EventsCompanion Function({
@@ -6816,6 +7671,7 @@ typedef $$EventsTableCreateCompanionBuilder =
       Value<bool> recurYearly,
       Value<int> remindBeforeMinutes,
       Value<bool> enabled,
+      Value<int?> acknowledgedOccurrenceMicros,
       required int createdAtMicros,
       required int updatedAtMicros,
     });
@@ -6830,6 +7686,7 @@ typedef $$EventsTableUpdateCompanionBuilder =
       Value<bool> recurYearly,
       Value<int> remindBeforeMinutes,
       Value<bool> enabled,
+      Value<int?> acknowledgedOccurrenceMicros,
       Value<int> createdAtMicros,
       Value<int> updatedAtMicros,
     });
@@ -6885,6 +7742,11 @@ class $$EventsTableFilterComposer
 
   ColumnFilters<bool> get enabled => $composableBuilder(
     column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get acknowledgedOccurrenceMicros => $composableBuilder(
+    column: $table.acknowledgedOccurrenceMicros,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6953,6 +7815,11 @@ class $$EventsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get acknowledgedOccurrenceMicros => $composableBuilder(
+    column: $table.acknowledgedOccurrenceMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAtMicros => $composableBuilder(
     column: $table.createdAtMicros,
     builder: (column) => ColumnOrderings(column),
@@ -7010,6 +7877,11 @@ class $$EventsTableAnnotationComposer
   GeneratedColumn<bool> get enabled =>
       $composableBuilder(column: $table.enabled, builder: (column) => column);
 
+  GeneratedColumn<int> get acknowledgedOccurrenceMicros => $composableBuilder(
+    column: $table.acknowledgedOccurrenceMicros,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get createdAtMicros => $composableBuilder(
     column: $table.createdAtMicros,
     builder: (column) => column,
@@ -7058,6 +7930,7 @@ class $$EventsTableTableManager
                 Value<bool> recurYearly = const Value.absent(),
                 Value<int> remindBeforeMinutes = const Value.absent(),
                 Value<bool> enabled = const Value.absent(),
+                Value<int?> acknowledgedOccurrenceMicros = const Value.absent(),
                 Value<int> createdAtMicros = const Value.absent(),
                 Value<int> updatedAtMicros = const Value.absent(),
               }) => EventsCompanion(
@@ -7070,6 +7943,7 @@ class $$EventsTableTableManager
                 recurYearly: recurYearly,
                 remindBeforeMinutes: remindBeforeMinutes,
                 enabled: enabled,
+                acknowledgedOccurrenceMicros: acknowledgedOccurrenceMicros,
                 createdAtMicros: createdAtMicros,
                 updatedAtMicros: updatedAtMicros,
               ),
@@ -7084,6 +7958,7 @@ class $$EventsTableTableManager
                 Value<bool> recurYearly = const Value.absent(),
                 Value<int> remindBeforeMinutes = const Value.absent(),
                 Value<bool> enabled = const Value.absent(),
+                Value<int?> acknowledgedOccurrenceMicros = const Value.absent(),
                 required int createdAtMicros,
                 required int updatedAtMicros,
               }) => EventsCompanion.insert(
@@ -7096,6 +7971,7 @@ class $$EventsTableTableManager
                 recurYearly: recurYearly,
                 remindBeforeMinutes: remindBeforeMinutes,
                 enabled: enabled,
+                acknowledgedOccurrenceMicros: acknowledgedOccurrenceMicros,
                 createdAtMicros: createdAtMicros,
                 updatedAtMicros: updatedAtMicros,
               ),
@@ -7467,6 +8343,8 @@ class $WijitDatabaseManager {
   $$TimersTableTableManager get timers =>
       $$TimersTableTableManager(_db, _db.timers);
   $$MedsTableTableManager get meds => $$MedsTableTableManager(_db, _db.meds);
+  $$MedDoseLogsTableTableManager get medDoseLogs =>
+      $$MedDoseLogsTableTableManager(_db, _db.medDoseLogs);
   $$EventsTableTableManager get events =>
       $$EventsTableTableManager(_db, _db.events);
   $$QuietAppsTableTableManager get quietApps =>

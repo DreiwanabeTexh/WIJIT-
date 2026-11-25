@@ -16,5 +16,14 @@ abstract class EventRepository {
 
   Future<ScheduleEvent> create(ScheduleEventDraft draft);
   Future<void> update(ScheduleEvent event);
+
+  /// Records that a specific [occurrence] of event [id] has been acknowledged
+  /// so `getDue` does not repeatedly fire it during its lead-time window.
+  Future<void> acknowledgeOccurrence(
+    int id,
+    DateTime occurrence, {
+    required DateTime updatedAt,
+  });
+
   Future<void> delete(int id);
 }

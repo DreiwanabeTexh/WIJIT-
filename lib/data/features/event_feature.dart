@@ -42,6 +42,19 @@ class EventFeature {
   Future<void> edit(ScheduleEvent event) =>
       _repo.update(event.copyWith(updatedAt: _clock.now()));
 
+  /// Acknowledges the active or next occurrence of [id] so `getDue()` stops
+  /// re-firing it inside the current lead window.
+  Future<void> acknowledgeDueOccurrence(int id) async {
+    final existing = await _repo.getById(id);
+    if (existing == null) {
+      throw StateError('ScheduleEvent $id does not exist');
+    }
+    final now = _clock.now();
+    final occurrence =
+        existing.nextOccurrenceOnOrAfter(now) ?? existing.eventDate;
+    await _repo.acknowledgeOccurrence(id, occurrence, updatedAt: now);
+  }
+
   Future<void> delete(int id) => _repo.delete(id);
 
   /// Upcoming enabled events and yearly birthdays within `[now, now + horizon]`.

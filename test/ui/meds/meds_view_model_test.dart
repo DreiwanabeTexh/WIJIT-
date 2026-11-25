@@ -2,9 +2,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/data/db/drift_med_repository.dart';
 import 'package:wijit/data/db/wijit_database.dart';
 import 'package:wijit/domain/clock.dart';
+import 'package:wijit/platform/alarm_event.dart';
 import 'package:wijit/platform/alarm_request.dart';
+import 'package:wijit/platform/alarm_scheduler.dart';
 import 'package:wijit/platform/fake_alarm_scheduler.dart';
 import 'package:wijit/ui/meds/meds_view_model.dart';
+
+class _ToggleRefusingMedScheduler implements AlarmScheduler {
+  _ToggleRefusingMedScheduler(this._delegate);
+
+  final FakeAlarmScheduler _delegate;
+  String? refuseReason;
+
+  @override
+  Future<void> schedule(AlarmRequest request) async {
+    if (refuseReason != null) throw AlarmRefused(refuseReason!);
+    await _delegate.schedule(request);
+  }
+
+  @override
+  Future<void> cancel(int id) => _delegate.cancel(id);
+
+  @override
+  Future<List<AlarmRequest>> pending() => _delegate.pending();
+
+  @override
+  Stream<AlarmEvent> get events => _delegate.events;
+}
 
 void _runMedsContractTests(
   String label,
@@ -106,6 +130,77 @@ void main() {
 
       await vm.deleteMedication(created.id);
       expect(await scheduler.pending(), isEmpty);
+    },
+  );
+
+  test(
+    'RepositoryMedsViewModel exposes syncWarning on AlarmRefused and supports clearSyncWarning & clearError',
+    () async {
+      final clock = FakeClock(t0);
+      final scheduler = _ToggleRefusingMedScheduler(FakeAlarmScheduler(clock))
+        ..refuseReason = 'exact_alarm_not_allowed';
+      final db = WijitDatabase.inMemory();
+      addTearDown(db.close);
+      final vm = RepositoryMedsViewModel(
+        DriftMedRepository(db),
+        clock: clock,
+        alarmScheduler: scheduler,
+      );
+
+      final created = await vm.addMedication(
+        name: 'Vitamin C',
+        dosage: '500 mg',
+        scheduleMinutesOfDay: const [9 * 60],
+      );
+      expect(vm.medications.map((m) => m.id), [created.id]);
+      expect(vm.syncWarning, isNotNull);
+      expect(vm.syncWarning!.toLowerCase(), contains('exact alarm'));
+
+      vm.clearSyncWarning();
+      expect(vm.syncWarning, isNull);
+
+      await vm.toggleMedication(created.id, true);
+      expect(vm.syncWarning, isNotNull);
+      scheduler.refuseReason = null;
+      await vm.toggleMedication(created.id, true);
+      expect(vm.syncWarning, isNull);
+
+      await expectLater(
+        () => vm.addMedication(
+          name: ' ',
+          dosage: '500 mg',
+          scheduleMinutesOfDay: const [9 * 60],
+        ),
+        throwsArgumentError,
+      );
+      expect(vm.errorMessage, isNotNull);
+      vm.clearError();
+      expect(vm.errorMessage, isNull);
+    },
+  );
+
+  test(
+    'MedsViewModel exposes todayAdherence, takenDoseIndicesToday, nextDoseAt, and markDoseTaken',
+    () async {
+      final clock = FakeClock(DateTime(2026, 11, 23, 8, 15));
+      final db = WijitDatabase.inMemory();
+      addTearDown(db.close);
+      final vm = RepositoryMedsViewModel(DriftMedRepository(db), clock: clock);
+
+      final med = await vm.addMedication(
+        name: 'Vitamin C',
+        dosage: '500 mg',
+        scheduleMinutesOfDay: const [8 * 60, 20 * 60],
+      );
+      expect(vm.todayAdherence.scheduledDoses, 2);
+      expect(vm.todayAdherence.takenDoses, 0);
+      expect(vm.takenDoseIndicesToday(med.id), isEmpty);
+      expect(vm.nextDoseAt(med), DateTime(2026, 11, 23, 20, 0));
+
+      await vm.markDoseTaken(med.id, 0);
+      expect(vm.todayAdherence.takenDoses, 1);
+      expect(vm.todayAdherence.adherenceRatio, closeTo(0.5, 1e-6));
+      expect(vm.takenDoseIndicesToday(med.id), {0});
     },
   );
 }

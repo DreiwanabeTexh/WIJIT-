@@ -26,7 +26,9 @@ abstract class EventsViewModel extends ChangeNotifier {
     int remindBeforeMinutes = 60,
   });
   Future<void> editEvent(ScheduleEvent event);
+  Future<void> acknowledgeEvent(int eventId);
   Future<void> deleteEvent(int eventId);
+  void clearError();
 }
 
 /// Real repository-backed [EventsViewModel] (Checkpoint 3).
@@ -60,6 +62,13 @@ class RepositoryEventsViewModel extends EventsViewModel {
 
   @override
   String? get errorMessage => _errorMessage;
+
+  @override
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
+  }
 
   @override
   Future<void> refresh() async {
@@ -121,6 +130,19 @@ class RepositoryEventsViewModel extends EventsViewModel {
   Future<void> editEvent(ScheduleEvent event) async {
     _errorMessage = null;
     await _repo.update(event);
+    _events = await _repo.getAll();
+    notifyListeners();
+  }
+
+  @override
+  Future<void> acknowledgeEvent(int eventId) async {
+    _errorMessage = null;
+    final existing = await _repo.getById(eventId);
+    if (existing == null) return;
+    final now = _clock.now();
+    final occurrence =
+        existing.nextOccurrenceOnOrAfter(now) ?? existing.eventDate;
+    await _repo.acknowledgeOccurrence(eventId, occurrence, updatedAt: now);
     _events = await _repo.getAll();
     notifyListeners();
   }

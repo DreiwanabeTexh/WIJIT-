@@ -22,6 +22,7 @@ part 'wijit_database.g.dart';
     Notes,
     Timers,
     Meds,
+    MedDoseLogs,
     Events,
     QuietApps,
     Settings,
@@ -61,12 +62,39 @@ class WijitDatabase extends _$WijitDatabase {
   final bool enableWal;
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  Future<void> _createV2Indexes() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_reminders_kind_enabled '
+      'ON reminders (kind, enabled)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_reminder_instances_reminder_scheduled '
+      'ON reminder_instances (reminder_id, scheduled_for_micros)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_deferred_queue_status_queued '
+      'ON deferred_queue (status, queued_at_micros)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_med_dose_logs_med_taken '
+      'ON med_dose_logs (med_id, taken_at_micros)',
+    );
+  }
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await _createV2Indexes();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(medDoseLogs);
+        await m.addColumn(events, events.acknowledgedOccurrenceMicros);
+        await _createV2Indexes();
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA busy_timeout = 5000');
