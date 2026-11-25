@@ -50,6 +50,36 @@ void _runNotesContractTests(
       vm.clearError();
       expect(vm.errorMessage, isNull);
     });
+
+    test(
+      'filters notes case-insensitively by title or content via setSearchQuery',
+      () async {
+        final vm = await createEmptyVm(FakeClock(t0));
+        await vm.addNote(
+          title: 'Lab checklist',
+          content: 'USB cable',
+          isPinned: true,
+        );
+        await vm.addNote(title: 'Groceries', content: 'Bring water bottle');
+
+        expect(vm.searchQuery, '');
+        expect(vm.filteredNotes, hasLength(2));
+
+        var notifications = 0;
+        vm.addListener(() => notifications++);
+        vm.setSearchQuery('WATER');
+        expect(vm.searchQuery, 'WATER');
+        expect(vm.filteredNotes.map((n) => n.title), ['Groceries']);
+        expect(notifications, 1);
+
+        // No-op when setting same query
+        vm.setSearchQuery('WATER');
+        expect(notifications, 1);
+
+        vm.setSearchQuery('');
+        expect(vm.filteredNotes, hasLength(2));
+      },
+    );
   });
 }
 
