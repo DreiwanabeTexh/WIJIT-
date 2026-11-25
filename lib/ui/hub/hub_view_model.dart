@@ -51,6 +51,7 @@ abstract class HubViewModel extends ChangeNotifier {
   });
   Future<void> removeQuietApp(String packageName);
   Future<void> updateSettings(AppSettings settings);
+  void clearError();
 }
 
 /// Real repository-backed [HubViewModel] (Checkpoint 3).
@@ -114,6 +115,13 @@ class RepositoryHubViewModel extends HubViewModel {
 
   @override
   String? get errorMessage => _errorMessage;
+
+  @override
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
+  }
 
   Future<void> _syncState() async {
     final allReminders = await _reminderRepo.getAll();

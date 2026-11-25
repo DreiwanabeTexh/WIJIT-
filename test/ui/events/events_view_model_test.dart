@@ -60,6 +60,17 @@ void _runEventsContractTests(
         expect(notifications, greaterThanOrEqualTo(6));
       },
     );
+
+    test('clearError clears validation errorMessage', () async {
+      final vm = await createEmptyVm(FakeClock(t0));
+      await expectLater(
+        () => vm.addEvent(title: ' ', eventDate: t0),
+        throwsArgumentError,
+      );
+      expect(vm.errorMessage, isNotNull);
+      vm.clearError();
+      expect(vm.errorMessage, isNull);
+    });
   });
 }
 

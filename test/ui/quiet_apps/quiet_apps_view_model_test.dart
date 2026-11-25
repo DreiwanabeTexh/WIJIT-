@@ -4,7 +4,15 @@ import 'package:wijit/data/db/wijit_database.dart';
 import 'package:wijit/domain/clock.dart';
 import 'package:wijit/platform/fake_installed_apps.dart';
 import 'package:wijit/platform/installed_app.dart';
+import 'package:wijit/platform/installed_apps.dart';
 import 'package:wijit/ui/quiet_apps/quiet_apps_view_model.dart';
+
+class _FailingInstalledApps implements InstalledApps {
+  @override
+  Future<List<InstalledApp>> launchableApps() async {
+    throw StateError('package manager unavailable');
+  }
+}
 
 void _runQuietAppsVmContractTests(
   String label,
@@ -88,6 +96,8 @@ void _runQuietAppsVmContractTests(
         await vm.clearAllQuietApps();
         expect(vm.selectedCount, 0);
         expect(notifications, greaterThanOrEqualTo(6));
+        vm.clearError();
+        expect(vm.errorMessage, isNull);
       },
     );
   });
@@ -134,4 +144,19 @@ void main() {
       return vm;
     },
   );
+
+  test('clearError clears errorMessage after a failed refresh', () async {
+    final db = WijitDatabase.inMemory();
+    addTearDown(db.close);
+    final vm = RepositoryQuietAppsViewModel(
+      installedApps: _FailingInstalledApps(),
+      quietApps: DriftQuietAppsRepository(db),
+      clock: FakeClock(t0),
+    );
+    await vm.refresh();
+    expect(vm.errorMessage, isNotNull);
+
+    vm.clearError();
+    expect(vm.errorMessage, isNull);
+  });
 }

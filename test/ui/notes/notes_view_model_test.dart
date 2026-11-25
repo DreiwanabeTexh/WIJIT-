@@ -47,6 +47,8 @@ void _runNotesContractTests(
         throwsArgumentError,
       );
       expect(vm.errorMessage, isNotNull);
+      vm.clearError();
+      expect(vm.errorMessage, isNull);
     });
   });
 }

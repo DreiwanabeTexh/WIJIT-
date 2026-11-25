@@ -52,6 +52,17 @@ void _runTimerContractTests(
         expect(notifications, greaterThanOrEqualTo(5));
       },
     );
+
+    test('clearError clears validation errorMessage', () async {
+      final vm = await createEmptyVm(FakeClock(t0));
+      await expectLater(
+        () => vm.addTimer(label: ' ', durationSeconds: 60),
+        throwsArgumentError,
+      );
+      expect(vm.errorMessage, isNotNull);
+      vm.clearError();
+      expect(vm.errorMessage, isNull);
+    });
   });
 }
 
