@@ -100,6 +100,27 @@ void _runHubContractTests(
       await vm.refresh();
       expect(vm.settings, updated);
     });
+
+    test(
+      'clearError clears errorMessage and notifies only when non-null',
+      () async {
+        final vm = await createVm(FakeClock(t0), seeded: false);
+        await expectLater(
+          () => vm.addQuietApp(packageName: '  ', displayName: 'Invalid'),
+          throwsArgumentError,
+        );
+        expect(vm.errorMessage, isNotNull);
+
+        var notifications = 0;
+        vm.addListener(() => notifications++);
+        vm.clearError();
+        expect(vm.errorMessage, isNull);
+        expect(notifications, 1);
+
+        vm.clearError();
+        expect(notifications, 1);
+      },
+    );
   });
 }
 

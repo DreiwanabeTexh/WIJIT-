@@ -13,6 +13,7 @@ abstract class MedsViewModel extends ChangeNotifier {
   List<Medication> get enabledMedications;
   bool get isLoading;
   String? get errorMessage;
+  String? get syncWarning;
 
   Future<void> refresh();
   Future<Medication> addMedication({
@@ -26,6 +27,8 @@ abstract class MedsViewModel extends ChangeNotifier {
   Future<void> toggleMedication(int medId, bool enabled);
   Future<void> markTaken(int medId);
   Future<void> deleteMedication(int medId);
+  void clearError();
+  void clearSyncWarning();
 }
 
 /// Real repository-backed [MedsViewModel] (Checkpoints 3 & 4).
@@ -49,6 +52,7 @@ class RepositoryMedsViewModel extends MedsViewModel {
   List<Medication> _medications;
   bool _isLoading = false;
   String? _errorMessage;
+  String? _syncWarning;
 
   @override
   List<Medication> get medications => _medications;
@@ -62,6 +66,28 @@ class RepositoryMedsViewModel extends MedsViewModel {
 
   @override
   String? get errorMessage => _errorMessage;
+
+  @override
+  String? get syncWarning => _syncWarning;
+
+  void _captureSyncWarning() {
+    _syncWarning = _feature.lastSyncIssue?.userMessage;
+  }
+
+  @override
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  @override
+  void clearSyncWarning() {
+    _feature.clearLastSyncIssue();
+    if (_syncWarning == null) return;
+    _syncWarning = null;
+    notifyListeners();
+  }
 
   @override
   Future<void> refresh() async {
@@ -95,6 +121,7 @@ class RepositoryMedsViewModel extends MedsViewModel {
         scheduleMinutesOfDay: scheduleMinutesOfDay,
         repeatDays: repeatDays,
       );
+      _captureSyncWarning();
       _medications = await _feature.listAll();
       notifyListeners();
       return created;
@@ -109,6 +136,7 @@ class RepositoryMedsViewModel extends MedsViewModel {
   Future<void> editMedication(Medication medication) async {
     _errorMessage = null;
     await _feature.edit(medication);
+    _captureSyncWarning();
     _medications = await _feature.listAll();
     notifyListeners();
   }
@@ -117,6 +145,7 @@ class RepositoryMedsViewModel extends MedsViewModel {
   Future<void> toggleMedication(int medId, bool enabled) async {
     _errorMessage = null;
     await _feature.setEnabled(medId, enabled);
+    _captureSyncWarning();
     _medications = await _feature.listAll();
     notifyListeners();
   }
@@ -133,6 +162,7 @@ class RepositoryMedsViewModel extends MedsViewModel {
   Future<void> deleteMedication(int medId) async {
     _errorMessage = null;
     await _feature.delete(medId);
+    _captureSyncWarning();
     _medications = await _feature.listAll();
     notifyListeners();
   }

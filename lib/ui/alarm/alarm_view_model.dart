@@ -13,6 +13,7 @@ abstract class AlarmViewModel extends ChangeNotifier {
   List<Reminder> get alarms;
   bool get isLoading;
   String? get errorMessage;
+  String? get syncWarning;
 
   Future<void> refresh();
   Future<Reminder> addAlarm({
@@ -24,6 +25,8 @@ abstract class AlarmViewModel extends ChangeNotifier {
   Future<void> editAlarm(Reminder alarm);
   Future<void> toggleAlarm(int alarmId, bool enabled);
   Future<void> deleteAlarm(int alarmId);
+  void clearError();
+  void clearSyncWarning();
 }
 
 /// Real repository-backed [AlarmViewModel] (Checkpoints 3 & 4).
@@ -47,6 +50,7 @@ class RepositoryAlarmViewModel extends AlarmViewModel {
   List<Reminder> _alarms;
   bool _isLoading = false;
   String? _errorMessage;
+  String? _syncWarning;
 
   @override
   List<Reminder> get alarms => _alarms;
@@ -57,8 +61,30 @@ class RepositoryAlarmViewModel extends AlarmViewModel {
   @override
   String? get errorMessage => _errorMessage;
 
+  @override
+  String? get syncWarning => _syncWarning;
+
   Future<void> _sync() async {
     _alarms = await _feature.listAll();
+  }
+
+  void _captureSyncWarning() {
+    _syncWarning = _feature.lastSyncIssue?.userMessage;
+  }
+
+  @override
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  @override
+  void clearSyncWarning() {
+    _feature.clearLastSyncIssue();
+    if (_syncWarning == null) return;
+    _syncWarning = null;
+    notifyListeners();
   }
 
   @override
@@ -91,6 +117,7 @@ class RepositoryAlarmViewModel extends AlarmViewModel {
         repeatDays: repeatDays,
         message: message,
       );
+      _captureSyncWarning();
       await _sync();
       notifyListeners();
       return created;
@@ -105,6 +132,7 @@ class RepositoryAlarmViewModel extends AlarmViewModel {
   Future<void> editAlarm(Reminder alarm) async {
     _errorMessage = null;
     await _feature.edit(alarm);
+    _captureSyncWarning();
     await _sync();
     notifyListeners();
   }
@@ -113,6 +141,7 @@ class RepositoryAlarmViewModel extends AlarmViewModel {
   Future<void> toggleAlarm(int alarmId, bool enabled) async {
     _errorMessage = null;
     await _feature.setEnabled(alarmId, enabled);
+    _captureSyncWarning();
     await _sync();
     notifyListeners();
   }
@@ -121,6 +150,7 @@ class RepositoryAlarmViewModel extends AlarmViewModel {
   Future<void> deleteAlarm(int alarmId) async {
     _errorMessage = null;
     await _feature.delete(alarmId);
+    _captureSyncWarning();
     await _sync();
     notifyListeners();
   }

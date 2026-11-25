@@ -3,9 +3,33 @@ import 'package:wijit/data/db/drift_reminder_repository.dart';
 import 'package:wijit/data/db/wijit_database.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/clock.dart';
+import 'package:wijit/platform/alarm_event.dart';
 import 'package:wijit/platform/alarm_request.dart';
+import 'package:wijit/platform/alarm_scheduler.dart';
 import 'package:wijit/platform/fake_alarm_scheduler.dart';
 import 'package:wijit/ui/alarm/alarm_view_model.dart';
+
+class _ToggleRefusingAlarmScheduler implements AlarmScheduler {
+  _ToggleRefusingAlarmScheduler(this._delegate);
+
+  final FakeAlarmScheduler _delegate;
+  String? refuseReason;
+
+  @override
+  Future<void> schedule(AlarmRequest request) async {
+    if (refuseReason != null) throw AlarmRefused(refuseReason!);
+    await _delegate.schedule(request);
+  }
+
+  @override
+  Future<void> cancel(int id) => _delegate.cancel(id);
+
+  @override
+  Future<List<AlarmRequest>> pending() => _delegate.pending();
+
+  @override
+  Stream<AlarmEvent> get events => _delegate.events;
+}
 
 void _runAlarmContractTests(
   String label,
@@ -125,6 +149,55 @@ void main() {
 
       await vm.deleteAlarm(created.id);
       expect(await scheduler.pending(), isEmpty);
+    },
+  );
+
+  test(
+    'RepositoryAlarmViewModel exposes syncWarning on AlarmRefused and supports clearSyncWarning & clearError',
+    () async {
+      final clock = FakeClock(t0);
+      final scheduler = _ToggleRefusingAlarmScheduler(FakeAlarmScheduler(clock))
+        ..refuseReason = 'exact_alarm_not_allowed';
+      final db = WijitDatabase.inMemory();
+      addTearDown(db.close);
+      final vm = RepositoryAlarmViewModel(
+        DriftReminderRepository(db),
+        clock: clock,
+        alarmScheduler: scheduler,
+      );
+
+      final created = await vm.addAlarm(
+        title: 'Lab alarm',
+        timeOfDayMinutes: 8 * 60,
+      );
+      expect(vm.alarms.map((a) => a.id), [created.id]);
+      expect(vm.syncWarning, isNotNull);
+      expect(vm.syncWarning!.toLowerCase(), contains('exact alarm'));
+
+      var notifications = 0;
+      vm.addListener(() => notifications++);
+      vm.clearSyncWarning();
+      expect(vm.syncWarning, isNull);
+      expect(notifications, 1);
+      // Idempotent no-op when already cleared
+      vm.clearSyncWarning();
+      expect(notifications, 1);
+
+      // Re-trigger warning, then clear automatically on next successful sync
+      await vm.toggleAlarm(created.id, true);
+      expect(vm.syncWarning, isNotNull);
+      scheduler.refuseReason = null;
+      await vm.toggleAlarm(created.id, true);
+      expect(vm.syncWarning, isNull);
+
+      // Validation error cleared via clearError()
+      await expectLater(
+        () => vm.addAlarm(title: '   ', timeOfDayMinutes: 8 * 60),
+        throwsArgumentError,
+      );
+      expect(vm.errorMessage, isNotNull);
+      vm.clearError();
+      expect(vm.errorMessage, isNull);
     },
   );
 }
