@@ -43,7 +43,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 ## Spec index
 | ID | Name | Depends on | Owner | Status |
 |---|---|---|---|---|
-| 001 | drift data model | none | Dev 3 | in progress (CP1-3 & CP6 done; CP5 device check pending) |
+| 001 | drift data model | none | Dev 3 | done |
 | 002 | reminder scheduler | 001 | Dev 2 | todo |
 | 003 | OJO FSM + dialogue | none | Dev 2 | todo |
 | 004 | context_gate bridge | none | Dev 1 | done |
