@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wijit/data/fakes/in_memory_med_repository.dart';
 import 'package:wijit/data/fakes/in_memory_reminder_repository.dart';
 import 'package:wijit/data/features/alarm_feature.dart';
 import 'package:wijit/data/features/alarm_sync_issue.dart';
+import 'package:wijit/data/features/med_feature.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/clock.dart';
 import 'package:wijit/platform/alarm_event.dart';
@@ -221,6 +223,116 @@ void main() {
           latest.snoozedUntil,
           clock.now().add(const Duration(minutes: 5)),
         );
+      },
+    );
+  });
+
+  group('MedFeature resilience', () {
+    test(
+      'create still saves med and arms other doses when one dose throws AlarmRefused',
+      () async {
+        final clock = FakeClock(mon0600);
+        final delegate = FakeAlarmScheduler(clock);
+        final repo = InMemoryMedRepository();
+        final issues = <AlarmSyncIssue>[];
+
+        // First med gets id=1, so dose#0 is nativeAlarmIdForDose(1, 0).
+        final refusedDose0 = MedFeature.nativeAlarmIdForDose(1, 0);
+        final scheduler = _SelectiveRefusingAlarmScheduler(
+          delegate,
+          refusalFor: (req) =>
+              req.id == refusedDose0 ? 'exact_alarm_not_allowed' : null,
+        );
+        final feature = MedFeature(
+          repo,
+          clock,
+          alarmScheduler: scheduler,
+          onSyncIssue: issues.add,
+        );
+
+        final saved = await feature.create(
+          name: 'Vitamin C',
+          dosage: '500 mg',
+          scheduleMinutesOfDay: const [8 * 60, 20 * 60],
+        );
+
+        expect((await repo.getById(saved.id))?.name, 'Vitamin C');
+        expect(feature.lastSyncIssue, isNotNull);
+        expect(feature.lastSyncIssue!.nativeAlarmId, refusedDose0);
+        expect(feature.lastSyncIssue!.reason, 'exact_alarm_not_allowed');
+        expect(issues, [feature.lastSyncIssue]);
+
+        // Dose #1 still got armed despite dose #0 failing.
+        final pending = await scheduler.pending();
+        expect(pending.map((p) => p.id), [
+          MedFeature.nativeAlarmIdForDose(saved.id, 1),
+        ]);
+      },
+    );
+
+    test(
+      'reconcileAll continues arming healthy meds when one fails and returns issues',
+      () async {
+        final clock = FakeClock(mon0600);
+        final delegate = FakeAlarmScheduler(clock);
+        final repo = InMemoryMedRepository();
+
+        final plain = MedFeature(repo, clock);
+        final refusedMed = await plain.create(
+          name: 'Iron',
+          dosage: '65 mg',
+          scheduleMinutesOfDay: const [9 * 60],
+        );
+        final okMed = await plain.create(
+          name: 'Zinc',
+          dosage: '15 mg',
+          scheduleMinutesOfDay: const [12 * 60],
+        );
+
+        final refusedId = MedFeature.nativeAlarmIdForDose(refusedMed.id, 0);
+        final scheduler = _SelectiveRefusingAlarmScheduler(
+          delegate,
+          refusalFor: (req) => req.id == refusedId ? 'schedule_failed' : null,
+        );
+        final feature = MedFeature(repo, clock, alarmScheduler: scheduler);
+
+        final issues = await feature.reconcileAll();
+
+        expect(issues, hasLength(1));
+        expect(issues.first.nativeAlarmId, refusedId);
+        expect(issues.first.reason, 'schedule_failed');
+        expect((await scheduler.pending()).map((p) => p.id), [
+          MedFeature.nativeAlarmIdForDose(okMed.id, 0),
+        ]);
+      },
+    );
+
+    test(
+      'handleAlarmEvent(rang) absorbs AlarmRefused and records lastSyncIssue',
+      () async {
+        final clock = FakeClock(mon0600);
+        final delegate = FakeAlarmScheduler(clock);
+        final repo = InMemoryMedRepository();
+        final plain = MedFeature(repo, clock);
+        final med = await plain.create(
+          name: 'Vitamin D',
+          dosage: '1000 IU',
+          scheduleMinutesOfDay: const [8 * 60],
+        );
+
+        final scheduler = _SelectiveRefusingAlarmScheduler(
+          delegate,
+          refusalFor: (_) => 'exact_alarm_not_allowed',
+        );
+        final feature = MedFeature(repo, clock, alarmScheduler: scheduler);
+
+        await feature.handleAlarmEvent(
+          AlarmEvent(
+            MedFeature.nativeAlarmIdForDose(med.id, 0),
+            AlarmEventType.rang,
+          ),
+        );
+        expect(feature.lastSyncIssue?.reason, 'exact_alarm_not_allowed');
       },
     );
   });
