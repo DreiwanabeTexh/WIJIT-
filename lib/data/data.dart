@@ -9,6 +9,7 @@ export 'fakes/in_memory_reminder_repository.dart';
 export 'fakes/in_memory_settings_repository.dart';
 export 'fakes/in_memory_timer_repository.dart';
 export 'features/alarm_feature.dart';
+export 'features/alarm_sync_issue.dart';
 export 'features/due_items_aggregator.dart';
 export 'features/event_feature.dart';
 export 'features/med_feature.dart';

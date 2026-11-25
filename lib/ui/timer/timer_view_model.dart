@@ -20,6 +20,7 @@ abstract class TimerViewModel extends ChangeNotifier {
   Future<void> pauseTimer(int timerId);
   Future<void> resetTimer(int timerId);
   Future<void> deleteTimer(int timerId);
+  void clearError();
 }
 
 /// Real repository-backed [TimerViewModel] (Checkpoint 3).
@@ -45,6 +46,13 @@ class RepositoryTimerViewModel extends TimerViewModel {
 
   @override
   String? get errorMessage => _errorMessage;
+
+  @override
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
+  }
 
   @override
   Future<void> refresh() async {

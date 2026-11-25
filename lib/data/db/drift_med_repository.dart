@@ -152,6 +152,73 @@ class DriftMedRepository implements MedRepository {
     }
   }
 
+  MedDoseLog _mapDoseLog(MedDoseLogRow row) => MedDoseLog(
+    id: row.id,
+    medId: row.medId,
+    doseIndex: row.doseIndex,
+    scheduledFor: decodeDateTime(row.scheduledForMicros),
+    takenAt: decodeDateTime(row.takenAtMicros),
+  );
+
+  @override
+  Future<MedDoseLog> recordDoseTaken(MedDoseLogDraft draft) {
+    final takenMicros = encodeDateTime(draft.takenAt);
+    return _db.transaction(() async {
+      final updated =
+          await (_db.update(
+            _db.meds,
+          )..where((t) => t.id.equals(draft.medId))).write(
+            MedsCompanion(
+              lastTakenAtMicros: Value(takenMicros),
+              updatedAtMicros: Value(takenMicros),
+            ),
+          );
+      if (updated == 0) {
+        throw StateError('Medication ${draft.medId} does not exist');
+      }
+      final logId = await _db
+          .into(_db.medDoseLogs)
+          .insert(
+            MedDoseLogsCompanion.insert(
+              medId: draft.medId,
+              doseIndex: draft.doseIndex,
+              scheduledForMicros: encodeDateTime(draft.scheduledFor),
+              takenAtMicros: takenMicros,
+            ),
+          );
+      return MedDoseLog(
+        id: logId,
+        medId: draft.medId,
+        doseIndex: draft.doseIndex,
+        scheduledFor: draft.scheduledFor,
+        takenAt: draft.takenAt,
+      );
+    });
+  }
+
+  @override
+  Future<List<MedDoseLog>> getDoseLogsBetween(
+    DateTime from,
+    DateTime to, {
+    int? medId,
+  }) async {
+    final fromMicros = encodeDateTime(from);
+    final toMicros = encodeDateTime(to);
+    final query = _db.select(_db.medDoseLogs)
+      ..where((t) {
+        final range =
+            t.scheduledForMicros.isBiggerOrEqualValue(fromMicros) &
+            t.scheduledForMicros.isSmallerThanValue(toMicros);
+        return medId == null ? range : range & t.medId.equals(medId);
+      })
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.scheduledForMicros),
+        (t) => OrderingTerm.asc(t.id),
+      ]);
+    final rows = await query.get();
+    return List<MedDoseLog>.unmodifiable(rows.map(_mapDoseLog));
+  }
+
   @override
   Future<void> delete(int id) async {
     await (_db.delete(_db.meds)..where((t) => t.id.equals(id))).go();

@@ -175,3 +175,69 @@ class Medication {
   String toString() =>
       'Medication(id: $id, name: $name, dosage: $dosage, enabled: $enabled)';
 }
+
+/// Input used to log a specific medication dose as taken (schema v2, SDG 3).
+class MedDoseLogDraft {
+  MedDoseLogDraft({
+    required this.medId,
+    required this.doseIndex,
+    required this.scheduledFor,
+    required this.takenAt,
+  }) {
+    if (medId <= 0) {
+      throw ArgumentError.value(medId, 'medId', 'must be positive');
+    }
+    if (doseIndex < 0) {
+      throw ArgumentError.value(doseIndex, 'doseIndex', 'must be >= 0');
+    }
+  }
+
+  final int medId;
+  final int doseIndex;
+  final DateTime scheduledFor;
+  final DateTime takenAt;
+}
+
+/// Persisted medication dose completion log (maps to `med_dose_logs`).
+class MedDoseLog {
+  MedDoseLog({
+    required this.id,
+    required this.medId,
+    required this.doseIndex,
+    required this.scheduledFor,
+    required this.takenAt,
+  }) {
+    if (id <= 0) {
+      throw ArgumentError.value(id, 'id', 'must be positive');
+    }
+    if (medId <= 0) {
+      throw ArgumentError.value(medId, 'medId', 'must be positive');
+    }
+    if (doseIndex < 0) {
+      throw ArgumentError.value(doseIndex, 'doseIndex', 'must be >= 0');
+    }
+  }
+
+  final int id;
+  final int medId;
+  final int doseIndex;
+  final DateTime scheduledFor;
+  final DateTime takenAt;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MedDoseLog &&
+      other.id == id &&
+      other.medId == medId &&
+      other.doseIndex == doseIndex &&
+      other.scheduledFor == scheduledFor &&
+      other.takenAt == takenAt;
+
+  @override
+  int get hashCode => Object.hash(id, medId, doseIndex, scheduledFor, takenAt);
+
+  @override
+  String toString() =>
+      'MedDoseLog(id: $id, medId: $medId, doseIndex: $doseIndex, '
+      'scheduledFor: $scheduledFor)';
+}

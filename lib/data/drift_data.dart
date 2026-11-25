@@ -1,6 +1,7 @@
 // Drift persistence barrel export (Spec 001 Checkpoint 2).
 // Keep `lib/data/data.dart` free of Drift/IO imports so `lib/domain/` stays
 // pure Dart; app wiring (`main.dart`, `backgroundMain`) imports this file.
+export 'db/data_maintenance_service.dart';
 export 'db/drift_deferred_queue_repository.dart';
 export 'db/drift_event_repository.dart';
 export 'db/drift_med_repository.dart';

@@ -108,5 +108,37 @@ void main() {
         expect(pending.map((p) => p.id).toSet(), hasLength(2));
       },
     );
+
+    test(
+      'acknowledgeDueOccurrence suppresses this occurrence while yearly birthdays still fire next year',
+      () async {
+        final now2027 = DateTime(2027, 2, 28, 8, 30);
+        final clock = FakeClock(now2027);
+        final data = WijitData.fromDatabase(WijitDatabase.inMemory());
+        addTearDown(data.close);
+        final events = EventFeature(data.events, clock);
+
+        final bday = await events.create(
+          title: 'Leap Friend Birthday',
+          eventDate: DateTime(2000, 2, 29, 9, 0),
+          isBirthday: true,
+          remindBeforeMinutes: 60,
+        );
+
+        // Due at 2027-02-28 08:30 before acknowledgement.
+        expect((await events.getDue()).map((e) => e.id), [bday.id]);
+
+        // Acknowledge this year's occurrence -> no longer due at 08:30 or 08:45.
+        await events.acknowledgeDueOccurrence(bday.id);
+        expect(await events.getDue(), isEmpty);
+        clock.advance(const Duration(minutes: 15));
+        expect(await events.getDue(), isEmpty);
+
+        // Next year (leap year 2028-02-29 08:30) -> automatically due again!
+        final clock2028 = FakeClock(DateTime(2028, 2, 29, 8, 30));
+        final events2028 = EventFeature(data.events, clock2028);
+        expect((await events2028.getDue()).map((e) => e.id), [bday.id]);
+      },
+    );
   });
 }

@@ -48,6 +48,7 @@ abstract class QuietAppsViewModel extends ChangeNotifier {
   Future<int> addAllLikelyGames();
 
   Future<void> clearAllQuietApps();
+  void clearError();
 }
 
 /// Real repository-backed [QuietAppsViewModel] using Dev 1's [InstalledApps]
@@ -113,6 +114,13 @@ class RepositoryQuietAppsViewModel extends QuietAppsViewModel {
 
   @override
   String? get errorMessage => _errorMessage;
+
+  @override
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
+  }
 
   @override
   Future<void> refresh() async {

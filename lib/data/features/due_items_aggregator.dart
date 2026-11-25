@@ -7,6 +7,7 @@ import '../models/reminder.dart';
 import '../models/schedule_event.dart';
 import '../models/timer_entry.dart';
 import 'alarm_feature.dart';
+import 'alarm_sync_issue.dart';
 import 'event_feature.dart';
 import 'med_feature.dart';
 import 'timer_feature.dart';
@@ -87,29 +88,55 @@ class HardAlarmCoordinator {
     required AlarmFeature alarms,
     required MedFeature meds,
     required AlarmScheduler scheduler,
+    void Function(Object error, StackTrace stackTrace)? onError,
   }) : _alarmFeature = alarms,
        _medFeature = meds,
-       _alarmScheduler = scheduler;
+       _alarmScheduler = scheduler,
+       _errorCallback = onError;
 
   final AlarmFeature _alarmFeature;
   final MedFeature _medFeature;
   final AlarmScheduler _alarmScheduler;
+  final void Function(Object error, StackTrace stackTrace)? _errorCallback;
   StreamSubscription<AlarmEvent>? _sub;
+  Future<void> _eventChain = Future<void>.value();
 
   void startListening() {
-    _sub ??= _alarmScheduler.events.listen((event) {
-      _alarmFeature.handleAlarmEvent(event);
-      _medFeature.handleAlarmEvent(event);
-    });
+    _sub ??= _alarmScheduler.events.listen(
+      (event) {
+        _eventChain = _eventChain.then((_) => _processEvent(event));
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        _errorCallback?.call(error, stackTrace);
+      },
+    );
   }
 
-  Future<void> reconcileAll() async {
-    await _alarmFeature.reconcileAll();
-    await _medFeature.reconcileAll();
+  Future<void> _processEvent(AlarmEvent event) async {
+    try {
+      await _alarmFeature.handleAlarmEvent(event);
+    } catch (error, stackTrace) {
+      _errorCallback?.call(error, stackTrace);
+    }
+    try {
+      await _medFeature.handleAlarmEvent(event);
+    } catch (error, stackTrace) {
+      _errorCallback?.call(error, stackTrace);
+    }
+  }
+
+  /// Re-arms all enabled alarms and medications, returning any non-fatal
+  /// [AlarmSyncIssue]s reported by the native scheduler.
+  Future<List<AlarmSyncIssue>> reconcileAll() async {
+    final alarmIssues = await _alarmFeature.reconcileAll();
+    final medIssues = await _medFeature.reconcileAll();
+    return List<AlarmSyncIssue>.unmodifiable([...alarmIssues, ...medIssues]);
   }
 
   Future<void> dispose() async {
-    await _sub?.cancel();
+    final sub = _sub;
     _sub = null;
+    await sub?.cancel();
+    await _eventChain;
   }
 }

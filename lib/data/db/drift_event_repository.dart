@@ -21,6 +21,9 @@ class DriftEventRepository implements EventRepository {
     recurYearly: row.recurYearly,
     remindBeforeMinutes: row.remindBeforeMinutes,
     enabled: row.enabled,
+    acknowledgedOccurrence: decodeNullableDateTime(
+      row.acknowledgedOccurrenceMicros,
+    ),
     createdAt: decodeDateTime(row.createdAtMicros),
     updatedAt: decodeDateTime(row.updatedAtMicros),
   );
@@ -97,6 +100,9 @@ class DriftEventRepository implements EventRepository {
             recurYearly: Value(draft.recurYearly),
             remindBeforeMinutes: Value(draft.remindBeforeMinutes),
             enabled: Value(draft.enabled),
+            acknowledgedOccurrenceMicros: Value(
+              encodeNullableDateTime(draft.acknowledgedOccurrence),
+            ),
             createdAtMicros: encodeDateTime(draft.createdAt),
             updatedAtMicros: encodeDateTime(draft.updatedAt),
           ),
@@ -111,6 +117,7 @@ class DriftEventRepository implements EventRepository {
       recurYearly: draft.recurYearly,
       remindBeforeMinutes: draft.remindBeforeMinutes,
       enabled: draft.enabled,
+      acknowledgedOccurrence: draft.acknowledgedOccurrence,
       createdAt: draft.createdAt,
       updatedAt: draft.updatedAt,
     );
@@ -131,12 +138,33 @@ class DriftEventRepository implements EventRepository {
             recurYearly: Value(event.recurYearly),
             remindBeforeMinutes: Value(event.remindBeforeMinutes),
             enabled: Value(event.enabled),
+            acknowledgedOccurrenceMicros: Value(
+              encodeNullableDateTime(event.acknowledgedOccurrence),
+            ),
             createdAtMicros: Value(encodeDateTime(event.createdAt)),
             updatedAtMicros: Value(encodeDateTime(event.updatedAt)),
           ),
         );
     if (updated == 0) {
       throw StateError('ScheduleEvent ${event.id} does not exist');
+    }
+  }
+
+  @override
+  Future<void> acknowledgeOccurrence(
+    int id,
+    DateTime occurrence, {
+    required DateTime updatedAt,
+  }) async {
+    final updated =
+        await (_db.update(_db.events)..where((t) => t.id.equals(id))).write(
+          EventsCompanion(
+            acknowledgedOccurrenceMicros: Value(encodeDateTime(occurrence)),
+            updatedAtMicros: Value(encodeDateTime(updatedAt)),
+          ),
+        );
+    if (updated == 0) {
+      throw StateError('ScheduleEvent $id does not exist');
     }
   }
 
