@@ -11,9 +11,14 @@ import '../../platform/alarm_scheduler.dart';
 abstract class MedsViewModel extends ChangeNotifier {
   List<Medication> get medications;
   List<Medication> get enabledMedications;
+  DailyMedAdherence get todayAdherence;
   bool get isLoading;
   String? get errorMessage;
   String? get syncWarning;
+
+  Set<int> takenDoseIndicesToday(int medId) =>
+      todayAdherence.takenIndicesFor(medId);
+  DateTime? nextDoseAt(Medication medication);
 
   Future<void> refresh();
   Future<Medication> addMedication({
@@ -26,6 +31,7 @@ abstract class MedsViewModel extends ChangeNotifier {
   Future<void> editMedication(Medication medication);
   Future<void> toggleMedication(int medId, bool enabled);
   Future<void> markTaken(int medId);
+  Future<void> markDoseTaken(int medId, int doseIndex);
   Future<void> deleteMedication(int medId);
   void clearError();
   void clearSyncWarning();
@@ -46,10 +52,15 @@ class RepositoryMedsViewModel extends MedsViewModel {
          clock ?? const SystemClock(),
          alarmScheduler: alarmScheduler,
        ),
-       _medications = List<Medication>.unmodifiable(_sort(initialMedications));
+       _medications = List<Medication>.unmodifiable(_sort(initialMedications)),
+       _todayAdherence = _initialAdherence(
+         initialMedications,
+         (clock ?? const SystemClock()).now(),
+       );
 
   final MedFeature _feature;
   List<Medication> _medications;
+  DailyMedAdherence _todayAdherence;
   bool _isLoading = false;
   String? _errorMessage;
   String? _syncWarning;
@@ -62,6 +73,13 @@ class RepositoryMedsViewModel extends MedsViewModel {
       List<Medication>.unmodifiable(_medications.where((m) => m.enabled));
 
   @override
+  DailyMedAdherence get todayAdherence => _todayAdherence;
+
+  @override
+  DateTime? nextDoseAt(Medication medication) =>
+      _feature.nextDoseAt(medication);
+
+  @override
   bool get isLoading => _isLoading;
 
   @override
@@ -69,6 +87,11 @@ class RepositoryMedsViewModel extends MedsViewModel {
 
   @override
   String? get syncWarning => _syncWarning;
+
+  Future<void> _syncState() async {
+    _medications = await _feature.listAll();
+    _todayAdherence = await _feature.getDailyAdherence();
+  }
 
   void _captureSyncWarning() {
     _syncWarning = _feature.lastSyncIssue?.userMessage;
@@ -95,7 +118,7 @@ class RepositoryMedsViewModel extends MedsViewModel {
     _errorMessage = null;
     notifyListeners();
     try {
-      _medications = await _feature.listAll();
+      await _syncState();
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
@@ -122,7 +145,7 @@ class RepositoryMedsViewModel extends MedsViewModel {
         repeatDays: repeatDays,
       );
       _captureSyncWarning();
-      _medications = await _feature.listAll();
+      await _syncState();
       notifyListeners();
       return created;
     } on ArgumentError catch (e) {
@@ -137,7 +160,7 @@ class RepositoryMedsViewModel extends MedsViewModel {
     _errorMessage = null;
     await _feature.edit(medication);
     _captureSyncWarning();
-    _medications = await _feature.listAll();
+    await _syncState();
     notifyListeners();
   }
 
@@ -146,7 +169,7 @@ class RepositoryMedsViewModel extends MedsViewModel {
     _errorMessage = null;
     await _feature.setEnabled(medId, enabled);
     _captureSyncWarning();
-    _medications = await _feature.listAll();
+    await _syncState();
     notifyListeners();
   }
 
@@ -154,7 +177,15 @@ class RepositoryMedsViewModel extends MedsViewModel {
   Future<void> markTaken(int medId) async {
     _errorMessage = null;
     await _feature.markTaken(medId);
-    _medications = await _feature.listAll();
+    await _syncState();
+    notifyListeners();
+  }
+
+  @override
+  Future<void> markDoseTaken(int medId, int doseIndex) async {
+    _errorMessage = null;
+    await _feature.markDoseTaken(medId, doseIndex);
+    await _syncState();
     notifyListeners();
   }
 
@@ -163,8 +194,26 @@ class RepositoryMedsViewModel extends MedsViewModel {
     _errorMessage = null;
     await _feature.delete(medId);
     _captureSyncWarning();
-    _medications = await _feature.listAll();
+    await _syncState();
     notifyListeners();
+  }
+
+  static DailyMedAdherence _initialAdherence(
+    Iterable<Medication> meds,
+    DateTime now,
+  ) {
+    var scheduled = 0;
+    for (final med in meds) {
+      if (!med.enabled) continue;
+      if (med.repeatDays.isEmpty || med.repeatDays.contains(now.weekday)) {
+        scheduled += med.scheduleMinutesOfDay.length;
+      }
+    }
+    return DailyMedAdherence(
+      date: now,
+      scheduledDoses: scheduled,
+      takenDoseIndicesByMedId: const {},
+    );
   }
 
   static List<Medication> _sort(Iterable<Medication> items) {

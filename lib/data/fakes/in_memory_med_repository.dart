@@ -11,7 +11,9 @@ class InMemoryMedRepository implements MedRepository {
   }
 
   final Map<int, Medication> _meds = {};
+  final List<MedDoseLog> _doseLogs = [];
   int _nextId = 1;
+  int _nextLogId = 1;
 
   List<Medication> _sorted(Iterable<Medication> items) {
     final list = items.toList()
@@ -85,7 +87,51 @@ class InMemoryMedRepository implements MedRepository {
   }
 
   @override
+  Future<MedDoseLog> recordDoseTaken(MedDoseLogDraft draft) async {
+    final existing = _meds[draft.medId];
+    if (existing == null) {
+      throw StateError('Medication ${draft.medId} does not exist');
+    }
+    final log = MedDoseLog(
+      id: _nextLogId++,
+      medId: draft.medId,
+      doseIndex: draft.doseIndex,
+      scheduledFor: draft.scheduledFor,
+      takenAt: draft.takenAt,
+    );
+    _doseLogs.add(log);
+    _meds[draft.medId] = existing.copyWith(
+      lastTakenAt: draft.takenAt,
+      updatedAt: draft.takenAt,
+    );
+    return log;
+  }
+
+  @override
+  Future<List<MedDoseLog>> getDoseLogsBetween(
+    DateTime from,
+    DateTime to, {
+    int? medId,
+  }) async {
+    final matches =
+        _doseLogs
+            .where(
+              (l) =>
+                  (medId == null || l.medId == medId) &&
+                  !l.scheduledFor.isBefore(from) &&
+                  l.scheduledFor.isBefore(to),
+            )
+            .toList()
+          ..sort((a, b) {
+            final cmp = a.scheduledFor.compareTo(b.scheduledFor);
+            return cmp != 0 ? cmp : a.id.compareTo(b.id);
+          });
+    return List<MedDoseLog>.unmodifiable(matches);
+  }
+
+  @override
   Future<void> delete(int id) async {
     _meds.remove(id);
+    _doseLogs.removeWhere((l) => l.medId == id);
   }
 }
