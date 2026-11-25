@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../models/deferred_nudge.dart';
 import '../repositories/deferred_queue_repository.dart';
 
@@ -13,7 +15,12 @@ class InMemoryDeferredQueueRepository implements DeferredQueueRepository {
   }
 
   final Map<int, DeferredNudge> _items = {};
+  final StreamController<void> _changes = StreamController<void>.broadcast();
   int _nextId = 1;
+
+  void _emitChange() {
+    if (!_changes.isClosed) _changes.add(null);
+  }
 
   List<DeferredNudge> _pendingSync({DateTime? now}) {
     final list =
@@ -42,12 +49,31 @@ class InMemoryDeferredQueueRepository implements DeferredQueueRepository {
       expiresAt: draft.expiresAt,
     );
     _items[item.id] = item;
+    _emitChange();
     return item;
   }
 
   @override
   Future<List<DeferredNudge>> getPending({DateTime? now}) async =>
       List.unmodifiable(_pendingSync(now: now));
+
+  @override
+  Stream<List<DeferredNudge>> watchPending({DateTime? now}) {
+    late StreamController<List<DeferredNudge>> controller;
+    StreamSubscription<void>? sub;
+    controller = StreamController<List<DeferredNudge>>(
+      onListen: () {
+        controller.add(List.unmodifiable(_pendingSync(now: now)));
+        sub = _changes.stream.listen((_) {
+          if (!controller.isClosed) {
+            controller.add(List.unmodifiable(_pendingSync(now: now)));
+          }
+        });
+      },
+      onCancel: () => sub?.cancel(),
+    );
+    return controller.stream;
+  }
 
   @override
   Future<DeferredNudge?> peekNext({DateTime? now}) async {
@@ -67,6 +93,7 @@ class InMemoryDeferredQueueRepository implements DeferredQueueRepository {
       status: DeferredNudgeStatus.resurfaced,
       resurfacedAt: resurfacedAt,
     );
+    _emitChange();
   }
 
   @override
@@ -74,6 +101,7 @@ class InMemoryDeferredQueueRepository implements DeferredQueueRepository {
     final existing = _items[id];
     if (existing == null) return;
     _items[id] = existing.copyWith(status: DeferredNudgeStatus.dismissed);
+    _emitChange();
   }
 
   @override
@@ -84,6 +112,7 @@ class InMemoryDeferredQueueRepository implements DeferredQueueRepository {
         _items[id] = item.copyWith(status: DeferredNudgeStatus.dismissed);
       }
     }
+    _emitChange();
   }
 
   @override
@@ -99,6 +128,7 @@ class InMemoryDeferredQueueRepository implements DeferredQueueRepository {
     for (final id in expiredIds) {
       _items.remove(id);
     }
+    if (expiredIds.isNotEmpty) _emitChange();
     return expiredIds.length;
   }
 }

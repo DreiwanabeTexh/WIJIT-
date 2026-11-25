@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/data/db/wijit_database.dart';
 import 'package:wijit/data/models/app_settings.dart';
@@ -231,6 +234,76 @@ void main() {
         ReminderKind.bedtime,
       });
       expect(await data.settings.getSettings(), const AppSettings.defaults());
+    },
+  );
+
+  test(
+    'RepositoryHubViewModel startWatching updates live and refreshSilently pulls cross-engine WAL writes without loading flicker',
+    () async {
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      addTearDown(
+        () => driftRuntimeOptions.dontWarnAboutMultipleDatabases = false,
+      );
+
+      final dir = await Directory.systemTemp.createTemp('wijit_hub_wal_');
+      addTearDown(() async {
+        if (await dir.exists()) await dir.delete(recursive: true);
+      });
+      final dbFile = File('${dir.path}${Platform.pathSeparator}wijit.sqlite');
+
+      final clock = FakeClock(t0);
+      final uiData = WijitData.fromDatabase(WijitDatabase.forFile(dbFile));
+      final bgData = WijitData.fromDatabase(WijitDatabase.forFile(dbFile));
+      addTearDown(() async {
+        await bgData.close();
+        await uiData.close();
+      });
+
+      await uiData.seedDefaultsIfFirstRun(t0);
+      final vm = RepositoryHubViewModel.fromData(uiData, clock: clock);
+      addTearDown(vm.dispose);
+
+      // 1. Live same-engine watch picks up enqueue immediately.
+      expect(vm.isWatching, isFalse);
+      vm.startWatching();
+      expect(vm.isWatching, isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(vm.quickReminders, hasLength(3));
+      expect(vm.deferredCount, 0);
+
+      final waterId = vm.quickReminders.first.id;
+      await uiData.deferredQueue.enqueue(
+        DeferredNudgeDraft(
+          reminderId: waterId,
+          title: 'Water',
+          reason: SuppressionReason.game,
+          queuedAt: t0,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(vm.deferredCount, 1);
+
+      await vm.stopWatching();
+      expect(vm.isWatching, isFalse);
+
+      // 2. Second engine (backgroundMain) writes a deferred nudge to WAL SQLite;
+      // refreshSilently pulls it on app resume without setting isLoading = true.
+      await bgData.deferredQueue.enqueue(
+        DeferredNudgeDraft(
+          reminderId: waterId,
+          title: 'Stretch',
+          reason: SuppressionReason.fullscreenVideo,
+          queuedAt: t0.add(const Duration(minutes: 5)),
+        ),
+      );
+
+      final loadingStates = <bool>[];
+      vm.addListener(() => loadingStates.add(vm.isLoading));
+      await vm.refreshSilently();
+
+      expect(vm.deferredCount, 2);
+      expect(loadingStates, isNotEmpty);
+      expect(loadingStates.every((loading) => loading == false), isTrue);
     },
   );
 }
