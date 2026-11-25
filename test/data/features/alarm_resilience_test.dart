@@ -5,6 +5,7 @@ import 'package:wijit/data/fakes/in_memory_med_repository.dart';
 import 'package:wijit/data/fakes/in_memory_reminder_repository.dart';
 import 'package:wijit/data/features/alarm_feature.dart';
 import 'package:wijit/data/features/alarm_sync_issue.dart';
+import 'package:wijit/data/features/due_items_aggregator.dart';
 import 'package:wijit/data/features/med_feature.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/clock.dart';
@@ -36,6 +37,23 @@ class _SelectiveRefusingAlarmScheduler implements AlarmScheduler {
 
   @override
   Stream<AlarmEvent> get events => _delegate.events;
+}
+
+class _ThrowingOnceReminderRepository extends InMemoryReminderRepository {
+  bool shouldThrowOnGetById = false;
+  Completer<void>? secondEventGate;
+
+  @override
+  Future<Reminder?> getById(int id) async {
+    if (shouldThrowOnGetById) {
+      shouldThrowOnGetById = false;
+      throw StateError('transient storage failure');
+    }
+    if (secondEventGate != null) {
+      await secondEventGate!.future;
+    }
+    return super.getById(id);
+  }
 }
 
 void main() {
@@ -333,6 +351,106 @@ void main() {
           ),
         );
         expect(feature.lastSyncIssue?.reason, 'exact_alarm_not_allowed');
+      },
+    );
+  });
+
+  group('HardAlarmCoordinator resilience', () {
+    test(
+      'reconcileAll aggregates sync issues from both alarms and medications',
+      () async {
+        final clock = FakeClock(mon0600);
+        final delegate = FakeAlarmScheduler(clock);
+        final reminderRepo = InMemoryReminderRepository();
+        final medRepo = InMemoryMedRepository();
+
+        final alarm = await AlarmFeature(
+          reminderRepo,
+          clock,
+        ).create(title: 'Alarm A', timeOfDayMinutes: 7 * 60);
+        final med = await MedFeature(medRepo, clock).create(
+          name: 'Med B',
+          dosage: '1 pill',
+          scheduleMinutesOfDay: const [8 * 60],
+        );
+
+        final scheduler = _SelectiveRefusingAlarmScheduler(
+          delegate,
+          refusalFor: (_) => 'exact_alarm_not_allowed',
+        );
+        final coordinator = HardAlarmCoordinator(
+          alarms: AlarmFeature(reminderRepo, clock, alarmScheduler: scheduler),
+          meds: MedFeature(medRepo, clock, alarmScheduler: scheduler),
+          scheduler: scheduler,
+        );
+
+        final issues = await coordinator.reconcileAll();
+        expect(issues.map((i) => i.nativeAlarmId).toSet(), {
+          AlarmFeature.nativeAlarmIdFor(alarm.id),
+          MedFeature.nativeAlarmIdForDose(med.id, 0),
+        });
+      },
+    );
+
+    test(
+      'catches async handler errors via onError, keeps listening, and drains on dispose',
+      () async {
+        final clock = FakeClock(mon0600);
+        final scheduler = FakeAlarmScheduler(clock);
+        final reminderRepo = _ThrowingOnceReminderRepository();
+        final medRepo = InMemoryMedRepository();
+
+        final alarms = AlarmFeature(
+          reminderRepo,
+          clock,
+          alarmScheduler: scheduler,
+        );
+        final meds = MedFeature(medRepo, clock, alarmScheduler: scheduler);
+        final alarm = await alarms.create(
+          title: 'Resilient alarm',
+          timeOfDayMinutes: 6 * 60 + 30,
+        );
+        final nativeId = AlarmFeature.nativeAlarmIdFor(alarm.id);
+
+        final caughtErrors = <Object>[];
+        final coordinator = HardAlarmCoordinator(
+          alarms: alarms,
+          meds: meds,
+          scheduler: scheduler,
+          onError: (error, _) => caughtErrors.add(error),
+        );
+        coordinator.startListening();
+
+        // First event throws inside repository; must not become an unhandled zone error.
+        // Second event blocks on a gate so we prove dispose() awaits in-flight work.
+        final gate = Completer<void>();
+        clock.advance(const Duration(minutes: 30)); // 06:30
+        reminderRepo.shouldThrowOnGetById = true;
+        reminderRepo.secondEventGate = gate;
+        scheduler.fire(nativeId);
+        scheduler.stop(nativeId);
+
+        // Let the broadcast stream deliver both events into the coordinator's chain.
+        await Future<void>.delayed(Duration.zero);
+
+        var disposed = false;
+        final disposeFuture = coordinator.dispose().then((_) {
+          disposed = true;
+        });
+        await Future<void>.delayed(Duration.zero);
+        expect(disposed, isFalse);
+
+        // Unblock the in-flight second event; dispose() now completes cleanly.
+        gate.complete();
+        await disposeFuture;
+        expect(disposed, isTrue);
+
+        expect(caughtErrors, hasLength(1));
+        expect(caughtErrors.first, isA<StateError>());
+
+        final latest = await reminderRepo.getLatestInstance(alarm.id);
+        expect(latest, isNotNull);
+        expect(latest!.status, ReminderInstanceStatus.acted);
       },
     );
   });
