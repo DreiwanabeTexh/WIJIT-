@@ -1,3 +1,5 @@
+const Object _sentinel = Object();
+
 String _requireNonEmpty(String value, String field) {
   final trimmed = value.trim();
   if (trimmed.isEmpty) {
@@ -34,6 +36,7 @@ class ScheduleEventDraft {
     bool? recurYearly,
     this.remindBeforeMinutes = 60,
     this.enabled = true,
+    this.acknowledgedOccurrence,
     required this.createdAt,
     DateTime? updatedAt,
   }) : title = _requireNonEmpty(title, 'title'),
@@ -57,6 +60,7 @@ class ScheduleEventDraft {
   final bool recurYearly;
   final int remindBeforeMinutes;
   final bool enabled;
+  final DateTime? acknowledgedOccurrence;
   final DateTime createdAt;
   final DateTime updatedAt;
 }
@@ -73,6 +77,7 @@ class ScheduleEvent {
     bool? recurYearly,
     this.remindBeforeMinutes = 60,
     this.enabled = true,
+    this.acknowledgedOccurrence,
     required this.createdAt,
     required this.updatedAt,
   }) : title = _requireNonEmpty(title, 'title'),
@@ -99,6 +104,7 @@ class ScheduleEvent {
   final bool recurYearly;
   final int remindBeforeMinutes;
   final bool enabled;
+  final DateTime? acknowledgedOccurrence;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -117,12 +123,15 @@ class ScheduleEvent {
     return _occurrenceInYear(eventDate, from.year + 1);
   }
 
-  /// True when an enabled occurrence's reminder window
+  /// True when an enabled, unacknowledged occurrence's reminder window
   /// `[occurrence - remindBeforeMinutes, occurrence]` contains [now].
   bool isDueAt(DateTime now) {
     if (!enabled) return false;
     final occ = nextOccurrenceOnOrAfter(now);
     if (occ == null) return false;
+    if (acknowledgedOccurrence != null && acknowledgedOccurrence == occ) {
+      return false;
+    }
     final triggerAt = occ.subtract(Duration(minutes: remindBeforeMinutes));
     return !triggerAt.isAfter(now) && !occ.isBefore(now);
   }
@@ -137,6 +146,7 @@ class ScheduleEvent {
     bool? recurYearly,
     int? remindBeforeMinutes,
     bool? enabled,
+    Object? acknowledgedOccurrence = _sentinel,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -150,6 +160,9 @@ class ScheduleEvent {
       recurYearly: recurYearly ?? this.recurYearly,
       remindBeforeMinutes: remindBeforeMinutes ?? this.remindBeforeMinutes,
       enabled: enabled ?? this.enabled,
+      acknowledgedOccurrence: identical(acknowledgedOccurrence, _sentinel)
+          ? this.acknowledgedOccurrence
+          : acknowledgedOccurrence as DateTime?,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -167,6 +180,7 @@ class ScheduleEvent {
       other.recurYearly == recurYearly &&
       other.remindBeforeMinutes == remindBeforeMinutes &&
       other.enabled == enabled &&
+      other.acknowledgedOccurrence == acknowledgedOccurrence &&
       other.createdAt == createdAt &&
       other.updatedAt == updatedAt;
 
@@ -181,6 +195,7 @@ class ScheduleEvent {
     recurYearly,
     remindBeforeMinutes,
     enabled,
+    acknowledgedOccurrence,
     createdAt,
     updatedAt,
   );

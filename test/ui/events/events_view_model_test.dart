@@ -71,6 +71,25 @@ void _runEventsContractTests(
       vm.clearError();
       expect(vm.errorMessage, isNull);
     });
+
+    test(
+      'acknowledgeEvent persists acknowledgedOccurrence and clears due state',
+      () async {
+        final clock = FakeClock(DateTime(2026, 12, 10, 13, 30));
+        final vm = await createEmptyVm(clock);
+        final defense = await vm.addEvent(
+          title: 'Final Defense',
+          eventDate: DateTime(2026, 12, 10, 14, 0),
+          remindBeforeMinutes: 60,
+        );
+        expect(defense.isDueAt(clock.now()), isTrue);
+
+        await vm.acknowledgeEvent(defense.id);
+        final updated = vm.events.firstWhere((e) => e.id == defense.id);
+        expect(updated.acknowledgedOccurrence, DateTime(2026, 12, 10, 14, 0));
+        expect(updated.isDueAt(clock.now()), isFalse);
+      },
+    );
   });
 }
 

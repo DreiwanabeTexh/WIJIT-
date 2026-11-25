@@ -70,6 +70,7 @@ class InMemoryEventRepository implements EventRepository {
       recurYearly: draft.recurYearly,
       remindBeforeMinutes: draft.remindBeforeMinutes,
       enabled: draft.enabled,
+      acknowledgedOccurrence: draft.acknowledgedOccurrence,
       createdAt: draft.createdAt,
       updatedAt: draft.updatedAt,
     );
@@ -83,6 +84,22 @@ class InMemoryEventRepository implements EventRepository {
       throw StateError('ScheduleEvent ${event.id} does not exist');
     }
     _events[event.id] = event;
+  }
+
+  @override
+  Future<void> acknowledgeOccurrence(
+    int id,
+    DateTime occurrence, {
+    required DateTime updatedAt,
+  }) async {
+    final existing = _events[id];
+    if (existing == null) {
+      throw StateError('ScheduleEvent $id does not exist');
+    }
+    _events[id] = existing.copyWith(
+      acknowledgedOccurrence: occurrence,
+      updatedAt: updatedAt,
+    );
   }
 
   @override
