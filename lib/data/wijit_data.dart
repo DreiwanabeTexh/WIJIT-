@@ -155,6 +155,7 @@ class WijitData {
         await db.delete(db.deferredQueue).go();
         await db.delete(db.notes).go();
         await db.delete(db.timers).go();
+        await db.delete(db.medDoseLogs).go();
         await db.delete(db.meds).go();
         await db.delete(db.events).go();
         await db.delete(db.quietApps).go();

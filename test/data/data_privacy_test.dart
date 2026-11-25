@@ -13,6 +13,7 @@ void main() {
     'notes',
     'timers',
     'meds',
+    'med_dose_logs',
     'events',
     'quiet_apps',
     'settings',
@@ -40,7 +41,7 @@ void main() {
   ];
 
   test(
-    'SQLite schema contains all 9 expected tables and zero foreground-app columns',
+    'SQLite schema contains all 10 expected tables and zero foreground-app columns',
     () async {
       final db = WijitDatabase.inMemory();
       addTearDown(db.close);
