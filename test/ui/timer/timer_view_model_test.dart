@@ -63,6 +63,36 @@ void _runTimerContractTests(
       vm.clearError();
       expect(vm.errorMessage, isNull);
     });
+
+    test(
+      'supports editTimer, live remainingSecondsFor, hasRunningTimers, and tick() auto-completion',
+      () async {
+        final clock = FakeClock(t0);
+        final vm = await createEmptyVm(clock);
+        addTearDown(vm.dispose);
+
+        final timer = await vm.addTimer(label: 'Tea', durationSeconds: 120);
+        expect(vm.hasRunningTimers, isFalse);
+        expect(vm.remainingSecondsFor(timer), 120);
+
+        await vm.editTimer(timer.id, label: 'Green tea', durationSeconds: 180);
+        expect(vm.timers.first.label, 'Green tea');
+        expect(vm.timers.first.durationSeconds, 180);
+
+        await vm.startTimer(timer.id);
+        expect(vm.hasRunningTimers, isTrue);
+
+        clock.advance(const Duration(seconds: 50));
+        expect(vm.remainingSecondsFor(vm.timers.first), 130);
+
+        clock.advance(const Duration(seconds: 130));
+        final completed = await vm.tick();
+        expect(completed.map((t) => t.id), [timer.id]);
+        expect(vm.timers.first.status, TimerStatus.completed);
+        expect(vm.timers.first.remainingSeconds, 0);
+        expect(vm.hasRunningTimers, isFalse);
+      },
+    );
   });
 }
 
@@ -90,6 +120,46 @@ void main() {
       );
       await vm.refresh();
       return vm;
+    },
+  );
+
+  test(
+    'periodic ticker runs only when hasRunningTimers && hasListeners and auto-stops on completion or unlisten',
+    () async {
+      final clock = FakeClock(t0);
+      final db = WijitDatabase.inMemory();
+      addTearDown(db.close);
+      final vm = RepositoryTimerViewModel(
+        DriftTimerRepository(db),
+        clock: clock,
+        tickInterval: const Duration(milliseconds: 20),
+      );
+      addTearDown(vm.dispose);
+
+      final timer = await vm.addTimer(label: 'Quick rest', durationSeconds: 10);
+      await vm.startTimer(timer.id);
+      // No listeners attached yet -> ticker stays idle!
+      expect(vm.isTicking, isFalse);
+
+      var notifications = 0;
+      void listener() => notifications++;
+      vm.addListener(listener);
+      expect(vm.isTicking, isTrue);
+
+      // Removing last listener immediately pauses the ticker.
+      vm.removeListener(listener);
+      expect(vm.isTicking, isFalse);
+
+      // Re-attach listener, advance clock past endsAt -> periodic tick completes timer and stops ticking.
+      vm.addListener(listener);
+      expect(vm.isTicking, isTrue);
+      clock.advance(const Duration(seconds: 10));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+
+      expect(vm.timers.first.status, TimerStatus.completed);
+      expect(vm.hasRunningTimers, isFalse);
+      expect(vm.isTicking, isFalse);
+      expect(notifications, greaterThanOrEqualTo(1));
     },
   );
 }

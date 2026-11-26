@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../data/fakes/in_memory_deferred_queue_repository.dart';
@@ -34,9 +36,21 @@ abstract class HubViewModel extends ChangeNotifier {
   List<QuietApp> get quietApps;
   AppSettings get settings;
   bool get isLoading;
+  bool get isWatching;
   String? get errorMessage;
 
   Future<void> refresh();
+
+  /// Reloads all Sanctuary hub state from local WAL storage without toggling
+  /// [isLoading] (ideal for `AppLifecycleState.resumed` after `backgroundMain`
+  /// enqueues deferred nudges).
+  Future<void> refreshSilently();
+
+  /// Subscribes to reactive reminder and deferred-queue streams for live
+  /// updates inside the UI engine.
+  void startWatching();
+
+  Future<void> stopWatching();
   Future<void> toggleQuickReminder(int reminderId, bool enabled);
   Future<void> updateQuickReminderInterval(int reminderId, int intervalMinutes);
   Future<void> updateQuickReminderDailyTime(
@@ -98,6 +112,9 @@ class RepositoryHubViewModel extends HubViewModel {
   AppSettings _settings;
   bool _isLoading = false;
   String? _errorMessage;
+  bool _disposed = false;
+  StreamSubscription<List<Reminder>>? _remindersSub;
+  StreamSubscription<List<DeferredNudge>>? _deferredSub;
 
   @override
   List<Reminder> get quickReminders => _quickReminders;
@@ -115,13 +132,49 @@ class RepositoryHubViewModel extends HubViewModel {
   bool get isLoading => _isLoading;
 
   @override
+  bool get isWatching => _remindersSub != null || _deferredSub != null;
+
+  @override
   String? get errorMessage => _errorMessage;
+
+  void _safeNotify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void startWatching() {
+    if (_disposed || isWatching) return;
+    _remindersSub = _reminderRepo.watchAll().listen((all) {
+      if (_disposed) return;
+      _quickReminders = List<Reminder>.unmodifiable(
+        all.where((r) => _quickReminderKinds.contains(r.kind)),
+      );
+      _safeNotify();
+    });
+    _deferredSub = _deferred.watchPending().listen((pending) {
+      if (_disposed) return;
+      final now = _clock.now();
+      _deferredQueue = List<DeferredNudge>.unmodifiable(
+        pending.where((n) => !n.isExpiredAt(now)),
+      );
+      _safeNotify();
+    });
+  }
+
+  @override
+  Future<void> stopWatching() async {
+    final rSub = _remindersSub;
+    final dSub = _deferredSub;
+    _remindersSub = null;
+    _deferredSub = null;
+    await Future.wait([?rSub?.cancel(), ?dSub?.cancel()]);
+  }
 
   @override
   void clearError() {
     if (_errorMessage == null) return;
     _errorMessage = null;
-    notifyListeners();
+    _safeNotify();
   }
 
   Future<void> _syncState() async {
@@ -138,14 +191,26 @@ class RepositoryHubViewModel extends HubViewModel {
   Future<void> refresh() async {
     _isLoading = true;
     _errorMessage = null;
-    notifyListeners();
+    _safeNotify();
     try {
       await _syncState();
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
       _isLoading = false;
-      notifyListeners();
+      _safeNotify();
+    }
+  }
+
+  @override
+  Future<void> refreshSilently() async {
+    _errorMessage = null;
+    try {
+      await _syncState();
+    } catch (e) {
+      _errorMessage = e.toString();
+    } finally {
+      _safeNotify();
     }
   }
 
@@ -273,6 +338,16 @@ class RepositoryHubViewModel extends HubViewModel {
   @override
   Future<void> resetSettingsToDefaults() async {
     await updateSettings(const AppSettings.defaults());
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _remindersSub?.cancel();
+    _deferredSub?.cancel();
+    _remindersSub = null;
+    _deferredSub = null;
+    super.dispose();
   }
 }
 

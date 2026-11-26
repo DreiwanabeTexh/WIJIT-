@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../models/reminder.dart';
 import '../repositories/reminder_repository.dart';
 
@@ -19,14 +21,37 @@ class InMemoryReminderRepository implements ReminderRepository {
 
   final Map<int, Reminder> _reminders = {};
   final Map<int, ReminderInstance> _instances = {};
+  final StreamController<void> _changes = StreamController<void>.broadcast();
   int _nextReminderId = 1;
   int _nextInstanceId = 1;
 
-  @override
-  Future<List<Reminder>> getAll() async {
+  List<Reminder> _allSorted() {
     final list = _reminders.values.toList()
       ..sort((a, b) => a.id.compareTo(b.id));
-    return List.unmodifiable(list);
+    return List<Reminder>.unmodifiable(list);
+  }
+
+  void _emitChange() {
+    if (!_changes.isClosed) _changes.add(null);
+  }
+
+  @override
+  Future<List<Reminder>> getAll() async => _allSorted();
+
+  @override
+  Stream<List<Reminder>> watchAll() {
+    late StreamController<List<Reminder>> controller;
+    StreamSubscription<void>? sub;
+    controller = StreamController<List<Reminder>>(
+      onListen: () {
+        controller.add(_allSorted());
+        sub = _changes.stream.listen((_) {
+          if (!controller.isClosed) controller.add(_allSorted());
+        });
+      },
+      onCancel: () => sub?.cancel(),
+    );
+    return controller.stream;
   }
 
   @override
@@ -66,6 +91,7 @@ class InMemoryReminderRepository implements ReminderRepository {
       updatedAt: draft.updatedAt,
     );
     _reminders[reminder.id] = reminder;
+    _emitChange();
     return reminder;
   }
 
@@ -75,6 +101,7 @@ class InMemoryReminderRepository implements ReminderRepository {
       throw StateError('Reminder ${reminder.id} does not exist');
     }
     _reminders[reminder.id] = reminder;
+    _emitChange();
   }
 
   @override
@@ -88,12 +115,14 @@ class InMemoryReminderRepository implements ReminderRepository {
       throw StateError('Reminder $id does not exist');
     }
     _reminders[id] = existing.copyWith(enabled: enabled, updatedAt: updatedAt);
+    _emitChange();
   }
 
   @override
   Future<void> delete(int id) async {
     _reminders.remove(id);
     _instances.removeWhere((_, inst) => inst.reminderId == id);
+    _emitChange();
   }
 
   @override

@@ -88,6 +88,29 @@ void _runEventsContractTests(
         final updated = vm.events.firstWhere((e) => e.id == defense.id);
         expect(updated.acknowledgedOccurrence, DateTime(2026, 12, 10, 14, 0));
         expect(updated.isDueAt(clock.now()), isFalse);
+        expect(vm.isDueNow(updated), isFalse);
+      },
+    );
+
+    test(
+      'upcomingEvents returns enabled events and yearly birthdays within horizon',
+      () async {
+        final clock = FakeClock(DateTime(2026, 11, 25, 9, 0));
+        final vm = await createEmptyVm(clock);
+
+        final soonBday = await vm.addEvent(
+          title: 'Friend Birthday',
+          eventDate: DateTime(2004, 12, 1, 9, 0),
+          isBirthday: true,
+        );
+        final farEvent = await vm.addEvent(
+          title: 'Next semester',
+          eventDate: DateTime(2027, 2, 1, 9, 0),
+        );
+
+        final upcoming = vm.upcomingEvents(horizon: const Duration(days: 14));
+        expect(upcoming.map((e) => e.id), [soonBday.id]);
+        expect(upcoming.map((e) => e.id), isNot(contains(farEvent.id)));
       },
     );
   });

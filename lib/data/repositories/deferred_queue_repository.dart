@@ -9,6 +9,9 @@ abstract class DeferredQueueRepository {
   /// When [now] is supplied, expired entries (`expiresAt <= now`) are excluded.
   Future<List<DeferredNudge>> getPending({DateTime? now});
 
+  /// Reactive stream of queued nudges ordered FIFO by `queuedAt` ascending.
+  Stream<List<DeferredNudge>> watchPending({DateTime? now});
+
   /// Next pending nudge ready to resurface, or `null` if none.
   Future<DeferredNudge?> peekNext({DateTime? now});
 
