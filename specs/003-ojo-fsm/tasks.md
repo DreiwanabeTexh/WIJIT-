@@ -45,21 +45,21 @@ and Dev 3's enums already exist.
 I/O and no real waiting (FR-006..013, FR-019).
 **Independent test**: `flutter test test/domain/ojo_state_machine_test.dart` with `FakeClock`.
 
-- [ ] T011 [US2] Write failing tests in `test/domain/ojo_state_machine_test.dart`: starts `idle`; `nudgeDue` with reason null → `peeking` + `ShowBubble`; `overlayShown` → `awaitingResponse` (US2 scenario 1)
-- [ ] T012 [US2] Create `OjoState`, `OjoNudge` (data-model.md OjoNudge.reminderId, .kind, .title, .welcomeBack), the effect types and `OjoStateMachine` in `lib/domain/ojo_state_machine.dart` to pass T011
-- [ ] T013 [US2] Add failing tests: `nudgeDue` with a reason → `HoldNudge(reason, busyPhone)` and back to `idle`; screen time → `DropNudge` instead (US2 scenario 2, D7, FR-013)
-- [ ] T014 [US2] Extend `lib/domain/ojo_state_machine.dart` to pass T013
-- [ ] T015 [US2] Add failing tests: tap on water/stretch/custom → `NudgeActed` → `idle`; tap on bedtime/screen time → `snoozed` + `NudgeSnoozed(until = now + snoozeMinutes)` (US2 scenarios 3–4, D13)
-- [ ] T016 [US2] Extend `lib/domain/ojo_state_machine.dart` to pass T015
-- [ ] T017 [US2] Add failing tests: first `retracted` → `snoozed`; after the snooze, `check(null)` re-peeks; second `retracted` → `NudgeRetracted` → `idle`; a tap-snoozed nudge ignored on its re-peek still gets its one retry; `check` before `snoozeUntil` does nothing (US2 scenarios 5–7, D14)
-- [ ] T018 [US2] Extend `lib/domain/ojo_state_machine.dart` to pass T017
-- [ ] T019 [US2] Add failing tests: `check(reason)` after the snooze with a reason → `HoldNudge` → `idle`; `overlayFailed` → `HoldNudge(cause: overlayUnavailable)` → `idle` (US2 scenarios 7–8, D16)
-- [ ] T020 [US2] Extend `lib/domain/ojo_state_machine.dart` to pass T019
-- [ ] T021 [US2] Add failing tests: no event by `retractSeconds + 5 s` → `check` treats it as retracted, using `FakeClock.advance` only (FR-011, SC-003); late or duplicate events when not awaiting are ignored
-- [ ] T022 [US2] Extend `lib/domain/ojo_state_machine.dart` to pass T021
-- [ ] T023 [US2] Add failing tests for D17: while peeking/awaiting/snoozed, a due nudge of the same kind → `DropNudge`, a different kind → `HoldNudge(cause: ojoBusy)`; two different custom reminders count as different (research R5); the current nudge is unaffected (FR-019)
-- [ ] T024 [US2] Extend `lib/domain/ojo_state_machine.dart` to pass T023
-- [ ] T025 [US2] Tick checkpoint 3 in `docs/roles/dev2-brain-scheduler.md` (separate commit)
+- [x] T011 [US2] Write failing tests in `test/domain/ojo_state_machine_test.dart`: starts `idle`; `nudgeDue` with reason null → `peeking` + `ShowBubble`; `overlayShown` → `awaitingResponse` (US2 scenario 1)
+- [x] T012 [US2] Create `OjoState`, `OjoNudge` (data-model.md OjoNudge.reminderId, .kind, .title, .welcomeBack), the effect types and `OjoStateMachine` in `lib/domain/ojo_state_machine.dart` to pass T011
+- [x] T013 [US2] Add failing tests: `nudgeDue` with a reason → `HoldNudge(reason, busyPhone)` and back to `idle`; screen time → `DropNudge` instead (US2 scenario 2, D7, FR-013)
+- [x] T014 [US2] Extend `lib/domain/ojo_state_machine.dart` to pass T013
+- [x] T015 [US2] Add failing tests: tap on water/stretch/custom → `NudgeActed` → `idle`; tap on bedtime/screen time → `snoozed` + `NudgeSnoozed(until = now + snoozeMinutes)` (US2 scenarios 3–4, D13)
+- [x] T016 [US2] Extend `lib/domain/ojo_state_machine.dart` to pass T015
+- [x] T017 [US2] Add failing tests: first `retracted` → `snoozed`; after the snooze, `check(null)` re-peeks; second `retracted` → `NudgeRetracted` → `idle`; a tap-snoozed nudge ignored on its re-peek still gets its one retry; `check` before `snoozeUntil` does nothing (US2 scenarios 5–7, D14)
+- [x] T018 [US2] Extend `lib/domain/ojo_state_machine.dart` to pass T017
+- [x] T019 [US2] Add failing tests: `check(reason)` after the snooze with a reason → `HoldNudge` → `idle`; `overlayFailed` → `HoldNudge(cause: overlayUnavailable)` → `idle` (US2 scenarios 7–8, D16)
+- [x] T020 [US2] Extend `lib/domain/ojo_state_machine.dart` to pass T019
+- [x] T021 [US2] Add failing tests: no event by `retractSeconds + 5 s` → `check` treats it as retracted, using `FakeClock.advance` only (FR-011, SC-003); late or duplicate events when not awaiting are ignored
+- [x] T022 [US2] Extend `lib/domain/ojo_state_machine.dart` to pass T021
+- [x] T023 [US2] Add failing tests for D17: while peeking/awaiting/snoozed, a due nudge of the same kind → `DropNudge`, a different kind → `HoldNudge(cause: ojoBusy)`; two different custom reminders count as different (research R5); the current nudge is unaffected (FR-019)
+- [x] T024 [US2] Extend `lib/domain/ojo_state_machine.dart` to pass T023
+- [x] T025 [US2] Tick checkpoint 3 in `docs/roles/dev2-brain-scheduler.md` (separate commit)
 
 **Checkpoint**: US2 complete; checkpoint 3 "Done when" met (peek, snooze, act, 8–12 s retract, no sleeping).
 
