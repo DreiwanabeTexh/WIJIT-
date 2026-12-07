@@ -41,8 +41,8 @@ ScheduleDecision decideSchedule({
   // An open nudge (pending, shown, snoozed) is still being handled (FR-003).
   if (latest != null && _isOpen(latest.status)) return const NotDue();
 
-  final due = _nextDue(reminder, latest);
-  if (now.isBefore(due)) return const NotDue();
+  final due = _nextDue(reminder, latest, now);
+  if (due == null || now.isBefore(due)) return const NotDue();
   return Due(due);
 }
 
@@ -51,11 +51,44 @@ bool _isOpen(ReminderInstanceStatus status) =>
     status == ReminderInstanceStatus.shown ||
     status == ReminderInstanceStatus.snoozed;
 
-/// When the next nudge of [reminder] is due.
-DateTime _nextDue(Reminder reminder, ReminderInstance? latest) {
-  // D20: one interval after the last one was handled, or after it was created.
-  final handledAt = latest == null
-      ? reminder.createdAt
-      : latest.actedAt ?? latest.updatedAt;
-  return handledAt.add(Duration(minutes: reminder.intervalMinutes!));
+/// When the next nudge of [reminder] is (or was) due; null if never again.
+DateTime? _nextDue(Reminder reminder, ReminderInstance? latest, DateTime now) {
+  switch (reminder.scheduleType) {
+    case ReminderScheduleType.interval:
+      // D20: one interval after the last one was handled, or after it was created.
+      final handledAt = latest == null
+          ? reminder.createdAt
+          : latest.actedAt ?? latest.updatedAt;
+      return handledAt.add(Duration(minutes: reminder.intervalMinutes!));
+    case ReminderScheduleType.oneOff:
+      return latest == null ? reminder.scheduledAt : null;
+    case ReminderScheduleType.dailyTime:
+    case ReminderScheduleType.weeklyDays:
+      // R3: only the most recent occurrence counts, if it is newer than the last one.
+      final occurrence = _latestOccurrence(reminder, now);
+      final after = latest?.scheduledFor ?? reminder.createdAt;
+      return occurrence != null && occurrence.isAfter(after)
+          ? occurrence
+          : null;
+  }
+}
+
+/// The most recent time at or before [now] the timed [reminder] was set for.
+DateTime? _latestOccurrence(Reminder reminder, DateTime now) {
+  final minutes = reminder.timeOfDayMinutes!;
+  for (var back = 0; back <= 7; back++) {
+    final day = DateTime(now.year, now.month, now.day - back);
+    final time = DateTime(
+      day.year,
+      day.month,
+      day.day,
+      minutes ~/ 60,
+      minutes % 60,
+    );
+    final onDay =
+        reminder.scheduleType == ReminderScheduleType.dailyTime ||
+        reminder.repeatDays.contains(time.weekday);
+    if (onDay && !time.isAfter(now)) return time;
+  }
+  return null;
 }

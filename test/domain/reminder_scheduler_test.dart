@@ -2,8 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/reminder_scheduler.dart';
 
-/// Monday 8 Dec 2026 at [h]:[m] (day 0), or a later day.
-DateTime at(int h, [int m = 0, int day = 0]) => DateTime(2026, 12, 8 + day, h, m);
+/// Tuesday 8 Dec 2026 at [h]:[m] (day 0), or [day] days later (negative = earlier).
+DateTime at(int h, [int m = 0, int day = 0]) =>
+    DateTime(2026, 12, 8 + day, h, m);
 
 final created = at(9);
 
@@ -131,7 +132,11 @@ void main() {
       ReminderInstanceStatus.dismissed,
     ]) {
       test('${status.name} at 10:00 counts as handled: next due 11:00', () {
-        final handled = instance(status, scheduledFor: at(10), updatedAt: at(10));
+        final handled = instance(
+          status,
+          scheduledFor: at(10),
+          updatedAt: at(10),
+        );
         expect(decide(water, at(10, 59), latest: handled), isA<NotDue>());
         expect(
           decide(water, at(11), latest: handled),
@@ -139,5 +144,87 @@ void main() {
         );
       });
     }
+  });
+
+  group('timed schedules (US2, FR-005, FR-006)', () {
+    final bedtime = reminder(
+      kind: ReminderKind.bedtime,
+      type: ReminderScheduleType.dailyTime,
+      time: 23 * 60,
+    );
+    final yesterdays = instance(
+      ReminderInstanceStatus.acted,
+      scheduledFor: at(23, 0, -1),
+      updatedAt: at(23, 5, -1),
+      actedAt: at(23, 5, -1),
+    );
+
+    test('daily 23:00: not due at 22:59, due at 23:00 today', () {
+      expect(decide(bedtime, at(22, 59), latest: yesterdays), isA<NotDue>());
+      expect(
+        decide(bedtime, at(23), latest: yesterdays),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(23)),
+      );
+    });
+
+    test('daily: the first one is the first 23:00 after it was created', () {
+      expect(
+        decide(bedtime, at(23)),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(23)),
+      );
+    });
+
+    test('daily: already handled today, so not due again until tomorrow', () {
+      final today = instance(
+        ReminderInstanceStatus.acted,
+        scheduledFor: at(23),
+        updatedAt: at(23, 5),
+        actedAt: at(23, 5),
+      );
+      expect(decide(bedtime, at(23, 30), latest: today), isA<NotDue>());
+      expect(
+        decide(bedtime, at(23, 0, 1), latest: today),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(23, 0, 1)),
+      );
+    });
+
+    final monWed = reminder(
+      kind: ReminderKind.custom,
+      type: ReminderScheduleType.weeklyDays,
+      time: 8 * 60,
+      days: {DateTime.monday, DateTime.wednesday},
+    );
+
+    test('weekly Mon/Wed 08:00: not due on Tuesday, due on Wednesday', () {
+      expect(decide(monWed, at(8)), isA<NotDue>()); // Tuesday
+      expect(
+        decide(monWed, at(8, 0, 1)), // Wednesday
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(8, 0, 1)),
+      );
+    });
+
+    final oneOff = reminder(
+      kind: ReminderKind.custom,
+      type: ReminderScheduleType.oneOff,
+      oneOffAt: at(15),
+    );
+
+    test('one-off: due at its time', () {
+      expect(decide(oneOff, at(14, 59)), isA<NotDue>());
+      expect(
+        decide(oneOff, at(15)),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(15)),
+      );
+    });
+
+    test('one-off: never due again once handled', () {
+      final done = instance(
+        ReminderInstanceStatus.acted,
+        scheduledFor: at(15),
+        updatedAt: at(15, 1),
+        actedAt: at(15, 1),
+      );
+      expect(decide(oneOff, at(9, 0, 2), latest: done), isA<NotDue>());
+    });
   });
 }
