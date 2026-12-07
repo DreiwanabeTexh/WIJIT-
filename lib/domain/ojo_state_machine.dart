@@ -3,6 +3,11 @@ import '../data/models/reminder.dart';
 import '../platform/overlay_event.dart';
 import 'clock.dart';
 
+/// D13: you can drink water or stretch right away, so their button means done;
+/// bedtime and screen time get "In a bit" (snooze). Used by the machine and the dialogue.
+bool tapMeansDone(ReminderKind kind) =>
+    kind != ReminderKind.bedtime && kind != ReminderKind.screenTime;
+
 /// OJO's states (spec 003, `docs/roles/dev2-state-diagram.md`).
 enum OjoState {
   idle,
@@ -158,7 +163,7 @@ class OjoStateMachine {
       _state = OjoState.idle; // passes through `retracted`
       return [NudgeRetracted(nudge)];
     }
-    if (_tapMeansDone(nudge.kind)) {
+    if (tapMeansDone(nudge.kind)) {
       _current = null;
       _state = OjoState.idle; // passes through `acted`
       return [NudgeActed(nudge)];
@@ -190,10 +195,6 @@ class OjoStateMachine {
   static bool _sameType(OjoNudge a, OjoNudge b) =>
       a.kind == b.kind &&
       (a.kind != ReminderKind.custom || a.reminderId == b.reminderId);
-
-  /// D13: you can drink water or stretch right away; bedtime and screen time get "In a bit".
-  static bool _tapMeansDone(ReminderKind kind) =>
-      kind != ReminderKind.bedtime && kind != ReminderKind.screenTime;
 
   OjoEffect _snoozeCurrent() {
     _snoozeUntil = clock.now().add(_snooze);
