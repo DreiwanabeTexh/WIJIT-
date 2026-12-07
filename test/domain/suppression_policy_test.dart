@@ -45,4 +45,22 @@ void main() {
       });
     });
   });
+
+  group('Quiet Apps (US1 scenario 3, D4)', () {
+    test('a Quiet App in the foreground holds it with reason quietApp', () {
+      expect(
+        soft(facts(foregroundPackage: 'com.example.reader'),
+            quiet: {'com.example.reader'}),
+        SuppressionReason.quietApp,
+      );
+    });
+
+    test('an app not on the list shows it', () {
+      expect(soft(facts(), quiet: {'com.example.reader'}), isNull);
+    });
+
+    test('an empty list never holds', () {
+      expect(soft(facts(), quiet: {}), isNull);
+    });
+  });
 }
