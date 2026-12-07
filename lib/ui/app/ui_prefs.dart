@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../platform/nudge_settings.dart';
 import '../widgets/ojo.dart';
 import 'reminder_types.dart';
 
@@ -36,6 +37,23 @@ class FilePrefsStore implements PrefsStore {
     final tmp = File('${f.path}.tmp');
     await tmp.writeAsString(jsonEncode(json), flush: true);
     await tmp.rename(f.path);
+  }
+}
+
+/// The brain's read-only view of these settings (see `lib/platform/nudge_settings.dart`).
+/// Reads the file fresh on every call, so it also works in the background engine
+/// and always sees the latest change made in the app.
+class StoredNudgeSettings implements NudgeSettingsSource {
+  StoredNudgeSettings([PrefsStore? store]) : _store = store ?? FilePrefsStore();
+  final PrefsStore _store;
+
+  @override
+  Future<NudgeSettings> read() async {
+    try {
+      return nudgeSettingsFromJson(await _store.read());
+    } catch (_) {
+      return const NudgeSettings.defaults();
+    }
   }
 }
 

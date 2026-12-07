@@ -11,15 +11,17 @@ class ContextSnapshot {
     required this.isFullscreenLandscapeVideo,
     required this.isInCall,
     required this.isDnd,
+    this.screenOnSince,
   });
 
   /// Every fact unknown.
   const ContextSnapshot.unavailable()
-      : foregroundPackage = null,
-        isGameLikely = null,
-        isFullscreenLandscapeVideo = null,
-        isInCall = null,
-        isDnd = null;
+    : foregroundPackage = null,
+      isGameLikely = null,
+      isFullscreenLandscapeVideo = null,
+      isInCall = null,
+      isDnd = null,
+      screenOnSince = null;
 
   factory ContextSnapshot.fromMap(Map<Object?, Object?> map) {
     return ContextSnapshot(
@@ -28,6 +30,7 @@ class ContextSnapshot {
       isFullscreenLandscapeVideo: _bool(map['isFullscreenLandscapeVideo']),
       isInCall: _bool(map['isInCall']),
       isDnd: _bool(map['isDnd']),
+      screenOnSince: _time(map['screenOnSinceMs']),
     );
   }
 
@@ -37,16 +40,26 @@ class ContextSnapshot {
   final bool? isInCall;
   final bool? isDnd;
 
+  /// When the current unbroken phone use began: the last unlock (or screen-on on
+  /// a phone without a lock screen) since the screen was last off. Null when the
+  /// screen is off, usage access is missing, Android is older than 9, or the
+  /// session started more than 24 h ago. Used for the screen-time nudge (D6);
+  /// the minutes are worked out in Dart, never stored.
+  final DateTime? screenOnSince;
+
   Map<String, Object?> toMap() => {
-        'foregroundPackage': foregroundPackage,
-        'isGameLikely': isGameLikely,
-        'isFullscreenLandscapeVideo': isFullscreenLandscapeVideo,
-        'isInCall': isInCall,
-        'isDnd': isDnd,
-      };
+    'foregroundPackage': foregroundPackage,
+    'isGameLikely': isGameLikely,
+    'isFullscreenLandscapeVideo': isFullscreenLandscapeVideo,
+    'isInCall': isInCall,
+    'isDnd': isDnd,
+    'screenOnSinceMs': screenOnSince?.millisecondsSinceEpoch,
+  };
 
   static String? _string(Object? v) => v is String ? v : null;
   static bool? _bool(Object? v) => v is bool ? v : null;
+  static DateTime? _time(Object? v) =>
+      v is int ? DateTime.fromMillisecondsSinceEpoch(v) : null;
 
   @override
   bool operator ==(Object other) =>
@@ -55,21 +68,24 @@ class ContextSnapshot {
       other.isGameLikely == isGameLikely &&
       other.isFullscreenLandscapeVideo == isFullscreenLandscapeVideo &&
       other.isInCall == isInCall &&
-      other.isDnd == isDnd;
+      other.isDnd == isDnd &&
+      other.screenOnSince == screenOnSince;
 
   @override
   int get hashCode => Object.hash(
-        foregroundPackage,
-        isGameLikely,
-        isFullscreenLandscapeVideo,
-        isInCall,
-        isDnd,
-      );
+    foregroundPackage,
+    isGameLikely,
+    isFullscreenLandscapeVideo,
+    isInCall,
+    isDnd,
+    screenOnSince,
+  );
 
   @override
   String toString() =>
       'ContextSnapshot(foregroundPackage: $foregroundPackage, '
       'isGameLikely: $isGameLikely, '
       'isFullscreenLandscapeVideo: $isFullscreenLandscapeVideo, '
-      'isInCall: $isInCall, isDnd: $isDnd)';
+      'isInCall: $isInCall, isDnd: $isDnd, '
+      'screenOnSince: $screenOnSince)';
 }
