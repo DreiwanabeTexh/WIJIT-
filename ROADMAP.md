@@ -19,7 +19,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - **Exit:** tapping a debug button spawns OJO over another app and it retracts on its own.
 
 ## Milestone 2: Logic and Gaming Gate (PDF Phase 2)
-- [ ] 002 reminder scheduler (soft vs hard)
+- [x] 002 reminder scheduler (soft vs hard)
 - [x] 003 OJO FSM + dialogue selection (pure Dart)
 - [ ] 006 deferred queue (suppressed soft nudges resurface later)
 - [ ] Suppression verified for: game, fullscreen video, call, DND
@@ -44,7 +44,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 | ID | Name | Depends on | Owner | Status |
 |---|---|---|---|---|
 | 001 | drift data model | none | Dev 3 | done |
-| 002 | reminder scheduler | 001 | Dev 2 | todo |
+| 002 | reminder scheduler | 001 | Dev 2 | done |
 | 003 | OJO FSM + dialogue | none | Dev 2 | done |
 | 004 | context_gate bridge | none | Dev 1 | done |
 | 005 | overlay engine | 004, ADR-0001 | Dev 1 | done |
