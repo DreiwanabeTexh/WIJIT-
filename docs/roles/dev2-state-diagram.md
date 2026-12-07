@@ -48,6 +48,14 @@ stateDiagram-v2
     retracted --> idle
 ```
 
+**Not drawn, to keep the diagram readable:**
+- While OJO is handling a nudge (`peeking`, `awaitingResponse` or `snoozed`), a newly due nudge does
+  not change the state: the same type is dropped, a different type is held (D17). Screen time is
+  always dropped, never held (D7).
+- If the overlay never reports a tap or retract, OJO treats the bubble as ignored after the retract
+  time plus 5 s (spec 003 FR-011).
+- `acted`, `retracted` and `suppressed` are passed through on the way back to `idle`.
+
 ## Suppression policy (summary)
 A soft nudge is **suppressed** if any of these is true: `isGameLikely`, `isFullscreenLandscapeVideo`,
 `isInCall`, `isDnd`, or `foregroundPackage` is in Quiet Apps (D4).
