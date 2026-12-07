@@ -138,6 +138,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               'Gentle nudges from the corner. No guilt, ever.',
                               style: TextStyle(
                                 fontFamily: WjFonts.sans,
+                                fontFamilyFallback: WjFonts.sansFallback,
                                 fontSize: 16,
                                 height: 20 / 16,
                                 color: Colors.white.withValues(alpha: .75),

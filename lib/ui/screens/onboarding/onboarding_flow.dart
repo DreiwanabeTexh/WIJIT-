@@ -240,6 +240,7 @@ class _Splash extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontFamily: WjFonts.sans,
+                            fontFamilyFallback: WjFonts.sansFallback,
                             fontSize: 21,
                             height: 26 / 21,
                             fontWeight: FontWeight.w500,
