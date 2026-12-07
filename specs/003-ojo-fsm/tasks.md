@@ -83,8 +83,8 @@ I/O and no real waiting (FR-006..013, FR-019).
 
 ## Phase 6: Polish
 
-- [ ] T034 Update `specs/003-ojo-fsm/contracts/ojo-domain-api.md` with the final names; mark the ARCHITECTURE draft as superseded in a note for Dev 1 (Dev 2 does not edit `docs/ARCHITECTURE.md`)
-- [ ] T035 `dart format lib/domain test/domain`; run `tool\check.ps1` until `ALL CHECKS PASSED`; tick 003 in `ROADMAP.md`
+- [x] T034 Update `specs/003-ojo-fsm/contracts/ojo-domain-api.md` with the final names; mark the ARCHITECTURE draft as superseded in a note for Dev 1 (Dev 2 does not edit `docs/ARCHITECTURE.md`)
+- [x] T035 `dart format lib/domain test/domain`; run `tool\check.ps1` until `ALL CHECKS PASSED`; tick 003 in `ROADMAP.md`
 
 ## Dependencies
 
