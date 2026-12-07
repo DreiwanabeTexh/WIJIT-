@@ -227,4 +227,73 @@ void main() {
       expect(decide(oneOff, at(9, 0, 2), latest: done), isA<NotDue>());
     });
   });
+
+  group('missed nudges are shown only while fresh (US4, FR-008, D7, D22)', () {
+    final bedtime = reminder(
+      kind: ReminderKind.bedtime,
+      type: ReminderScheduleType.dailyTime,
+      time: 23 * 60,
+    );
+    final yesterdays = instance(
+      ReminderInstanceStatus.acted,
+      scheduledFor: at(23, 0, -1),
+      updatedAt: at(23, 5, -1),
+      actedAt: at(23, 5, -1),
+    );
+
+    test('bedtime due 23:00, back at 00:30: still shown (within 2 h)', () {
+      expect(
+        decide(bedtime, at(0, 30, 1), latest: yesterdays),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(23)),
+      );
+    });
+
+    test('bedtime due 23:00, back at 01:00: missed', () {
+      expect(
+        decide(bedtime, at(1, 0, 1), latest: yesterdays),
+        isA<Missed>().having((d) => d.scheduledFor, 'scheduledFor', at(23)),
+      );
+    });
+
+    test('water due 11:00: still shown at 11:59, missed at 12:00', () {
+      final done = instance(
+        ReminderInstanceStatus.acted,
+        scheduledFor: at(10),
+        updatedAt: at(10),
+        actedAt: at(10),
+      );
+      expect(decide(reminder(), at(11, 59), latest: done), isA<Due>());
+      expect(
+        decide(reminder(), at(12), latest: done),
+        isA<Missed>().having((d) => d.scheduledFor, 'scheduledFor', at(11)),
+      );
+    });
+
+    test('offline for days: only the latest occurrence is judged', () {
+      final threeDaysAgo = instance(
+        ReminderInstanceStatus.acted,
+        scheduledFor: at(23, 0, -3),
+        updatedAt: at(23, 0, -3),
+        actedAt: at(23, 0, -3),
+      );
+      expect(
+        decide(bedtime, at(10), latest: threeDaysAgo),
+        isA<Missed>().having(
+          (d) => d.scheduledFor,
+          'scheduledFor',
+          at(23, 0, -1),
+        ),
+      );
+    });
+
+    test('a one-off custom reminder is missed 2 h after its time', () {
+      final oneOff = reminder(
+        kind: ReminderKind.custom,
+        type: ReminderScheduleType.oneOff,
+        oneOffAt: at(15),
+      );
+      expect(decide(oneOff, at(16, 59)), isA<Due>());
+      expect(decide(oneOff, at(17)), isA<Missed>());
+    });
+  });
 }

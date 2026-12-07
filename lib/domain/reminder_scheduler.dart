@@ -43,8 +43,16 @@ ScheduleDecision decideSchedule({
 
   final due = _nextDue(reminder, latest, now);
   if (due == null || now.isBefore(due)) return const NotDue();
+  if (!now.isBefore(_expiry(reminder, due))) return Missed(due);
   return Due(due);
 }
+
+/// D7 + D22: an interval nudge goes stale when the next one would be due;
+/// bedtime and other timed nudges 2 hours after their time.
+DateTime _expiry(Reminder reminder, DateTime due) =>
+    reminder.scheduleType == ReminderScheduleType.interval
+    ? due.add(Duration(minutes: reminder.intervalMinutes!))
+    : due.add(const Duration(hours: 2));
 
 bool _isOpen(ReminderInstanceStatus status) =>
     status == ReminderInstanceStatus.pending ||
