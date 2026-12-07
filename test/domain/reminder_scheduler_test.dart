@@ -1,0 +1,365 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wijit/data/models/reminder.dart';
+import 'package:wijit/domain/reminder_scheduler.dart';
+
+import 'test_reminders.dart';
+
+ReminderInstance instance(
+  ReminderInstanceStatus status, {
+  required DateTime scheduledFor,
+  required DateTime updatedAt,
+  DateTime? actedAt,
+}) => ReminderInstance(
+  id: 1,
+  reminderId: 1,
+  scheduledFor: scheduledFor,
+  status: status,
+  snoozedUntil: status == ReminderInstanceStatus.snoozed
+      ? updatedAt.add(const Duration(minutes: 15))
+      : null,
+  actedAt: actedAt,
+  updatedAt: updatedAt,
+);
+
+ScheduleDecision decide(
+  Reminder r,
+  DateTime now, {
+  ReminderInstance? latest,
+  int? bedtime,
+}) => decideSchedule(
+  reminder: r,
+  latest: latest,
+  now: now,
+  bedtimeMinutes: bedtime,
+);
+
+void main() {
+  group('only soft reminders are scheduled here (US5, FR-002)', () {
+    final longAfter = at(12, 0, 3);
+
+    for (final kind in [
+      ReminderKind.alarm,
+      ReminderKind.med,
+      ReminderKind.event,
+      ReminderKind.timer,
+      ReminderKind.custom,
+    ]) {
+      test('a hard ${kind.name} is never due (delivered natively, D9)', () {
+        final r = reminder(kind: kind, priority: ReminderPriority.hard);
+        expect(decide(r, longAfter), isA<NotDue>());
+      });
+    }
+
+    test('a disabled soft reminder is never due', () {
+      expect(decide(reminder(enabled: false), longAfter), isA<NotDue>());
+    });
+
+    test('screen time is never due until Dev 1 adds its fact (D6)', () {
+      expect(
+        decide(reminder(kind: ReminderKind.screenTime), longAfter),
+        isA<NotDue>(),
+      );
+    });
+  });
+
+  group('interval rhythm (US1, FR-003, FR-004, D20)', () {
+    final water = reminder();
+
+    test('with no instance yet, due one interval after it was created', () {
+      expect(decide(water, at(9, 59)), isA<NotDue>());
+      expect(
+        decide(water, at(10)),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(10)),
+      );
+    });
+
+    test('done at 10:20: not due at 11:19, due at 11:20', () {
+      final done = instance(
+        ReminderInstanceStatus.acted,
+        scheduledFor: at(10),
+        updatedAt: at(10, 20),
+        actedAt: at(10, 20),
+      );
+      expect(decide(water, at(11, 19), latest: done), isA<NotDue>());
+      expect(
+        decide(water, at(11, 20), latest: done),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(11, 20)),
+      );
+    });
+
+    for (final status in [
+      ReminderInstanceStatus.pending,
+      ReminderInstanceStatus.shown,
+      ReminderInstanceStatus.snoozed,
+    ]) {
+      test('a ${status.name} instance is still open, so not due again', () {
+        final open = instance(status, scheduledFor: at(10), updatedAt: at(10));
+        expect(decide(water, at(15), latest: open), isA<NotDue>());
+      });
+    }
+
+    for (final status in [
+      ReminderInstanceStatus.retracted,
+      ReminderInstanceStatus.suppressed,
+      ReminderInstanceStatus.dismissed,
+    ]) {
+      test('${status.name} at 10:00 counts as handled: next due 11:00', () {
+        final handled = instance(
+          status,
+          scheduledFor: at(10),
+          updatedAt: at(10),
+        );
+        expect(decide(water, at(10, 59), latest: handled), isA<NotDue>());
+        expect(
+          decide(water, at(11), latest: handled),
+          isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(11)),
+        );
+      });
+    }
+  });
+
+  group('timed schedules (US2, FR-005, FR-006)', () {
+    final bedtime = reminder(
+      kind: ReminderKind.bedtime,
+      type: ReminderScheduleType.dailyTime,
+      time: 23 * 60,
+    );
+    final yesterdays = instance(
+      ReminderInstanceStatus.acted,
+      scheduledFor: at(23, 0, -1),
+      updatedAt: at(23, 5, -1),
+      actedAt: at(23, 5, -1),
+    );
+
+    test('daily 23:00: not due at 22:59, due at 23:00 today', () {
+      expect(decide(bedtime, at(22, 59), latest: yesterdays), isA<NotDue>());
+      expect(
+        decide(bedtime, at(23), latest: yesterdays),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(23)),
+      );
+    });
+
+    test('daily: the first one is the first 23:00 after it was created', () {
+      expect(
+        decide(bedtime, at(23)),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(23)),
+      );
+    });
+
+    test('daily: already handled today, so not due again until tomorrow', () {
+      final today = instance(
+        ReminderInstanceStatus.acted,
+        scheduledFor: at(23),
+        updatedAt: at(23, 5),
+        actedAt: at(23, 5),
+      );
+      expect(decide(bedtime, at(23, 30), latest: today), isA<NotDue>());
+      expect(
+        decide(bedtime, at(23, 0, 1), latest: today),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(23, 0, 1)),
+      );
+    });
+
+    final monWed = reminder(
+      kind: ReminderKind.custom,
+      type: ReminderScheduleType.weeklyDays,
+      time: 8 * 60,
+      days: {DateTime.monday, DateTime.wednesday},
+    );
+
+    test('weekly Mon/Wed 08:00: not due on Tuesday, due on Wednesday', () {
+      expect(decide(monWed, at(8)), isA<NotDue>()); // Tuesday
+      expect(
+        decide(monWed, at(8, 0, 1)), // Wednesday
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(8, 0, 1)),
+      );
+    });
+
+    final oneOff = reminder(
+      kind: ReminderKind.custom,
+      type: ReminderScheduleType.oneOff,
+      oneOffAt: at(15),
+    );
+
+    test('one-off: due at its time', () {
+      expect(decide(oneOff, at(14, 59)), isA<NotDue>());
+      expect(
+        decide(oneOff, at(15)),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(15)),
+      );
+    });
+
+    test('one-off: never due again once handled', () {
+      final done = instance(
+        ReminderInstanceStatus.acted,
+        scheduledFor: at(15),
+        updatedAt: at(15, 1),
+        actedAt: at(15, 1),
+      );
+      expect(decide(oneOff, at(9, 0, 2), latest: done), isA<NotDue>());
+    });
+  });
+
+  group('missed nudges are shown only while fresh (US4, FR-008, D7, D22)', () {
+    final bedtime = reminder(
+      kind: ReminderKind.bedtime,
+      type: ReminderScheduleType.dailyTime,
+      time: 23 * 60,
+    );
+    final yesterdays = instance(
+      ReminderInstanceStatus.acted,
+      scheduledFor: at(23, 0, -1),
+      updatedAt: at(23, 5, -1),
+      actedAt: at(23, 5, -1),
+    );
+
+    test('bedtime due 23:00, back at 00:30: still shown (within 2 h)', () {
+      expect(
+        decide(bedtime, at(0, 30, 1), latest: yesterdays),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(23)),
+      );
+    });
+
+    test('bedtime due 23:00, back at 01:00: missed', () {
+      expect(
+        decide(bedtime, at(1, 0, 1), latest: yesterdays),
+        isA<Missed>().having((d) => d.scheduledFor, 'scheduledFor', at(23)),
+      );
+    });
+
+    test('water due 11:00: still shown at 11:59, missed at 12:00', () {
+      final done = instance(
+        ReminderInstanceStatus.acted,
+        scheduledFor: at(10),
+        updatedAt: at(10),
+        actedAt: at(10),
+      );
+      expect(decide(reminder(), at(11, 59), latest: done), isA<Due>());
+      expect(
+        decide(reminder(), at(12), latest: done),
+        isA<Missed>().having((d) => d.scheduledFor, 'scheduledFor', at(11)),
+      );
+    });
+
+    test('offline for days: only the latest occurrence is judged', () {
+      final threeDaysAgo = instance(
+        ReminderInstanceStatus.acted,
+        scheduledFor: at(23, 0, -3),
+        updatedAt: at(23, 0, -3),
+        actedAt: at(23, 0, -3),
+      );
+      expect(
+        decide(bedtime, at(10), latest: threeDaysAgo),
+        isA<Missed>().having(
+          (d) => d.scheduledFor,
+          'scheduledFor',
+          at(23, 0, -1),
+        ),
+      );
+    });
+
+    test('a one-off custom reminder is missed 2 h after its time', () {
+      final oneOff = reminder(
+        kind: ReminderKind.custom,
+        type: ReminderScheduleType.oneOff,
+        oneOffAt: at(15),
+      );
+      expect(decide(oneOff, at(16, 59)), isA<Due>());
+      expect(decide(oneOff, at(17)), isA<Missed>());
+    });
+  });
+
+  group('interval nudges pause after bedtime (US3, FR-007, D21)', () {
+    const bedtime23 = 23 * 60;
+    ReminderInstance doneAt(DateTime t) => instance(
+      ReminderInstanceStatus.acted,
+      scheduledFor: t,
+      updatedAt: t,
+      actedAt: t,
+    );
+    DateTime? dueAt(ScheduleDecision d) => d is Due ? d.scheduledFor : null;
+
+    test('water due 23:30 waits until 06:00', () {
+      final done = doneAt(at(22, 30));
+      expect(
+        decide(reminder(), at(23, 30), latest: done, bedtime: bedtime23),
+        isA<NotDue>(),
+      );
+      expect(
+        dueAt(
+          decide(reminder(), at(6, 0, 1), latest: done, bedtime: bedtime23),
+        ),
+        at(6, 0, 1),
+      );
+    });
+
+    test('due exactly at bedtime is paused', () {
+      final done = doneAt(at(22));
+      expect(
+        decide(reminder(), at(23), latest: done, bedtime: bedtime23),
+        isA<NotDue>(),
+      );
+    });
+
+    test('due exactly at 06:00 is not paused', () {
+      final done = doneAt(at(5, 0, 1));
+      expect(
+        dueAt(
+          decide(reminder(), at(6, 0, 1), latest: done, bedtime: bedtime23),
+        ),
+        at(6, 0, 1),
+      );
+    });
+
+    test('bedtime after midnight (01:00) pauses 01:00-06:00 only', () {
+      expect(
+        dueAt(
+          decide(
+            reminder(),
+            at(0, 30, 1),
+            latest: doneAt(at(23, 30)),
+            bedtime: 60,
+          ),
+        ),
+        at(0, 30, 1),
+      );
+      expect(
+        decide(
+          reminder(),
+          at(1, 30, 1),
+          latest: doneAt(at(0, 30, 1)),
+          bedtime: 60,
+        ),
+        isA<NotDue>(),
+      );
+    });
+
+    test('no bedtime reminder: water follows its interval all night', () {
+      expect(
+        dueAt(decide(reminder(), at(23, 30), latest: doneAt(at(22, 30)))),
+        at(23, 30),
+      );
+    });
+
+    test('bedtime and timed custom reminders are not paused', () {
+      final bedtimeReminder = reminder(
+        kind: ReminderKind.bedtime,
+        type: ReminderScheduleType.dailyTime,
+        time: bedtime23,
+      );
+      final at2am = reminder(
+        kind: ReminderKind.custom,
+        type: ReminderScheduleType.dailyTime,
+        time: 2 * 60,
+      );
+      expect(
+        dueAt(decide(bedtimeReminder, at(23), bedtime: bedtime23)),
+        at(23),
+      );
+      expect(
+        dueAt(decide(at2am, at(2, 0, 1), bedtime: bedtime23)),
+        at(2, 0, 1),
+      );
+    });
+  });
+}

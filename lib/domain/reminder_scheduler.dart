@@ -1,0 +1,127 @@
+import '../data/models/reminder.dart';
+
+/// The scheduler's answer for one reminder at one moment (spec 002).
+sealed class ScheduleDecision {
+  const ScheduleDecision();
+}
+
+/// Nothing to do now.
+class NotDue extends ScheduleDecision {
+  const NotDue();
+}
+
+/// A nudge is due now; it was scheduled for [scheduledFor].
+class Due extends ScheduleDecision {
+  const Due(this.scheduledFor);
+  final DateTime scheduledFor;
+}
+
+/// It was due at [scheduledFor] but is too old to show (D22).
+class Missed extends ScheduleDecision {
+  const Missed(this.scheduledFor);
+  final DateTime scheduledFor;
+}
+
+/// Decides whether the soft [reminder] is due at [now] (spec 002, checkpoint 5).
+///
+/// [latest] is the reminder's most recent instance, if any. [bedtimeMinutes] is
+/// the time of day of the enabled bedtime reminder (starts the pause, D21).
+ScheduleDecision decideSchedule({
+  required Reminder reminder,
+  required ReminderInstance? latest,
+  required DateTime now,
+  int? bedtimeMinutes,
+}) {
+  // Hard reminders are delivered natively (D9); screen time waits for Dev 1's fact (D6).
+  if (reminder.priority != ReminderPriority.soft ||
+      !reminder.enabled ||
+      reminder.kind == ReminderKind.screenTime) {
+    return const NotDue();
+  }
+  // An open nudge (pending, shown, snoozed) is still being handled (FR-003).
+  if (latest != null && _isOpen(latest.status)) return const NotDue();
+
+  final due = _nextDue(reminder, latest, now, bedtimeMinutes);
+  if (due == null || now.isBefore(due)) return const NotDue();
+  if (!now.isBefore(_expiry(reminder, due))) return Missed(due);
+  return Due(due);
+}
+
+/// D7 + D22: an interval nudge goes stale when the next one would be due;
+/// bedtime and other timed nudges 2 hours after their time.
+DateTime _expiry(Reminder reminder, DateTime due) =>
+    reminder.scheduleType == ReminderScheduleType.interval
+    ? due.add(Duration(minutes: reminder.intervalMinutes!))
+    : due.add(const Duration(hours: 2));
+
+bool _isOpen(ReminderInstanceStatus status) =>
+    status == ReminderInstanceStatus.pending ||
+    status == ReminderInstanceStatus.shown ||
+    status == ReminderInstanceStatus.snoozed;
+
+/// When the next nudge of [reminder] is (or was) due; null if never again.
+DateTime? _nextDue(
+  Reminder reminder,
+  ReminderInstance? latest,
+  DateTime now,
+  int? bedtimeMinutes,
+) {
+  switch (reminder.scheduleType) {
+    case ReminderScheduleType.interval:
+      // D20: one interval after the last one was handled, or after it was created.
+      final handledAt = latest == null
+          ? reminder.createdAt
+          : latest.actedAt ?? latest.updatedAt;
+      final due = handledAt.add(Duration(minutes: reminder.intervalMinutes!));
+      return _afterPause(due, bedtimeMinutes);
+    case ReminderScheduleType.oneOff:
+      return latest == null ? reminder.scheduledAt : null;
+    case ReminderScheduleType.dailyTime:
+    case ReminderScheduleType.weeklyDays:
+      // R3: only the most recent occurrence counts, if it is newer than the last one.
+      final occurrence = _latestOccurrence(reminder, now);
+      final after = latest?.scheduledFor ?? reminder.createdAt;
+      return occurrence != null && occurrence.isAfter(after)
+          ? occurrence
+          : null;
+  }
+}
+
+/// The most recent time at or before [now] the timed [reminder] was set for.
+DateTime? _latestOccurrence(Reminder reminder, DateTime now) {
+  final minutes = reminder.timeOfDayMinutes!;
+  for (var back = 0; back <= 7; back++) {
+    final day = DateTime(now.year, now.month, now.day - back);
+    final time = DateTime(
+      day.year,
+      day.month,
+      day.day,
+      minutes ~/ 60,
+      minutes % 60,
+    );
+    final onDay =
+        reminder.scheduleType == ReminderScheduleType.dailyTime ||
+        reminder.repeatDays.contains(time.weekday);
+    if (onDay && !time.isAfter(now)) return time;
+  }
+  return null;
+}
+
+/// Morning end of the pause (D18).
+const _morningMinutes = 6 * 60;
+
+/// D21: an interval nudge due from bedtime until 06:00 waits for 06:00.
+/// With no bedtime reminder there is no pause.
+DateTime _afterPause(DateTime due, int? bedtimeMinutes) {
+  if (bedtimeMinutes == null) return due;
+  final m = due.hour * 60 + due.minute;
+  final beforeMorning = m < _morningMinutes;
+  // Usually the pause crosses midnight (23:00 -> 06:00); a bedtime after
+  // midnight (01:00) pauses only until 06:00 the same night.
+  final paused = bedtimeMinutes >= _morningMinutes
+      ? m >= bedtimeMinutes || beforeMorning
+      : m >= bedtimeMinutes && beforeMorning;
+  if (!paused) return due;
+  final morningDay = beforeMorning ? due.day : due.day + 1;
+  return DateTime(due.year, due.month, morningDay, 6);
+}
