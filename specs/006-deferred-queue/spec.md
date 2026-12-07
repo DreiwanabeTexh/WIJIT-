@@ -88,6 +88,10 @@
   `ContextGate`, and data only through Dev 3's repositories; no network, nothing stored off-device.
 - **FR-008**: The brain MUST be testable with `FakeContextGate`, `WijitData.inMemory()` and `FakeClock`,
   with no real waiting.
+- **FR-009** (task A): The brain MUST read the user's nudge settings (`NudgeSettingsSource`) on every
+  check and apply them: a busy reason holds a nudge only if its switch is on (Gaming Gate off = never);
+  a soft reminder is not due outside its active hours; the tone picks the line pool (D26, D27); the
+  user's pose wins by day, and OJO is sleepy at night (D28).
 
 ### Key Entities
 
@@ -109,5 +113,8 @@
   "only while the queue is not empty" becomes "the brain always ticks; the queue part only acts when
   there is something to show").
 - Settings (corner, retract time, snooze) are read when the brain starts; a change applies on the next
-  start of the background engine.
+  start of the background engine. The user's nudge settings (switches, tone, active hours, poses) are
+  read on every check instead (FR-009).
+- A nudge held in the queue or waiting in line may still come back outside its reminder's active hours;
+  only the scheduler checks the window (task A scope).
 - The bedtime pause (D21) uses the first enabled soft bedtime reminder's time.

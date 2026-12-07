@@ -44,6 +44,19 @@ the draft has none.
 | Eyes up! Phone down! 👁️👁️ | Sabi ng lolo ko, tumingin ka muna sa malayo. |
 | You've been scrolling a while! | Eyes can't lie baby, rest mo muna 'yan. |
 
+## Tones (D26, D27)
+- **Cheerful:** all the lines above, as they are.
+- **Chill:** the same lines, but always the **night** column (and bedtime's calm lines), by day too.
+  Welcome-back lines are the same as cheerful.
+- **Minimal:** the short lines below, for day, night and welcome back. **AI draft, Dev 2 to edit.**
+
+| Type | Minimal lines |
+|---|---|
+| Water | Water time. · Drink some water. |
+| Stretch | Stand and stretch. · Stretch break. |
+| Bedtime | Bedtime soon. · Time to wind down. |
+| Screen time | Long scroll. Take a break. · Eyes off the screen. |
+
 ## Button labels
 | Type | Button | What a tap means |
 |---|---|---|

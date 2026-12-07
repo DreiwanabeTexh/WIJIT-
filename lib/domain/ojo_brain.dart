@@ -8,6 +8,7 @@ import '../data/repositories/quiet_apps_repository.dart';
 import '../data/repositories/reminder_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../platform/context_gate.dart';
+import '../platform/nudge_settings.dart';
 import '../platform/overlay_request.dart';
 import 'clock.dart';
 import 'deferred_queue_rules.dart';
@@ -29,6 +30,7 @@ class OjoBrain {
     required this._settings,
     required this._clock,
     Random? random,
+    this._userSettings = const FixedNudgeSettings(NudgeSettings.defaults()),
   }) : _dialogue = OjoDialogue(random ?? Random());
 
   final ContextGate _gate;
@@ -37,7 +39,12 @@ class OjoBrain {
   final QuietAppsRepository _quietApps;
   final SettingsRepository _settings;
   final Clock _clock;
+  final NudgeSettingsSource _userSettings;
   final OjoDialogue _dialogue;
+
+  /// The user's choices (switches, tone, active hours, poses), read fresh at
+  /// every tick so a change in the app applies on the next check (task A).
+  NudgeSettings _user = const NudgeSettings.defaults();
 
   late OjoStateMachine _machine;
   late OverlayCorner _corner;
@@ -62,6 +69,7 @@ class OjoBrain {
   /// Reads the settings and starts listening to the bubble's events. Call once.
   Future<void> start() async {
     final s = await _settings.getSettings();
+    _user = await _userSettings.read();
     _corner = s.overlayCorner;
     _machine = OjoStateMachine(
       clock: _clock,
@@ -89,6 +97,7 @@ class OjoBrain {
   }
 
   Future<void> _tick() async {
+    _user = await _userSettings.read();
     // One look at the phone per tick (research R3).
     final reason = await _phoneBusyReason();
     _freeStreak = reason == null ? _freeStreak + 1 : 0;
@@ -169,6 +178,7 @@ class OjoBrain {
     snapshot: await _gate.snapshot(),
     priority: ReminderPriority.soft,
     quietApps: await _quietApps.getPackageNames(),
+    settings: _user,
   );
 
   /// Asks the scheduler (spec 002) about every enabled reminder.
@@ -199,6 +209,7 @@ class OjoBrain {
         latest: latest,
         now: now,
         bedtimeMinutes: bedtime?.timeOfDayMinutes,
+        activeHours: _user.activeHoursFor(reminder.id),
       );
       if (decision is Missed) {
         // D22: too old to show; recording it also restarts the rhythm.
@@ -253,7 +264,13 @@ class OjoBrain {
         case ShowBubble():
           try {
             await _gate.showOverlay(
-              _dialogue.bubbleFor(nudge, _clock.now(), _corner),
+              _dialogue.bubbleFor(
+                nudge,
+                _clock.now(),
+                _corner,
+                tone: _user.tone,
+                pose: _user.poseFor(nudge.reminderId),
+              ),
             );
           } catch (_) {
             // D16: no bubble (for example, the overlay permission was turned off).

@@ -9,6 +9,7 @@ import 'package:wijit/domain/ojo_brain.dart';
 import 'package:wijit/domain/ojo_dialogue.dart';
 import 'package:wijit/platform/context_snapshot.dart';
 import 'package:wijit/platform/fake_context_gate.dart';
+import 'package:wijit/platform/nudge_settings.dart';
 import 'package:wijit/platform/overlay_event.dart';
 import 'package:wijit/platform/overlay_request.dart';
 
@@ -49,7 +50,32 @@ class TestGate extends FakeContextGate {
   }
 }
 
+/// The user's settings, changeable between ticks like the app's settings file.
+class TestSettings implements NudgeSettingsSource {
+  NudgeSettings value = const NudgeSettings.defaults();
+  @override
+  Future<NudgeSettings> read() async => value;
+}
+
+NudgeSettings userSettings({
+  bool gate = true,
+  bool game = true,
+  NudgeTone tone = NudgeTone.cheerful,
+  Map<int, ActiveHours> hours = const {},
+  Map<int, String> poses = const {},
+}) => NudgeSettings(
+  gamingGate: gate,
+  suppressWhenGaming: game,
+  suppressWhenVideo: true,
+  suppressWhenCall: true,
+  suppressWhenDnd: true,
+  tone: tone,
+  activeHours: hours,
+  poses: poses,
+);
+
 late FakeClock clock;
+late TestSettings settings;
 late TestGate gate;
 late WijitData data;
 late OjoBrain brain;
@@ -84,6 +110,7 @@ void main() {
     clock = FakeClock(at(9));
     gate = TestGate();
     data = WijitData.inMemory();
+    settings = TestSettings();
     brain = OjoBrain(
       gate: gate,
       reminders: data.reminders,
@@ -92,6 +119,7 @@ void main() {
       settings: data.settings,
       clock: clock,
       random: Random(1),
+      userSettings: settings,
     );
     await brain.start();
   });
@@ -426,4 +454,73 @@ void main() {
       );
     },
   );
+
+  group("the user's settings (task A)", () {
+    // Water every 60 min from 09:00: due at 10:00.
+    Future<Reminder> waterDue() async {
+      final water = await addSoft(ReminderKind.water, interval: 60);
+      clock.advance(const Duration(minutes: 60));
+      return water;
+    }
+
+    test('game switch off: water shows while gaming', () async {
+      await waterDue();
+      settings.value = userSettings(game: false);
+      gate.phone = gaming;
+      await brain.tick();
+      expect(gate.shownRequests, hasLength(1));
+    });
+
+    test('Gaming Gate off: water shows while gaming', () async {
+      await waterDue();
+      settings.value = userSettings(gate: false);
+      gate.phone = gaming;
+      await brain.tick();
+      expect(gate.shownRequests, hasLength(1));
+    });
+
+    test('outside its active hours water does not show', () async {
+      final water = await addSoft(ReminderKind.water, interval: 60);
+      settings.value = userSettings(
+        hours: {water.id: ActiveHours(12 * 60, 17 * 60)},
+      );
+      clock.advance(const Duration(minutes: 60));
+      await brain.tick();
+      expect(gate.shownRequests, isEmpty);
+    });
+
+    test('the minimal tone gives a short line', () async {
+      await waterDue();
+      settings.value = userSettings(tone: NudgeTone.minimal);
+      await brain.tick();
+      expect(
+        OjoDialogue.minimalLines[ReminderKind.water],
+        contains(gate.shownRequests.single.text),
+      );
+    });
+
+    test("the user's pose for the reminder is used", () async {
+      final water = await waterDue();
+      settings.value = userSettings(poses: {water.id: 'idle'});
+      await brain.tick();
+      expect(gate.shownRequests.single.pose, 'idle');
+    });
+
+    test('a settings change between ticks is picked up', () async {
+      final water = await addSoft(ReminderKind.water, interval: 60);
+      settings.value = userSettings(
+        hours: {water.id: ActiveHours(11 * 60, 17 * 60)},
+      );
+      clock.advance(const Duration(minutes: 60));
+      await brain.tick(); // 10:00, outside 11:00-17:00
+      expect(gate.shownRequests, isEmpty);
+
+      settings.value = userSettings(
+        hours: {water.id: ActiveHours(9 * 60, 17 * 60)},
+      );
+      clock.advance(const Duration(minutes: 1));
+      await brain.tick(); // same water, now inside
+      expect(gate.shownRequests, hasLength(1));
+    });
+  });
 }

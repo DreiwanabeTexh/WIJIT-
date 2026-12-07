@@ -11,6 +11,8 @@ class OjoBrain {
     required SettingsRepository settings,
     required Clock clock,
     Random? random, // seed it in tests
+    // Task A: read on every tick. Default = the app's defaults.
+    NudgeSettingsSource userSettings = const FixedNudgeSettings(NudgeSettings.defaults()),
   });
 
   /// Reads settings and starts listening to gate.overlayEvents. Call once.
@@ -27,7 +29,8 @@ class OjoBrain {
 **Wiring (Dev 1):** in `backgroundMain`, after `openAppData()`, build the brain with the data's
 repositories, `SystemClock()` and the method-channel gate, `await brain.start()`, then call
 `brain.tick()` from a periodic `Timer` (suggested 30 s, so the welcome-back nudge, which needs two free
-checks, arrives within about a minute). This replaces `DemoNudger`.
+checks, arrives within about a minute). This replaces `DemoNudger`. After task A, pass `userSettings: StoredNudgeSettings()` so the
+user's switches, tone, active hours and poses apply.
 
 ```dart
 // lib/domain/deferred_queue_rules.dart

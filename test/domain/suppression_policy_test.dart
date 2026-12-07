@@ -3,6 +3,7 @@ import 'package:wijit/data/models/deferred_nudge.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/suppression_policy.dart';
 import 'package:wijit/platform/context_snapshot.dart';
+import 'package:wijit/platform/nudge_settings.dart';
 
 /// A phone that is known to be free, with any fact overridden.
 ContextSnapshot facts({
@@ -154,4 +155,85 @@ void main() {
       });
     },
   );
+
+  group("the user's switches (task A)", () {
+    NudgeSettings settings({
+      bool gate = true,
+      bool game = true,
+      bool video = true,
+      bool call = true,
+      bool dnd = true,
+    }) => NudgeSettings(
+      gamingGate: gate,
+      suppressWhenGaming: game,
+      suppressWhenVideo: video,
+      suppressWhenCall: call,
+      suppressWhenDnd: dnd,
+      tone: NudgeTone.cheerful,
+    );
+
+    SuppressionReason? withSettings(
+      ContextSnapshot snapshot,
+      NudgeSettings s, {
+      Set<String> quiet = const {},
+    }) => suppressionReason(
+      snapshot: snapshot,
+      priority: ReminderPriority.soft,
+      quietApps: quiet,
+      settings: s,
+    );
+
+    test('game switch off: a game no longer holds the nudge', () {
+      expect(withSettings(facts(game: true), settings(game: false)), isNull);
+    });
+
+    test('video switch off: fullscreen video no longer holds it', () {
+      expect(withSettings(facts(video: true), settings(video: false)), isNull);
+    });
+
+    test('call switch off: a call no longer holds it, known or unknown', () {
+      expect(withSettings(facts(call: true), settings(call: false)), isNull);
+      expect(withSettings(facts(call: null), settings(call: false)), isNull);
+    });
+
+    test('DND switch off: DND no longer holds it, known or unknown', () {
+      expect(withSettings(facts(dnd: true), settings(dnd: false)), isNull);
+      expect(withSettings(facts(dnd: null), settings(dnd: false)), isNull);
+    });
+
+    test('one switch off leaves the others working', () {
+      expect(
+        withSettings(facts(game: true, call: true), settings(call: false)),
+        SuppressionReason.game,
+      );
+    });
+
+    test('Gaming Gate off: game, call and DND all shown', () {
+      expect(
+        withSettings(
+          facts(game: true, video: true, call: true, dnd: true),
+          settings(gate: false),
+        ),
+        isNull,
+      );
+    });
+
+    test('Gaming Gate off: a Quiet App no longer holds it', () {
+      expect(
+        withSettings(
+          facts(foregroundPackage: 'com.example.reader'),
+          settings(gate: false),
+          quiet: {'com.example.reader'},
+        ),
+        isNull,
+      );
+    });
+
+    test('the defaults behave exactly as before', () {
+      expect(
+        withSettings(facts(game: true), const NudgeSettings.defaults()),
+        SuppressionReason.game,
+      );
+    });
+  });
 }

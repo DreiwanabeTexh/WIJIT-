@@ -1,4 +1,5 @@
 import '../data/models/reminder.dart';
+import '../platform/nudge_settings.dart';
 
 /// The scheduler's answer for one reminder at one moment (spec 002).
 sealed class ScheduleDecision {
@@ -26,11 +27,14 @@ class Missed extends ScheduleDecision {
 ///
 /// [latest] is the reminder's most recent instance, if any. [bedtimeMinutes] is
 /// the time of day of the enabled bedtime reminder (starts the pause, D21).
+/// [activeHours] is the user's window for this reminder: outside it nothing is
+/// due (null = no limit, task A).
 ScheduleDecision decideSchedule({
   required Reminder reminder,
   required ReminderInstance? latest,
   required DateTime now,
   int? bedtimeMinutes,
+  ActiveHours? activeHours,
 }) {
   // Hard reminders are delivered natively (D9); screen time waits for Dev 1's fact (D6).
   if (reminder.priority != ReminderPriority.soft ||
@@ -40,6 +44,7 @@ ScheduleDecision decideSchedule({
   }
   // An open nudge (pending, shown, snoozed) is still being handled (FR-003).
   if (latest != null && _isOpen(latest.status)) return const NotDue();
+  if (activeHours != null && !activeHours.contains(now)) return const NotDue();
 
   final due = _nextDue(reminder, latest, now, bedtimeMinutes);
   if (due == null || now.isBefore(due)) return const NotDue();
