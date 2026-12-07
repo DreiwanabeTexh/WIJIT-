@@ -231,4 +231,52 @@ void main() {
       expect(gate.shownRequests, hasLength(1));
     });
   });
+
+  group('several held nudges (US2, FR-004, FR-005, D11, D12)', () {
+    const minute = Duration(minutes: 1);
+
+    Future<void> freeChecks(int n) async {
+      gate.phone = free;
+      for (var i = 0; i < n; i++) {
+        clock.advance(minute);
+        await brain.tick();
+      }
+    }
+
+    test('water, stretch and bedtime held: only water comes back, the others stay listed', () async {
+      await addSoft(ReminderKind.stretch, interval: 45);
+      await addSoft(ReminderKind.bedtime, time: 10 * 60);
+      await addSoft(ReminderKind.water, interval: 60);
+      gate.phone = gaming;
+      clock.advance(const Duration(minutes: 60)); // 10:00: all three due
+      await brain.tick();
+      expect(await data.deferredQueue.getPending(), hasLength(3));
+
+      await freeChecks(2);
+      expect(gate.shownRequests, hasLength(1));
+      expect(
+        OjoDialogue.welcomeBackLines[ReminderKind.water],
+        contains(gate.shownRequests.single.text),
+      );
+      await overlay(OverlayEvent.actionTapped);
+
+      await freeChecks(5);
+      expect(gate.shownRequests, hasLength(1), reason: 'passed over: no peek');
+      expect(await data.deferredQueue.getPending(), hasLength(2), reason: 'still listed');
+    });
+
+    test('an expired held nudge never comes back and is removed', () async {
+      await addSoft(ReminderKind.bedtime, time: 10 * 60);
+      gate.phone = gaming;
+      clock.advance(const Duration(minutes: 60)); // 10:00 bedtime held
+      await brain.tick();
+      clock.advance(const Duration(hours: 2)); // expires at 12:00
+      await brain.tick();
+
+      await freeChecks(2);
+
+      expect(gate.shownRequests, isEmpty);
+      expect(await data.deferredQueue.getPending(), isEmpty, reason: 'purged');
+    });
+  });
 }
