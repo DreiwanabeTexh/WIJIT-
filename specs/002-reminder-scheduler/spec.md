@@ -150,8 +150,7 @@ If my phone was off when a nudge was due, OJO shows it when I'm back only if it 
 
 ## Assumptions
 
-- Timed soft custom reminders (daily, weekly, one-off) expire 2 h after due, like bedtime (AI default,
-  extends D7 to custom; Dev 2 to confirm).
+- Timed soft custom reminders (daily, weekly, one-off) expire 2 h after due, like bedtime (D23).
 - Interval custom reminders expire at their next due time, like water.
 - The caller (the brain from spec 006, run by Dev 1) creates the instance when the answer is *due*,
   records *missed* as a dismissed instance (which also re-anchors the interval), and passes the bedtime
