@@ -10,8 +10,10 @@ SuppressionReason? suppressionReason({
   required ReminderPriority priority,
   required Set<String> quietApps,
 }) {
-  if (snapshot.isInCall == true) return SuppressionReason.call;
-  if (snapshot.isDnd == true) return SuppressionReason.dnd;
+  // Unknown (null) facts, decision D3: an unknown call or DND counts as busy,
+  // an unknown game or video does not (usage access is often off).
+  if (snapshot.isInCall != false) return SuppressionReason.call;
+  if (snapshot.isDnd != false) return SuppressionReason.dnd;
   if (snapshot.isGameLikely == true) return SuppressionReason.game;
   if (snapshot.isFullscreenLandscapeVideo == true) {
     return SuppressionReason.fullscreenVideo;

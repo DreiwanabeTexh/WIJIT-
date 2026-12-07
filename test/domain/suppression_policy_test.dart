@@ -63,4 +63,33 @@ void main() {
       expect(soft(facts(), quiet: {}), isNull);
     });
   });
+
+  group('unknown facts (US1 scenarios 5-7, D3)', () {
+    test('unknown game shows it', () {
+      expect(soft(facts(game: null)), isNull);
+    });
+
+    test('unknown fullscreen video shows it', () {
+      expect(soft(facts(video: null)), isNull);
+    });
+
+    test('unknown call holds it with reason call', () {
+      expect(soft(facts(call: null)), SuppressionReason.call);
+    });
+
+    test('unknown DND holds it with reason dnd', () {
+      expect(soft(facts(dnd: null)), SuppressionReason.dnd);
+    });
+
+    test('unknown foreground app never matches Quiet Apps', () {
+      expect(
+        soft(facts(foregroundPackage: null), quiet: {'com.example.reader'}),
+        isNull,
+      );
+    });
+
+    test('every fact unknown holds it with reason call', () {
+      expect(soft(const ContextSnapshot.unavailable()), SuppressionReason.call);
+    });
+  });
 }
