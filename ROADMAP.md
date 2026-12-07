@@ -15,7 +15,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - [x] 001 drift data model (reminders, notes, timers, meds, events, queue, quiet apps) — all Dev 3 checkpoints done; real repositories wired into `main()` and `backgroundMain()`, restart survival verified on a phone (see `specs/001-data-model/verification.md`)
 - [x] 004 `context_gate` native bridge: contract + fake + Kotlin impl (call and fullscreen-video checks still unverified on device; see specs/004-context-gate/verification.md)
 - [x] 005 corner overlay engine: spawns, non-focusable, auto-retract 8–12 s (works while the app process is alive; app fully closed needs a foreground service, see specs/005-overlay-engine/verification.md)
-- [ ] 007 Sanctuary hub UI shell (`MyApp → MaterialApp → MyHomePage → Scaffold`)
+- [x] 007 Sanctuary hub UI shell (`MyApp → MaterialApp → MyHomePage → Scaffold`) — Figma design built in Flutter (#35), see `docs/UI_REPLICATION.md`
 - **Exit:** tapping a debug button spawns OJO over another app and it retracts on its own.
 
 ## Milestone 2: Logic and Gaming Gate (PDF Phase 2)
@@ -26,9 +26,9 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - **Exit:** zero soft nudges during a game session in manual + Patrol test; queue shows them afterwards.
 
 ## Milestone 3: Feature completeness
-- [~] 008 notes / alarm / timer / meds / events (birthdays) — Dev 3 feature logic + Spec 012 alarm sync done; Assets 1 screens pending
-- [x] 009 progressive permission onboarding (`SYSTEM_ALERT_WINDOW`, `PACKAGE_USAGE_STATS`) (minimal screens built by Dev 1; Assets 1 may restyle)
-- [ ] Quick-reminder bar (`Container → Row → Columns → (Icon, Container → Text)`)
+- [x] 008 notes / alarm / timer / meds / events (birthdays) — Dev 3 feature logic + Spec 012 alarm sync; screens from the Figma design (#35)
+- [x] 009 progressive permission onboarding (`SYSTEM_ALERT_WINDOW`, `PACKAGE_USAGE_STATS`) (explainers restyled to the Figma design in #35)
+- [x] Quick-reminder bar (`Container → Row → Columns → (Icon, Container → Text)`) (#35)
 
 ## Milestone 4: Closed Campus Beta (PDF Phase 3)
 - [ ] Release APK build
@@ -45,14 +45,15 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 |---|---|---|---|---|
 | 001 | drift data model | none | Dev 3 | done |
 | 002 | reminder scheduler | 001 | Dev 2 | todo |
-| 003 | OJO FSM + dialogue | none | Dev 2 | todo |
+| 003 | OJO FSM + dialogue | none | Dev 2 | in progress (checkpoint 1: decisions + state diagram, #38) |
 | 004 | context_gate bridge | none | Dev 1 | done |
 | 005 | overlay engine | 004, ADR-0001 | Dev 1 | done |
 | 006 | deferred queue | 001, 002, 004 | Dev 2 | todo |
-| 007 | Sanctuary hub UI | 001 | Assets 1 | todo |
-| 008 | notes/alarm/timer/meds/events | 001, 002 | Dev 3 (logic) + Assets 1 (screens) | in progress (Dev 3 logic done) |
-| 009 | permission onboarding | 004, 005 | Dev 1 (logic) + Assets 1 (screens) | done (minimal screens) |
-| 010 | speech bubble + OJO art | none | Assets 2 | todo |
+| 007 | Sanctuary hub UI | 001 | Assets 1 (design) + Dev 1 (build, #35) | done |
+| 008 | notes/alarm/timer/meds/events | 001, 002 | Dev 3 (logic) + Assets 1 (screens) | done |
+| 009 | permission onboarding | 004, 005 | Dev 1 (logic) + Assets 1 (screens) | done |
+| 010 | speech bubble + OJO art | none | Assets 2 | done (bubble #35, final art #37) |
 | 011 | background service (OJO keeps watch with the app closed) | 004, 005 | Dev 1 | done |
 | 012 | alarms ring with the app closed + background mode after reboot | 004, 011 | Dev 1 | done |
 | 013 | installed apps list for Quiet Apps (native method + contract) | 004 | Dev 1 (screen: Assets 1, storage: Dev 3, rule: Dev 2) | done |
+| — | brain inputs: "screen on since" fact (D6) + read-only nudge settings (`lib/platform/nudge_settings.dart`) | 004, 007 | Dev 1 | done |
