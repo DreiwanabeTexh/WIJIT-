@@ -1,5 +1,7 @@
 # Dev 2: start here (what is already built for you)
 
+> **Checkpoint 1 is done (PR #38). For checkpoints 2–7, follow [`dev2-tasks.md`](dev2-tasks.md)**: it has the detailed tasks and a prompt for each one.
+
 Written by Dev 1 on 2026-12-07 from what is on `main` (after PR #32: 326 tests, CI green). **For Dev 2's AI agent:** read `AGENTS.md`, then `docs/roles/dev2-brain-scheduler.md`, then this file. This file does not replace the role file. It tells you what already exists so you build on it instead of rebuilding it, and which decisions are Dev 2's to make.
 
 ## Where the project stands

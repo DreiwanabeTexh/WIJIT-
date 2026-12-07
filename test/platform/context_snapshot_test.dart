@@ -52,5 +52,60 @@ void main() {
       expect(s.foregroundPackage, isNull);
       expect(s.isInCall, isNull);
     });
+
+    group('screenOnSince (D6: unbroken phone use)', () {
+      test('is unknown (null) unless the gate reports it', () {
+        expect(const ContextSnapshot.unavailable().screenOnSince, isNull);
+        const s = ContextSnapshot(
+          foregroundPackage: null,
+          isGameLikely: null,
+          isFullscreenLandscapeVideo: null,
+          isInCall: null,
+          isDnd: null,
+        );
+        expect(s.screenOnSince, isNull);
+      });
+
+      test('fromMap reads epoch milliseconds as a local DateTime', () {
+        final at = DateTime(2026, 12, 8, 9, 15);
+        final s = ContextSnapshot.fromMap({
+          'screenOnSinceMs': at.millisecondsSinceEpoch,
+        });
+        expect(s.screenOnSince, at);
+      });
+
+      test('fromMap treats a missing or malformed value as unknown', () {
+        expect(ContextSnapshot.fromMap({}).screenOnSince, isNull);
+        expect(
+          ContextSnapshot.fromMap({'screenOnSinceMs': 'soon'}).screenOnSince,
+          isNull,
+        );
+      });
+
+      test('round-trips and takes part in equality', () {
+        final s = ContextSnapshot(
+          foregroundPackage: 'com.app',
+          isGameLikely: false,
+          isFullscreenLandscapeVideo: false,
+          isInCall: false,
+          isDnd: false,
+          screenOnSince: DateTime(2026, 12, 8, 9),
+        );
+        expect(ContextSnapshot.fromMap(s.toMap()), s);
+        expect(
+          s,
+          isNot(
+            ContextSnapshot(
+              foregroundPackage: 'com.app',
+              isGameLikely: false,
+              isFullscreenLandscapeVideo: false,
+              isInCall: false,
+              isDnd: false,
+              screenOnSince: DateTime(2026, 12, 8, 10),
+            ),
+          ),
+        );
+      });
+    });
   });
 }
