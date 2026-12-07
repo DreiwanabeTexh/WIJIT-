@@ -84,17 +84,23 @@ class OjoDialogue {
   /// The bubble for [nudge] at time [now].
   OverlayRequest bubbleFor(OjoNudge nudge, DateTime now, OverlayCorner corner) {
     return OverlayRequest(
-      pose: 'peek',
+      pose: _pose(nudge, now),
       text: _line(nudge, now),
-      actionLabel: 'On it!',
+      actionLabel: tapMeansDone(nudge.kind) ? 'On it!' : 'In a bit',
       corner: corner,
     );
   }
 
+  /// Welcome back is happy (D8); bedtime and night are sleepy (D5); otherwise OJO peeks.
+  static String _pose(OjoNudge nudge, DateTime now) {
+    if (nudge.welcomeBack) return 'happy';
+    if (nudge.kind == ReminderKind.bedtime || isNight(now)) return 'sleepy';
+    return 'peek';
+  }
+
   String _line(OjoNudge nudge, DateTime now) {
     if (nudge.kind == ReminderKind.custom) return nudge.title;
-    final pools = nudge.welcomeBack &&
-            welcomeBackLines.containsKey(nudge.kind)
+    final pools = nudge.welcomeBack && welcomeBackLines.containsKey(nudge.kind)
         ? welcomeBackLines
         : (isNight(now) ? nightLines : dayLines);
     final last = _lastLine[nudge.kind];

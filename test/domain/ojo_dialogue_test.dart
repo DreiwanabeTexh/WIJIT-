@@ -4,13 +4,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/ojo_dialogue.dart';
 import 'package:wijit/domain/ojo_state_machine.dart';
+import 'package:wijit/overlay/ojo_poses.dart';
 import 'package:wijit/platform/overlay_request.dart';
 
 final day = DateTime(2026, 12, 8, 10);
 final night = DateTime(2026, 12, 8, 22);
 const corner = OverlayCorner.bottomRight;
 
-OjoNudge nudge(ReminderKind kind, {String title = 'x', bool welcomeBack = false}) =>
+OjoNudge nudge(
+  ReminderKind kind, {
+  String title = 'x',
+  bool welcomeBack = false,
+}) =>
     OjoNudge(reminderId: 1, kind: kind, title: title, welcomeBack: welcomeBack);
 
 const lineKinds = [
@@ -37,12 +42,20 @@ void main() {
       });
     }
 
-    for (final kind in [ReminderKind.water, ReminderKind.stretch, ReminderKind.bedtime]) {
-      test('${kind.name} after being busy comes from its welcome-back lines', () {
-        final text =
-            dialogue.bubbleFor(nudge(kind, welcomeBack: true), day, corner).text;
-        expect(OjoDialogue.welcomeBackLines[kind], contains(text));
-      });
+    for (final kind in [
+      ReminderKind.water,
+      ReminderKind.stretch,
+      ReminderKind.bedtime,
+    ]) {
+      test(
+        '${kind.name} after being busy comes from its welcome-back lines',
+        () {
+          final text = dialogue
+              .bubbleFor(nudge(kind, welcomeBack: true), day, corner)
+              .text;
+          expect(OjoDialogue.welcomeBackLines[kind], contains(text));
+        },
+      );
     }
 
     test('every pool has 2-3 non-empty lines', () {
@@ -60,7 +73,11 @@ void main() {
 
     test('a custom reminder says the title the user typed', () {
       final text = dialogue
-          .bubbleFor(nudge(ReminderKind.custom, title: 'Feed the cat'), day, corner)
+          .bubbleFor(
+            nudge(ReminderKind.custom, title: 'Feed the cat'),
+            day,
+            corner,
+          )
           .text;
       expect(text, 'Feed the cat');
     });
@@ -90,10 +107,114 @@ void main() {
     test('no repeat across day and night for the same type', () {
       // Bedtime uses the same lines at any hour, so the switch must not repeat either.
       for (var i = 0; i < 20; i++) {
-        final a = dialogue.bubbleFor(nudge(ReminderKind.bedtime), day, corner).text;
-        final b = dialogue.bubbleFor(nudge(ReminderKind.bedtime), night, corner).text;
+        final a = dialogue
+            .bubbleFor(nudge(ReminderKind.bedtime), day, corner)
+            .text;
+        final b = dialogue
+            .bubbleFor(nudge(ReminderKind.bedtime), night, corner)
+            .text;
         expect(b, isNot(a));
       }
+    });
+  });
+
+  group('pose (US3 scenarios 4-5, FR-016, D5, D15, D18)', () {
+    String pose(OjoNudge n, DateTime t) =>
+        dialogue.bubbleFor(n, t, corner).pose;
+
+    test('water, stretch, screen time and custom peek by day', () {
+      for (final kind in [
+        ReminderKind.water,
+        ReminderKind.stretch,
+        ReminderKind.screenTime,
+        ReminderKind.custom,
+      ]) {
+        expect(pose(nudge(kind), day), 'peek', reason: kind.name);
+      }
+    });
+
+    test('bedtime is sleepy even by day', () {
+      expect(pose(nudge(ReminderKind.bedtime), day), 'sleepy');
+    });
+
+    final boundaries = <String, (DateTime, String)>{
+      '20:59 is day': (DateTime(2026, 12, 8, 20, 59), 'peek'),
+      '21:00 is night': (DateTime(2026, 12, 8, 21), 'sleepy'),
+      '05:59 is night': (DateTime(2026, 12, 9, 5, 59), 'sleepy'),
+      '06:00 is day': (DateTime(2026, 12, 9, 6), 'peek'),
+    };
+    boundaries.forEach((name, c) {
+      test(name, () {
+        expect(pose(nudge(ReminderKind.water), c.$1), c.$2);
+      });
+    });
+
+    test('night lines are used from 21:00 and day lines from 06:00', () {
+      final at21 = dialogue
+          .bubbleFor(
+            nudge(ReminderKind.water),
+            DateTime(2026, 12, 8, 21),
+            corner,
+          )
+          .text;
+      final at6 = dialogue
+          .bubbleFor(
+            nudge(ReminderKind.water),
+            DateTime(2026, 12, 9, 6),
+            corner,
+          )
+          .text;
+      expect(OjoDialogue.nightLines[ReminderKind.water], contains(at21));
+      expect(OjoDialogue.dayLines[ReminderKind.water], contains(at6));
+    });
+
+    test('welcome back is happy, by day and at night', () {
+      expect(pose(nudge(ReminderKind.water, welcomeBack: true), day), 'happy');
+      expect(
+        pose(nudge(ReminderKind.bedtime, welcomeBack: true), night),
+        'happy',
+      );
+    });
+
+    test('every pose used is one of the real pose pictures', () {
+      for (final p in ['peek', 'sleepy', 'happy']) {
+        expect(ojoPoses, contains(p));
+      }
+    });
+  });
+
+  group('button and corner (US3 scenario 6, FR-017, D13)', () {
+    test('water, stretch and custom say "On it!"', () {
+      for (final kind in [
+        ReminderKind.water,
+        ReminderKind.stretch,
+        ReminderKind.custom,
+      ]) {
+        expect(
+          dialogue.bubbleFor(nudge(kind), day, corner).actionLabel,
+          'On it!',
+          reason: kind.name,
+        );
+      }
+    });
+
+    test('bedtime and screen time say "In a bit"', () {
+      for (final kind in [ReminderKind.bedtime, ReminderKind.screenTime]) {
+        expect(
+          dialogue.bubbleFor(nudge(kind), day, corner).actionLabel,
+          'In a bit',
+          reason: kind.name,
+        );
+      }
+    });
+
+    test('the corner from settings is passed through', () {
+      expect(
+        dialogue
+            .bubbleFor(nudge(ReminderKind.water), day, OverlayCorner.bottomLeft)
+            .corner,
+        OverlayCorner.bottomLeft,
+      );
     });
   });
 }
