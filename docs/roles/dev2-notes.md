@@ -141,6 +141,16 @@ Each entry gives the decision, the options considered, and why.
 - **Chosen:** night is from 21:00 until 06:00; at 06:00 OJO is cheerful again.
 - **Why:** early risers get the cheerful OJO straight away.
 
+## Checkpoint 4: OJO's lines (2026-12-08)
+
+### D19. The lines are Dev 2's own, in Taglish with emoji
+- **Options:** keep the AI's English draft · edit it.
+- **Chosen:** Dev 2 rewrote many lines: a mix of English and Tagalog, playful references and emoji
+  (for example "Sleepy yet? Tulog na tayo bes. 😴"). The full list is in
+  [`dev2-ojo-lines.md`](dev2-ojo-lines.md).
+- **Why:** it makes OJO sound like a real friend to the users the app is built for, which fits the
+  cheerful-buddy personality (D1).
+
 ## Agreements and hand-offs (checkpoint 1)
 - **Assets 2** agreed the pose mapping in `dev2-state-diagram.md` (2026-12-07). The pose keys stay
   `idle, peek, talk, happy, sleepy, shh`.
