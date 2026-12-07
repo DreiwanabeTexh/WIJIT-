@@ -11,7 +11,7 @@ dependency on an unfinished task).
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm the baseline: `flutter test test/domain/` and `dart analyze lib/domain` pass on `feat/003-ojo-fsm` before any change (no files changed)
+- [x] T001 Confirm the baseline: `flutter test test/domain/` and `dart analyze lib/domain` pass on `feat/003-ojo-fsm` before any change (no files changed)
 
 ## Phase 2: Foundational
 
@@ -25,15 +25,15 @@ and Dev 3's enums already exist.
 **Goal**: one pure function deciding show vs hold-with-reason (FR-001..005).
 **Independent test**: `flutter test test/domain/suppression_policy_test.dart`.
 
-- [ ] T002 [US1] Write the failing table test in `test/domain/suppression_policy_test.dart`: each busy fact alone (game, fullscreen video, call, DND) holds a soft nudge with the matching `SuppressionReason`; all facts `false` shows (US1 scenarios 1, 2, 4)
-- [ ] T003 [US1] Implement `suppressionReason({snapshot, priority, quietApps})` in `lib/domain/suppression_policy.dart` to pass T002
-- [ ] T004 [US1] Add failing cases to `test/domain/suppression_policy_test.dart`: foreground app in Quiet Apps holds with `quietApp`; not in list or empty list shows (US1 scenario 3, D4)
-- [ ] T005 [US1] Extend `lib/domain/suppression_policy.dart` to pass T004
-- [ ] T006 [US1] Add failing cases to `test/domain/suppression_policy_test.dart` for unknown facts (D3): null game/video shows, null call/DND holds with `call`/`dnd`, null foreground package never matches Quiet Apps, `ContextSnapshot.unavailable()` holds with `call` (US1 scenarios 5–7)
-- [ ] T007 [US1] Extend `lib/domain/suppression_policy.dart` to pass T006
-- [ ] T008 [US1] Add failing cases to `test/domain/suppression_policy_test.dart`: hard priority always shows even with every fact busy (FR-004, D9); several busy facts give the reason in the order call, DND, game, fullscreen video, quiet app (FR-005)
-- [ ] T009 [US1] Extend `lib/domain/suppression_policy.dart` to pass T008
-- [ ] T010 [US1] Tick checkpoint 2 in `docs/roles/dev2-brain-scheduler.md` (separate `docs(003): tick …` commit)
+- [x] T002 [US1] Write the failing table test in `test/domain/suppression_policy_test.dart`: each busy fact alone (game, fullscreen video, call, DND) holds a soft nudge with the matching `SuppressionReason`; all facts `false` shows (US1 scenarios 1, 2, 4)
+- [x] T003 [US1] Implement `suppressionReason({snapshot, priority, quietApps})` in `lib/domain/suppression_policy.dart` to pass T002
+- [x] T004 [US1] Add failing cases to `test/domain/suppression_policy_test.dart`: foreground app in Quiet Apps holds with `quietApp`; not in list or empty list shows (US1 scenario 3, D4)
+- [x] T005 [US1] Extend `lib/domain/suppression_policy.dart` to pass T004
+- [x] T006 [US1] Add failing cases to `test/domain/suppression_policy_test.dart` for unknown facts (D3): null game/video shows, null call/DND holds with `call`/`dnd`, null foreground package never matches Quiet Apps, `ContextSnapshot.unavailable()` holds with `call` (US1 scenarios 5–7)
+- [x] T007 [US1] Extend `lib/domain/suppression_policy.dart` to pass T006
+- [x] T008 [US1] Add failing cases to `test/domain/suppression_policy_test.dart`: hard priority always shows even with every fact busy (FR-004, D9); several busy facts give the reason in the order call, DND, game, fullscreen video, quiet app (FR-005)
+- [x] T009 [US1] Extend `lib/domain/suppression_policy.dart` to pass T008
+- [x] T010 [US1] Tick checkpoint 2 in `docs/roles/dev2-brain-scheduler.md` (separate `docs(003): tick …` commit)
 
 **Checkpoint**: US1 complete; checkpoint 2 "Done when" met.
 
