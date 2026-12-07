@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/reminder_scheduler.dart';
+import 'package:wijit/platform/nudge_settings.dart';
 
 import 'test_reminders.dart';
 
@@ -26,11 +27,13 @@ ScheduleDecision decide(
   DateTime now, {
   ReminderInstance? latest,
   int? bedtime,
+  ActiveHours? hours,
 }) => decideSchedule(
   reminder: r,
   latest: latest,
   now: now,
   bedtimeMinutes: bedtime,
+  activeHours: hours,
 );
 
 void main() {
@@ -360,6 +363,40 @@ void main() {
         dueAt(decide(at2am, at(2, 0, 1), bedtime: bedtime23)),
         at(2, 0, 1),
       );
+    });
+  });
+
+  group("the user's active hours (task A)", () {
+    // Water every 60 min from 09:00, so due at 10:00.
+    test('outside the active hours a due nudge is not due', () {
+      final hours = ActiveHours(12 * 60, 17 * 60);
+      expect(decide(reminder(), at(10, 30), hours: hours), isA<NotDue>());
+    });
+
+    test('inside the active hours it is due as usual', () {
+      final hours = ActiveHours(9 * 60, 17 * 60);
+      expect(decide(reminder(), at(10, 30), hours: hours), isA<Due>());
+    });
+
+    test('no active hours set means no limit', () {
+      expect(decide(reminder(), at(10, 30)), isA<Due>());
+    });
+
+    group('a window past midnight (22:00 to 06:00)', () {
+      final night = ActiveHours(22 * 60, 6 * 60);
+      Reminder daily(int h) => reminder(
+        kind: ReminderKind.custom,
+        type: ReminderScheduleType.dailyTime,
+        time: h * 60,
+      );
+
+      test('23:00 is inside', () {
+        expect(decide(daily(23), at(23, 10), hours: night), isA<Due>());
+      });
+
+      test('07:00 is outside', () {
+        expect(decide(daily(7), at(7, 10, 1), hours: night), isA<NotDue>());
+      });
     });
   });
 }
