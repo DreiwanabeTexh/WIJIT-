@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../data/models/reminder.dart';
+import '../platform/nudge_settings.dart';
 import '../platform/overlay_request.dart';
 import 'ojo_state_machine.dart';
 
@@ -78,36 +79,70 @@ class OjoDialogue {
     ],
   };
 
+  /// The minimal tone's short lines, used by day, at night and for welcome
+  /// back (D26). AI draft in `dev2-ojo-lines.md`, Dev 2 to edit.
+  static const minimalLines = <ReminderKind, List<String>>{
+    ReminderKind.water: ['Water time.', 'Drink some water.'],
+    ReminderKind.stretch: ['Stand and stretch.', 'Stretch break.'],
+    ReminderKind.bedtime: ['Bedtime soon.', 'Time to wind down.'],
+    ReminderKind.screenTime: [
+      'Long scroll. Take a break.',
+      'Eyes off the screen.',
+    ],
+  };
+
   /// Night is 21:00 up to, not including, 06:00 (D15, D18).
   static bool isNight(DateTime t) => t.hour >= 21 || t.hour < 6;
 
   /// The bubble for [nudge] at time [now].
-  OverlayRequest bubbleFor(OjoNudge nudge, DateTime now, OverlayCorner corner) {
+  OverlayRequest bubbleFor(
+    OjoNudge nudge,
+    DateTime now,
+    OverlayCorner corner, {
+    NudgeTone tone = NudgeTone.cheerful,
+    String? pose,
+  }) {
     return OverlayRequest(
-      pose: _pose(nudge, now),
-      text: _line(nudge, now),
+      pose: _pose(nudge, now, pose),
+      text: _line(nudge, now, tone),
       actionLabel: tapMeansDone(nudge.kind) ? 'On it!' : 'In a bit',
       corner: corner,
     );
   }
 
-  /// Welcome back is happy (D8); bedtime and night are sleepy (D5); otherwise OJO peeks.
-  static String _pose(OjoNudge nudge, DateTime now) {
+  /// The user's pick wins by day; at night it becomes sleepy (D28). With no
+  /// pick: welcome back is happy (D8), bedtime and night are sleepy (D5),
+  /// otherwise OJO peeks.
+  static String _pose(OjoNudge nudge, DateTime now, String? picked) {
+    if (picked != null) return isNight(now) ? 'sleepy' : picked;
     if (nudge.welcomeBack) return 'happy';
     if (nudge.kind == ReminderKind.bedtime || isNight(now)) return 'sleepy';
     return 'peek';
   }
 
-  String _line(OjoNudge nudge, DateTime now) {
+  String _line(OjoNudge nudge, DateTime now, NudgeTone tone) {
     if (nudge.kind == ReminderKind.custom) return nudge.title;
-    final pools = nudge.welcomeBack && welcomeBackLines.containsKey(nudge.kind)
-        ? welcomeBackLines
-        : (isNight(now) ? nightLines : dayLines);
+    final pools = _pools(nudge, now, tone);
     final last = _lastLine[nudge.kind];
     final choices = [
       for (final line in pools[nudge.kind]!)
         if (line != last) line,
     ];
     return _lastLine[nudge.kind] = choices[_random.nextInt(choices.length)];
+  }
+
+  /// Minimal is short everywhere (D26); chill is always calm (D27); welcome
+  /// back has its own lines in cheerful and chill.
+  static Map<ReminderKind, List<String>> _pools(
+    OjoNudge nudge,
+    DateTime now,
+    NudgeTone tone,
+  ) {
+    if (tone == NudgeTone.minimal) return minimalLines;
+    if (nudge.welcomeBack && welcomeBackLines.containsKey(nudge.kind)) {
+      return welcomeBackLines;
+    }
+    if (tone == NudgeTone.chill || isNight(now)) return nightLines;
+    return dayLines;
   }
 }

@@ -5,6 +5,7 @@ import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/ojo_dialogue.dart';
 import 'package:wijit/domain/ojo_state_machine.dart';
 import 'package:wijit/overlay/ojo_poses.dart';
+import 'package:wijit/platform/nudge_settings.dart';
 import 'package:wijit/platform/overlay_request.dart';
 
 final day = DateTime(2026, 12, 8, 10);
@@ -215,6 +216,113 @@ void main() {
             .corner,
         OverlayCorner.bottomLeft,
       );
+    });
+  });
+
+  group('tone (task A, D26, D27)', () {
+    String say(
+      ReminderKind kind,
+      DateTime when,
+      NudgeTone tone, {
+      bool welcomeBack = false,
+    }) => dialogue
+        .bubbleFor(
+          nudge(kind, welcomeBack: welcomeBack),
+          when,
+          corner,
+          tone: tone,
+        )
+        .text;
+
+    for (final kind in lineKinds) {
+      test('cheerful ${kind.name} by day uses the day lines', () {
+        expect(
+          OjoDialogue.dayLines[kind],
+          contains(say(kind, day, NudgeTone.cheerful)),
+        );
+      });
+
+      test('chill ${kind.name} by day uses the calm night lines (D27)', () {
+        expect(
+          OjoDialogue.nightLines[kind],
+          contains(say(kind, day, NudgeTone.chill)),
+        );
+      });
+
+      for (final when in [day, night]) {
+        test(
+          'minimal ${kind.name} at ${when.hour}:00 uses the short lines',
+          () {
+            expect(
+              OjoDialogue.minimalLines[kind],
+              contains(say(kind, when, NudgeTone.minimal)),
+            );
+          },
+        );
+      }
+    }
+
+    test('chill welcome back uses the same lines as cheerful', () {
+      expect(
+        OjoDialogue.welcomeBackLines[ReminderKind.water],
+        contains(
+          say(ReminderKind.water, day, NudgeTone.chill, welcomeBack: true),
+        ),
+      );
+    });
+
+    test('minimal welcome back uses the short lines too', () {
+      expect(
+        OjoDialogue.minimalLines[ReminderKind.water],
+        contains(
+          say(ReminderKind.water, day, NudgeTone.minimal, welcomeBack: true),
+        ),
+      );
+    });
+
+    test('a custom reminder still says its title in every tone', () {
+      for (final tone in NudgeTone.values) {
+        final b = dialogue.bubbleFor(
+          nudge(ReminderKind.custom, title: 'Call mom'),
+          day,
+          corner,
+          tone: tone,
+        );
+        expect(b.text, 'Call mom');
+      }
+    });
+
+    test('the minimal pool has 2-3 non-empty lines per type', () {
+      for (final kind in lineKinds) {
+        final lines = OjoDialogue.minimalLines[kind]!;
+        expect(lines.length, inInclusiveRange(2, 3));
+        expect(lines.every((l) => l.trim().isNotEmpty), isTrue);
+      }
+    });
+  });
+
+  group("the user's pose (task A, D28)", () {
+    String pose(OjoNudge n, DateTime when, String? pick) =>
+        dialogue.bubbleFor(n, when, corner, pose: pick).pose;
+
+    test('by day the picked pose wins', () {
+      expect(pose(nudge(ReminderKind.water), day, 'idle'), 'idle');
+    });
+
+    test('by day it wins for welcome back and bedtime too', () {
+      expect(
+        pose(nudge(ReminderKind.water, welcomeBack: true), day, 'idle'),
+        'idle',
+      );
+      expect(pose(nudge(ReminderKind.bedtime), day, 'happy'), 'happy');
+    });
+
+    test('at night OJO is always sleepy, whatever was picked', () {
+      expect(pose(nudge(ReminderKind.water), night, 'happy'), 'sleepy');
+    });
+
+    test('with no pick the pose table applies', () {
+      expect(pose(nudge(ReminderKind.water), day, null), 'peek');
     });
   });
 }
