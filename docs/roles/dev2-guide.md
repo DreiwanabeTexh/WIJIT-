@@ -11,11 +11,11 @@ whichever one is wrong.
 
 | # | Topic | Decision | Built in |
 |---|---|---|---|
-| D1 | Personality | Cheerful buddy: upbeat, encouraging | dialogue 🔜 cp4 |
-| D2 | Lines | 2–3 short lines per type, never the same line twice in a row | dialogue 🔜 cp4 |
+| D1 | Personality | Cheerful buddy: upbeat, encouraging | dialogue ✅ |
+| D2 | Lines | 2–3 short lines per type, never the same line twice in a row | dialogue ✅ |
 | D3 | Unknown facts | Unknown game/video → speak; unknown call/DND → stay quiet; unknown app → not a Quiet App | policy ✅ |
 | D4 | Quiet Apps | Same as a game: hold the nudge, show it later | policy ✅ |
-| D5 | Night tone | Calmer words + `sleepy` pose at bedtime and at night | dialogue 🔜 cp4 |
+| D5 | Night tone | Calmer words + `sleepy` pose at bedtime and at night | dialogue ✅ |
 | D6 | Screen time | Minutes of continuous use (needs a new fact from Dev 1) | 🔜 later |
 | D7 | Expiry of held nudges | Water/stretch: at their next due time · bedtime: ~2 h · screen time: never held | queue 🔜 cp6 (screen-time drop ✅) |
 | D8 | After being busy | Show only one held nudge, with a "welcome back" line and `happy` pose | queue 🔜 cp6 |
@@ -25,10 +25,11 @@ whichever one is wrong.
 | D12 | Which held nudge wins | water > stretch > bedtime, newest first within a type | queue 🔜 cp6 |
 | D13 | The button | Water, stretch, custom: "done" (acted) · bedtime, screen time: "In a bit" (snooze) | state machine ✅ |
 | D14 | Ignored bubble | One retry after the snooze time, then give up until next due time | state machine ✅ |
-| D15 | Night starts | 21:00 | dialogue 🔜 cp4 |
+| D15 | Night starts | 21:00 | dialogue ✅ |
 | D16 | Bubble can't be shown | Hold the nudge, like a busy phone | state machine ✅ |
 | D17 | Nudge due while OJO is busy | Same type → dropped · different type → held | state machine ✅ |
-| D18 | Night ends | 06:00 | dialogue 🔜 cp4 |
+| D18 | Night ends | 06:00 | dialogue ✅ |
+| D19 | Lines | Dev 2's own lines, Taglish + emoji (`dev2-ojo-lines.md`) | dialogue ✅ |
 
 Fixed rules (not choices): OJO shows **one bubble at a time**; a bubble leaves by itself after
 **8–12 s**; if the phone never reports back, OJO counts the bubble as ignored after the retract time
@@ -72,8 +73,8 @@ Times assume the default settings: snooze 15 min, retract 10 s.
 | Two **different custom** reminders overlap | Treated as different: the second is held. ✅ |
 | Game ends and water + stretch + bedtime are all held | One peek only: **water** (D12), "welcome back" line, `happy` pose; the others stay listed in the app until they expire. 🔜 cp6 |
 | A held water nudge waits past its next due time | Expires; the fresh one replaces it. 🔜 cp6 |
-| It's 21:30 and a water nudge shows | Calm night line + `sleepy` pose. 🔜 cp4 |
-| It's 06:00 | Cheerful daytime OJO again. 🔜 cp4 |
+| It's 21:30 and a water nudge shows | Calm night line + `sleepy` pose. ✅ |
+| It's 06:00 | Cheerful daytime OJO again. ✅ |
 
 ## 3. Where each rule lives in the code
 
@@ -81,7 +82,7 @@ Times assume the default settings: snooze 15 min, retract 10 s.
 |---|---|---|
 | `lib/domain/suppression_policy.dart` | One function: show, or hold with a reason (D3, D4, D9) | `test/domain/suppression_policy_test.dart` |
 | `lib/domain/ojo_state_machine.dart` | OJO's states and what moves them (D13, D14, D16, D17) | `test/domain/ojo_state_machine_test.dart` |
-| `lib/domain/ojo_dialogue.dart` 🔜 | Lines, pose and button label (D1, D2, D5, D15, D18) | `test/domain/ojo_dialogue_test.dart` |
+| `lib/domain/ojo_dialogue.dart` | Lines, pose and button label (D1, D2, D5, D15, D18) | `test/domain/ojo_dialogue_test.dart` |
 | `lib/domain/clock.dart` | Where all time comes from (tests use a fake clock) | `test/domain/clock_test.dart` |
 
 How the pieces fit: the app asks the phone for facts → **policy** says show or hold → **state machine**
