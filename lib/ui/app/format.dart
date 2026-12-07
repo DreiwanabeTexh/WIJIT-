@@ -23,19 +23,33 @@ int minutesOf(DateTime t) => t.hour * 60 + t.minute;
 /// Sunday-first order used by the day pickers, as ISO weekdays.
 const daysSunFirst = [7, 1, 2, 3, 4, 5, 6];
 const dayLetters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-const _dayShort = {1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat', 7: 'Sun'};
+const _dayShort = {
+  1: 'Mon',
+  2: 'Tue',
+  3: 'Wed',
+  4: 'Thu',
+  5: 'Fri',
+  6: 'Sat',
+  7: 'Sun',
+};
 
 /// ISO weekday set -> "Every day" / "Weekdays" / "Weekends" / "Once" / "Tue, Thu".
 String fmtDays(Set<int> days) {
   if (days.isEmpty) return 'Once';
   if (days.length == 7) return 'Every day';
-  if (days.length == 5 && days.containsAll(const {1, 2, 3, 4, 5})) return 'Weekdays';
+  if (days.length == 5 && days.containsAll(const {1, 2, 3, 4, 5})) {
+    return 'Weekdays';
+  }
   if (days.length == 2 && days.containsAll(const {6, 7})) return 'Weekends';
-  return [for (final d in daysSunFirst) if (days.contains(d)) _dayShort[d]!].join(', ');
+  return [
+    for (final d in daysSunFirst)
+      if (days.contains(d)) _dayShort[d]!,
+  ].join(', ');
 }
 
 /// 60 -> "1h", 45 -> "45m".
-String intervalChip(int minutes) => minutes % 60 == 0 ? '${minutes ~/ 60}h' : '${minutes}m';
+String intervalChip(int minutes) =>
+    minutes % 60 == 0 ? '${minutes ~/ 60}h' : '${minutes}m';
 
 /// "1h" -> 60, "45m" -> 45.
 int chipMinutes(String chip) {
@@ -43,7 +57,20 @@ int chipMinutes(String chip) {
   return chip.endsWith('h') ? n * 60 : n;
 }
 
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
 String fmtDate(DateTime d) => '${_months[d.month - 1]} ${d.day}';
 

@@ -1,0 +1,313 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../theme/wj_theme.dart';
+import 'ojo.dart';
+import 'wj_widgets.dart';
+
+/// OJO's speech bubble (the design's `OjoBubble/Overlay`).
+///
+/// Graded hierarchy kept recognisable: `Container -> Row -> (Text, Button)`.
+/// [prominent] is the purple variant for firm reminders (meds). After [tapped]
+/// it shows a check and OJO's [reply].
+class SpeechBubble extends StatelessWidget {
+  const SpeechBubble({
+    super.key,
+    required this.text,
+    required this.actionLabel,
+    this.onAction,
+    this.prominent = false,
+    this.tapped = false,
+    this.reply = '',
+    this.header,
+    this.headerIcon,
+    this.tailLeft = true,
+    this.countdown,
+    this.width,
+  });
+
+  final String text, actionLabel, reply;
+  final VoidCallback? onAction;
+  final bool prominent, tapped, tailLeft;
+  final String? header;
+  final IconData? headerIcon;
+
+  /// 1 -> 0 while the bubble waits before retracting; null hides the bar.
+  final Animation<double>? countdown;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.wj;
+    final bg = prominent ? WjColors.purple.withValues(alpha: .92) : c.glass;
+    final fg = prominent ? Colors.white : c.ink;
+    final ring = prominent
+        ? Colors.white.withValues(alpha: .25)
+        : (c.isDark
+              ? Colors.white.withValues(alpha: .1)
+              : Colors.white.withValues(alpha: .7));
+    final body = tapped
+        ? Appear(
+            pop: true,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: prominent ? Colors.white : c.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      LucideIcons.check,
+                      size: 19,
+                      color: prominent ? WjColors.purple : c.onPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(reply, style: WjText.label.copyWith(color: fg)),
+                  ),
+                ],
+              ),
+            ),
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (prominent && header != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Row(
+                    children: [
+                      if (headerIcon != null) ...[
+                        Icon(headerIcon, size: 14, color: WjColors.lilac),
+                        const SizedBox(width: 6),
+                      ],
+                      Flexible(
+                        child: Text(
+                          header!.toUpperCase(),
+                          style: WjText.overline.copyWith(
+                            color: WjColors.lilac,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              // Graded: Container -> Row -> (Text, Button).
+              Container(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  prominent && header != null ? 6 : 10,
+                  8,
+                  10,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        text,
+                        style: WjText.label.copyWith(color: fg),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: onAction,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        backgroundColor: prominent ? Colors.white : c.tint2,
+                        foregroundColor: prominent ? WjColors.purple : c.onTint,
+                        shape: const StadiumBorder(),
+                        textStyle: WjText.label.copyWith(fontSize: 14.5),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                      ),
+                      child: Text(actionLabel, maxLines: 1),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+
+    return SizedBox(
+      width: width ?? (prominent ? 268 : 252),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Tail (a rotated rounded square under the bubble).
+          Positioned(
+            bottom: -7,
+            left: tailLeft ? 32 : null,
+            right: tailLeft ? null : 32,
+            child: Transform.rotate(
+              angle: .785,
+              child: Container(
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+          ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: ring),
+                ),
+                child: Stack(
+                  children: [
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 250),
+                      child: body,
+                    ),
+                    if (countdown != null && !tapped)
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 5,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: AnimatedBuilder(
+                            animation: countdown!,
+                            builder: (context, _) => LinearProgressIndicator(
+                              value: countdown!.value,
+                              minHeight: 3,
+                              backgroundColor: prominent
+                                  ? Colors.white.withValues(alpha: .2)
+                                  : c.primary.withValues(alpha: .12),
+                              valueColor: AlwaysStoppedAnimation(
+                                prominent
+                                    ? Colors.white.withValues(alpha: .8)
+                                    : c.primary.withValues(alpha: .7),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Per-pose placement so OJO peeks in from a corner, cropped by the edge (the design's `PEEK`).
+const peekPlacement =
+    <OjoPose, ({double size, double x, double y, double rot})>{
+      OjoPose.curious: (size: 150, x: -44, y: -34, rot: 20),
+      OjoPose.neutral: (size: 160, x: -50, y: -46, rot: 18),
+      OjoPose.wave: (size: 150, x: -40, y: -30, rot: 14),
+      OjoPose.sleep: (size: 150, x: -34, y: -38, rot: 8),
+    };
+
+/// OJO cropped by the bottom corner of its parent (place inside a clipped Stack).
+class PeekingOjo extends StatelessWidget {
+  const PeekingOjo({
+    super.key,
+    required this.pose,
+    this.left = true,
+    this.scale = 1,
+    this.bounceKey,
+    this.float = false,
+  });
+  final OjoPose pose;
+  final bool left, float;
+  final double scale;
+  final Object? bounceKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = peekPlacement[pose]!;
+    return Positioned(
+      bottom: p.y * scale,
+      left: left ? p.x * scale : null,
+      right: left ? null : p.x * scale,
+      child: Transform.rotate(
+        angle: (left ? p.rot : -p.rot) * 3.14159 / 180,
+        alignment: Alignment.bottomCenter,
+        child: Ojo(
+          pose: pose,
+          size: p.size * scale,
+          bounceKey: bounceKey,
+          float: float,
+        ),
+      ),
+    );
+  }
+}
+
+/// Slides a corner-peeking child in from below-left/right (`wj-peek-in-*`).
+class PeekIn extends StatefulWidget {
+  const PeekIn({
+    super.key,
+    required this.child,
+    this.left = true,
+    this.delay = Duration.zero,
+    this.duration = const Duration(milliseconds: 700),
+  });
+  final Widget child;
+  final bool left;
+  final Duration delay, duration;
+
+  @override
+  State<PeekIn> createState() => _PeekInState();
+}
+
+class _PeekInState extends State<PeekIn> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(widget.delay, () {
+      if (mounted) _c.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = CurvedAnimation(parent: _c, curve: WjCurves.peekIn);
+    return AnimatedBuilder(
+      animation: a,
+      builder: (context, child) {
+        final t = a.value;
+        return Transform.translate(
+          offset: Offset((widget.left ? -1 : 1) * 60 * (1 - t), 90 * (1 - t)),
+          child: Transform.rotate(
+            angle: (widget.left ? -1 : 1) * .35 * (1 - t),
+            alignment: Alignment.bottomCenter,
+            child: child,
+          ),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}

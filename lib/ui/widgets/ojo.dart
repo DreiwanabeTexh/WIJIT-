@@ -22,8 +22,10 @@ enum OjoPose {
 
   String get asset => assetForPose(assetPose);
 
-  static OjoPose fromName(String? name) =>
-      OjoPose.values.firstWhere((p) => p.name == name, orElse: () => OjoPose.curious);
+  static OjoPose fromName(String? name) => OjoPose.values.firstWhere(
+    (p) => p.name == name,
+    orElse: () => OjoPose.curious,
+  );
 }
 
 /// OJO in a square box, bottom aligned. [float] bobs gently, a new [bounceKey]
@@ -49,12 +51,18 @@ class Ojo extends StatefulWidget {
 }
 
 class _OjoState extends State<Ojo> with TickerProviderStateMixin {
-  late final AnimationController _float =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 4200));
-  late final AnimationController _bounce =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 720));
-  late final AnimationController _zzz =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  late final AnimationController _float = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 4200),
+  );
+  late final AnimationController _bounce = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 720),
+  );
+  late final AnimationController _zzz = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  );
 
   @override
   void initState() {
@@ -67,7 +75,9 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
   void didUpdateWidget(Ojo old) {
     super.didUpdateWidget(old);
     _sync();
-    if (widget.bounceKey != null && widget.bounceKey != old.bounceKey) _bounce.forward(from: 0);
+    if (widget.bounceKey != null && widget.bounceKey != old.bounceKey) {
+      _bounce.forward(from: 0);
+    }
   }
 
   void _sync() {
@@ -107,7 +117,8 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
       sx = lerp(1.03, 1, f);
       sy = lerp(.97, 1, f);
     }
-    return Matrix4.translationValues(0, ty * widget.size / 160, 0)..scaleByDouble(sx, sy, 1, 1);
+    return Matrix4.translationValues(0, ty * widget.size / 160, 0)
+      ..scaleByDouble(sx, sy, 1, 1);
   }
 
   @override
@@ -129,40 +140,48 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
       child: SizedBox(
         width: s,
         height: s,
-        child: Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_float, _bounce]),
-              builder: (context, child) {
-                final dy = widget.float ? -6 * (0.5 - 0.5 * math.cos(_float.value * 2 * math.pi)) : 0.0;
-                return Transform.translate(
-                  offset: Offset(0, dy),
-                  child: Transform(
-                    alignment: Alignment.bottomCenter,
-                    transform: _bounce.isAnimating ? _bounceTransform(_bounce.value) : Matrix4.identity(),
-                    child: child,
-                  ),
-                );
-              },
-              child: widget.shadow ? _DropShadow(child: image) : image,
-            ),
-          ),
-          if (widget.zzz)
-            Positioned(
-              right: s * .08,
-              top: s * .12,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
               child: AnimatedBuilder(
-                animation: _zzz,
-                builder: (context, _) => SizedBox(
-                  width: s * .3,
-                  height: s * .3,
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    for (var i = 0; i < 3; i++) _z(i),
-                  ]),
-                ),
+                animation: Listenable.merge([_float, _bounce]),
+                builder: (context, child) {
+                  final dy = widget.float
+                      ? -6 * (0.5 - 0.5 * math.cos(_float.value * 2 * math.pi))
+                      : 0.0;
+                  return Transform.translate(
+                    offset: Offset(0, dy),
+                    child: Transform(
+                      alignment: Alignment.bottomCenter,
+                      transform: _bounce.isAnimating
+                          ? _bounceTransform(_bounce.value)
+                          : Matrix4.identity(),
+                      child: child,
+                    ),
+                  );
+                },
+                child: widget.shadow ? _DropShadow(child: image) : image,
               ),
             ),
-        ]),
+            if (widget.zzz)
+              Positioned(
+                right: s * .08,
+                top: s * .12,
+                child: AnimatedBuilder(
+                  animation: _zzz,
+                  builder: (context, _) => SizedBox(
+                    width: s * .3,
+                    height: s * .3,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [for (var i = 0; i < 3; i++) _z(i)],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -177,8 +196,14 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
       top: -i * s * .07 - t * s * .12,
       child: Opacity(
         opacity: opacity.clamp(0.0, 1.0),
-        child: Text('z',
-            style: TextStyle(fontFamily: WjFonts.display, fontSize: s * (.1 + i * .03), color: context.wj.primary)),
+        child: Text(
+          'z',
+          style: TextStyle(
+            fontFamily: WjFonts.display,
+            fontSize: s * (.1 + i * .03),
+            color: context.wj.primary,
+          ),
+        ),
       ),
     );
   }
@@ -193,19 +218,25 @@ class _DropShadow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(clipBehavior: Clip.none, children: [
-      Positioned.fill(
-        top: 10,
-        bottom: -10,
-        child: ImageFiltered(
-          imageFilter: _blur,
-          child: ColorFiltered(
-            colorFilter: ColorFilter.mode(const Color(0xFF4C3E7E).withValues(alpha: .18), BlendMode.srcIn),
-            child: child,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          top: 10,
+          bottom: -10,
+          child: ImageFiltered(
+            imageFilter: _blur,
+            child: ColorFiltered(
+              colorFilter: ColorFilter.mode(
+                const Color(0xFF4C3E7E).withValues(alpha: .18),
+                BlendMode.srcIn,
+              ),
+              child: child,
+            ),
           ),
         ),
-      ),
-      child,
-    ]);
+        child,
+      ],
+    );
   }
 }

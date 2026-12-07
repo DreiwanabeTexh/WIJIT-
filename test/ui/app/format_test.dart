@@ -54,8 +54,14 @@ void main() {
 
   test('agoLabel', () {
     final now = DateTime(2026, 12, 8, 14);
-    expect(agoLabel(now.subtract(const Duration(minutes: 5)), now), '5 min ago');
-    expect(agoLabel(now.subtract(const Duration(seconds: 10)), now), '1 min ago');
+    expect(
+      agoLabel(now.subtract(const Duration(minutes: 5)), now),
+      '5 min ago',
+    );
+    expect(
+      agoLabel(now.subtract(const Duration(seconds: 10)), now),
+      '1 min ago',
+    );
     expect(agoLabel(now.subtract(const Duration(hours: 3)), now), '3h ago');
   });
 }

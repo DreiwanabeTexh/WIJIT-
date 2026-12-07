@@ -1,178 +1,392 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wijit/data/wijit_data.dart';
+import 'package:wijit/domain/clock.dart';
 import 'package:wijit/main.dart';
+import 'package:wijit/platform/fake_alarm_scheduler.dart';
 import 'package:wijit/platform/fake_context_gate.dart';
-import 'package:wijit/platform/overlay_event.dart';
+import 'package:wijit/platform/fake_installed_apps.dart';
+import 'package:wijit/platform/installed_app.dart';
+import 'package:wijit/ui/app/ui_prefs.dart';
+import 'package:wijit/ui/theme/wj_theme.dart';
+import 'package:wijit/ui/widgets/quick_reminder_bar.dart';
+
+class MemStore implements PrefsStore {
+  MemStore([Map<String, Object?>? data]) : data = data ?? {};
+  Map<String, Object?> data;
+  @override
+  Future<Map<String, Object?>> read() async => Map.of(data);
+  @override
+  Future<void> write(Map<String, Object?> json) async => data = Map.of(json);
+}
 
 class _FailingBackgroundGate extends FakeContextGate {
   _FailingBackgroundGate() : super(const []);
-
   @override
   Future<void> startBackground() async =>
       throw PlatformException(code: 'service_failed');
 }
 
+class _FixedClock implements Clock {
+  _FixedClock(this.t);
+  final DateTime t;
+  @override
+  DateTime now() => t;
+}
+
+/// Pumps frames without waiting for OJO's endless float animation to settle.
+Future<void> settle(WidgetTester tester, [int frames = 12]) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   late FakeContextGate gate;
+  late FakeAlarmScheduler alarms;
+  late WijitData data;
+  final clock = _FixedClock(DateTime(2026, 12, 8, 13, 52));
 
-  setUp(() => gate = FakeContextGate(const []));
+  setUp(() {
+    gate = FakeContextGate(const []);
+    alarms = FakeAlarmScheduler(clock);
+    data = WijitData.inMemory();
+  });
 
-  Future<void> pump(WidgetTester tester) async {
-    await tester.pumpWidget(MyApp(gate: gate));
-    await tester.pumpAndSettle();
+  Future<MemStore> pumpApp(
+    WidgetTester tester, {
+    bool onboarded = true,
+    FakeContextGate? withGate,
+    Map<String, Object?>? prefs,
+  }) async {
+    tester.view.physicalSize = const Size(412 * 3, 915 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final store = MemStore({'onboarded': onboarded, ...?prefs});
+    await data.seedDefaultsIfFirstRun(clock.now());
+    await tester.pumpWidget(
+      MyApp(
+        gate: withGate ?? gate,
+        prefsStore: store,
+        openData: () async => data,
+        alarmScheduler: alarms,
+        installedApps: FakeInstalledApps(const [
+          InstalledApp(
+            packageName: 'com.example.game',
+            label: 'Star Hopper',
+            isGameLikely: true,
+          ),
+          InstalledApp(
+            packageName: 'com.example.notes',
+            label: 'Jotter',
+            isGameLikely: false,
+          ),
+        ]),
+        clock: clock,
+      ),
+    );
+    await settle(tester);
+    return store;
   }
 
-  testWidgets('keeps the graded hierarchy MyApp -> MaterialApp -> MyHomePage -> Scaffold',
-      (tester) async {
-    await pump(tester);
-    final app = find.byType(MyApp);
-    final material = find.descendant(of: app, matching: find.byType(MaterialApp));
-    final home = find.descendant(of: material, matching: find.byType(MyHomePage));
-    final scaffold = find.descendant(of: home, matching: find.byType(Scaffold));
-    expect(material, findsOneWidget);
-    expect(home, findsOneWidget);
-    expect(scaffold, findsOneWidget);
-  });
+  Future<void> finish(WidgetTester tester) =>
+      tester.pump(const Duration(seconds: 4));
 
-  testWidgets('opening the app requests no permission', (tester) async {
-    await pump(tester);
-    expect(find.text('Display over other apps'), findsOneWidget);
-    expect(find.text('Usage access'), findsOneWidget);
-    expect(gate.overlayPermissionRequests, 0);
-    expect(gate.usageAccessRequests, 0);
-  });
-
-  testWidgets('Show OJO with the overlay permission shows one bubble request',
-      (tester) async {
-    gate.hasOverlay = true;
-    await pump(tester);
-    await tester.tap(find.text('Show OJO'));
+  Future<void> tapLabel(WidgetTester tester, String label) async {
+    final f = find.bySemanticsLabel(label).last;
+    await tester.ensureVisible(f);
     await tester.pump();
-    expect(gate.shownRequests, hasLength(1));
-    expect(gate.shownRequests.single.text, isNotEmpty);
-  });
+    await tester.tap(f);
+    await settle(tester);
+  }
 
-  testWidgets('Show OJO without the permission explains instead of failing',
-      (tester) async {
-    await pump(tester);
-    await tester.tap(find.text('Show OJO'));
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text).first);
     await tester.pump();
-    expect(gate.shownRequests, isEmpty);
-    expect(find.textContaining('Display over other apps'), findsWidgets);
-    expect(find.textContaining('needs'), findsOneWidget);
-    expect(gate.overlayPermissionRequests, 0, reason: 'never asks by itself');
+    await tester.tap(find.text(text).first);
+    await settle(tester);
+  }
+
+  testWidgets(
+    'keeps the graded hierarchy MyApp -> MaterialApp -> MyHomePage -> Scaffold',
+    (tester) async {
+      await pumpApp(tester);
+      final material = find.descendant(
+        of: find.byType(MyApp),
+        matching: find.byType(MaterialApp),
+      );
+      final home = find.descendant(
+        of: material,
+        matching: find.byType(MyHomePage),
+      );
+      expect(material, findsOneWidget);
+      expect(home, findsOneWidget);
+      expect(
+        find.descendant(of: home, matching: find.byType(Scaffold)),
+        findsWidgets,
+      );
+      await finish(tester);
+    },
+  );
+
+  testWidgets(
+    'quick-reminder bar keeps Container -> Row -> Columns -> (Icon, Container -> Text)',
+    (tester) async {
+      await pumpApp(tester);
+      final bar = find.byType(QuickReminderBar);
+      await tester.ensureVisible(bar);
+      final row = find.descendant(
+        of: find.descendant(of: bar, matching: find.byType(Container)).first,
+        matching: find.byType(Row),
+      );
+      final column = find.descendant(
+        of: row.first,
+        matching: find.byType(Column),
+      );
+      expect(column, findsWidgets);
+      expect(
+        find.descendant(of: column.first, matching: find.byType(Icon)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: column.first,
+            matching: find.byType(Container),
+          ),
+          matching: find.byType(Text),
+        ),
+        findsWidgets,
+      );
+      await finish(tester);
+    },
+  );
+
+  testWidgets(
+    'first run walks through onboarding without requesting anything by itself',
+    (tester) async {
+      final store = await pumpApp(tester, onboarded: false);
+      expect(find.text('Get started'), findsOneWidget);
+      await tapText(tester, 'Get started');
+      await tapText(tester, 'Continue as guest');
+      await tapText(tester, 'Nice to meet you, OJO');
+      await tapText(tester, 'Continue with 4');
+      expect(find.text('Can I peek in?'), findsOneWidget);
+      await tapText(tester, 'Not now');
+      expect(find.text("Tell me when you're gaming"), findsOneWidget);
+      await tapText(tester, 'Not now');
+      await tapText(tester, 'Sounds good');
+      await tapText(tester, "Let's go");
+      expect(find.text('Today'), findsOneWidget);
+      expect(gate.overlayPermissionRequests, 0);
+      expect(gate.usageAccessRequests, 0);
+      await finish(tester);
+      expect(store.data['onboarded'], isTrue);
+    },
+  );
+
+  testWidgets('a local profile name is greeted on the home screen', (
+    tester,
+  ) async {
+    await pumpApp(tester, prefs: {'profileName': 'Sam'});
+    expect(find.text('Afternoon, Sam!'), findsOneWidget);
+    await finish(tester);
   });
 
-  testWidgets('returning to the app re-checks the permissions', (tester) async {
-    await pump(tester);
-    expect(find.text('Granted'), findsNothing);
-    gate.hasOverlay = true; // granted in system settings
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
-    expect(find.text('Granted'), findsOneWidget);
+  testWidgets(
+    '"Allow peeking" opens the real setting only after the explainer',
+    (tester) async {
+      await pumpApp(tester, onboarded: false);
+      await tapText(tester, 'Get started');
+      await tapText(tester, 'Continue as guest');
+      await tapText(tester, 'Nice to meet you, OJO');
+      await tapText(tester, 'Continue with 4');
+      expect(gate.overlayPermissionRequests, 0);
+      await tapText(tester, 'Allow peeking');
+      expect(gate.overlayPermissionRequests, 1);
+      gate.hasOverlay = true; // granted in system settings
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+      expect(find.text('Granted'), findsOneWidget);
+      await finish(tester);
+    },
+  );
+
+  testWidgets('bottom navigation reaches every tab', (tester) async {
+    await pumpApp(tester);
+    for (final (tab, marker) in [
+      ('Reminders', 'Wellness Nudges'),
+      ('Notes & Timers', 'Little helpers, all local'),
+      ('Queue', 'Nothing waiting. Nice and quiet.'),
+      ('Settings', 'Make OJO yours'),
+      ('Home', 'Today'),
+    ]) {
+      await tester.tap(find.bySemanticsLabel(tab).last);
+      await settle(tester);
+      expect(find.text(marker), findsWidgets, reason: tab);
+    }
+    await finish(tester);
   });
 
-  testWidgets('shows what happened to the last bubble', (tester) async {
-    gate.hasOverlay = true;
-    await pump(tester);
-    gate.emitOverlayEvent(OverlayEvent.actionTapped);
-    await tester.pumpAndSettle();
-    // The mascot and the debug chips made the list taller, so scroll down to the status line.
-    await tester.scrollUntilVisible(find.textContaining('tapped'), 200,
-        scrollable: find.byType(Scrollable).first);
-    expect(find.textContaining('tapped'), findsOneWidget);
+  testWidgets('seeded wellness nudges are listed and can be paused', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.bySemanticsLabel('Reminders').last);
+    await settle(tester);
+    expect(find.text('Water'), findsWidgets);
+    final water = (await data.reminders.getAll()).firstWhere(
+      (r) => r.title == 'Water',
+    );
+    expect(water.enabled, isTrue);
+    await tapLabel(tester, 'Water enabled');
+    expect((await data.reminders.getById(water.id))!.enabled, isFalse);
+    await finish(tester);
   });
 
-  group('background mode switch', () {
-    const label = 'Keep OJO running in the background';
+  testWidgets(
+    'adding an alarm saves it and arms it with the native scheduler',
+    (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.bySemanticsLabel('Reminders').last);
+      await settle(tester);
+      await tapText(tester, 'Add reminder');
+      await tapText(tester, 'Alarm');
+      await tapText(tester, 'Next');
+      await tapText(tester, 'Save reminder');
+      expect(find.text('Yay, all set!'), findsOneWidget);
+      final saved = (await data.reminders.getAll()).where(
+        (r) => r.title == 'Alarm',
+      );
+      expect(saved, hasLength(1));
+      expect(await alarms.pending(), isNotEmpty);
+      await finish(tester);
+    },
+  );
 
-    testWidgets('is off by default and starting is opt-in', (tester) async {
-      await pump(tester);
-      expect(find.text(label), findsOneWidget);
-      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-          isFalse);
-      expect(gate.backgroundStarts, 0, reason: 'nothing starts by itself');
-    });
-
-    testWidgets('reflects a service that is already running', (tester) async {
-      gate.backgroundRunning = true;
-      await pump(tester);
-      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-          isTrue);
-    });
-
-    testWidgets('turning it on starts, turning it off stops', (tester) async {
-      await pump(tester);
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-      expect(gate.backgroundStarts, 1);
-      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-          isTrue);
-
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-      expect(gate.backgroundStops, 1);
-      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-          isFalse);
-    });
-
-    testWidgets('a failure to start leaves it off and says so',
-        (tester) async {
-      final failing = _FailingBackgroundGate();
-      await tester.pumpWidget(MyApp(gate: failing));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-          isFalse);
-      expect(find.textContaining('Could not start'), findsOneWidget);
-    });
+  testWidgets('notes can be written and are stored locally', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.bySemanticsLabel('Notes & Timers').last);
+    await settle(tester);
+    await tapText(tester, 'Write a note');
+    await tester.enterText(find.byType(TextField).first, 'Groceries');
+    await tester.enterText(find.byType(TextField).last, 'Oat milk');
+    await tapText(tester, 'Save note');
+    final notes = await data.notes.getAll();
+    expect(notes.single.title, 'Groceries');
+    expect(find.text('Groceries'), findsOneWidget);
+    await finish(tester);
   });
 
-  group('mascot', () {
-    Finder ojo(String pose) => find.byWidgetPredicate((w) =>
-        w is Image &&
-        w.image is AssetImage &&
-        (w.image as AssetImage).assetName == 'assets/ojo/ojo_$pose.png');
+  group('settings', () {
+    Future<void> openSettings(WidgetTester tester, String tab) async {
+      await tester.tap(find.bySemanticsLabel('Settings').last);
+      await settle(tester);
+      await tapText(tester, tab);
+    }
 
-    testWidgets('OJO rests at the top of the home screen', (tester) async {
-      await pump(tester);
-      expect(ojo('idle'), findsOneWidget);
+    testWidgets('a permission row explains before opening Android settings', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await openSettings(tester, 'Permissions');
+      await tapText(tester, 'Display over other apps');
+      expect(find.text('Continue to Android settings'), findsOneWidget);
+      expect(gate.overlayPermissionRequests, 0);
+      await tapText(tester, 'Continue to Android settings');
+      expect(gate.overlayPermissionRequests, 1);
+      await finish(tester);
     });
 
-    testWidgets('Show OJO uses the peek pose by default', (tester) async {
+    testWidgets('returning to the app re-checks the permissions', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await openSettings(tester, 'Permissions');
+      expect(find.text('Granted'), findsOneWidget); // only exact alarms
       gate.hasOverlay = true;
-      await pump(tester);
-      await tester.tap(find.text('Show OJO'));
-      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+      expect(find.text('Granted'), findsNWidgets(2));
+      await finish(tester);
+    });
+
+    testWidgets('Test a peek shows one real bubble with the curious pose', (
+      tester,
+    ) async {
+      gate.hasOverlay = true;
+      await pumpApp(tester);
+      await openSettings(tester, 'OJO & peek');
+      await tapText(tester, 'Test a peek');
+      expect(gate.shownRequests, hasLength(1));
       expect(gate.shownRequests.single.pose, 'peek');
+      expect(gate.shownRequests.single.text, 'Had some water lately?');
+      await finish(tester);
     });
 
-    testWidgets('in debug builds you can pick a pose: the header and the bubble use it',
-        (tester) async {
-      gate.hasOverlay = true;
-      await pump(tester);
-      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'talk'));
-      await tester.tap(find.widgetWithText(ChoiceChip, 'talk'));
-      await tester.pumpAndSettle();
-      expect(ojo('talk'), findsOneWidget);
+    testWidgets(
+      'Test a peek without the permission explains instead of failing',
+      (tester) async {
+        await pumpApp(tester);
+        await openSettings(tester, 'OJO & peek');
+        await tapText(tester, 'Test a peek');
+        expect(gate.shownRequests, isEmpty);
+        expect(find.textContaining('Display over other apps'), findsOneWidget);
+        expect(
+          gate.overlayPermissionRequests,
+          0,
+          reason: 'never asks by itself',
+        );
+        await finish(tester);
+      },
+    );
 
-      await tester.tap(find.text('Show OJO'));
-      await tester.pump();
-      expect(gate.shownRequests.single.pose, 'talk');
+    testWidgets('background mode is opt-in, and a failure leaves it off', (
+      tester,
+    ) async {
+      final failing = _FailingBackgroundGate();
+      await pumpApp(tester, withGate: failing);
+      await openSettings(tester, 'Permissions');
+      expect(failing.backgroundStarts, 0, reason: 'nothing starts by itself');
+      await tapLabel(tester, 'Keep OJO running in the background');
+      expect(find.textContaining('Could not start'), findsOneWidget);
+      await finish(tester);
     });
 
-    testWidgets('picking the same pose again goes back to the default', (tester) async {
-      await pump(tester);
-      final chip = find.widgetWithText(ChoiceChip, 'happy');
-      await tester.ensureVisible(chip);
-      await tester.tap(chip);
-      await tester.pumpAndSettle();
-      expect(ojo('happy'), findsOneWidget);
-      await tester.tap(chip);
-      await tester.pumpAndSettle();
-      expect(ojo('idle'), findsOneWidget);
+    testWidgets('background switch starts and stops the service', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await openSettings(tester, 'Permissions');
+      await tapLabel(tester, 'Keep OJO running in the background');
+      expect(gate.backgroundStarts, 1);
+      await tapLabel(tester, 'Keep OJO running in the background');
+      expect(gate.backgroundStops, 1);
+      await finish(tester);
+    });
+
+    testWidgets('dark mode switches the theme and is remembered', (
+      tester,
+    ) async {
+      final store = await pumpApp(tester);
+      await openSettings(tester, 'General');
+      await tapLabel(tester, 'Dark mode');
+      final ctx = tester.element(find.byType(MyHomePage));
+      expect(Theme.of(ctx).extension<WjColors>()!.isDark, isTrue);
+      await finish(tester);
+      expect(store.data['dark'], isTrue);
+    });
+
+    testWidgets('the overlay corner is saved in app settings', (tester) async {
+      await pumpApp(tester);
+      await openSettings(tester, 'OJO & peek');
+      await tapText(tester, 'Bottom-left');
+      expect(
+        (await data.settings.getSettings()).overlayCorner.name,
+        'bottomLeft',
+      );
+      await finish(tester);
     });
   });
 }

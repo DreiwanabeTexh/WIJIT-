@@ -15,7 +15,8 @@ abstract class PrefsStore {
 }
 
 class FilePrefsStore implements PrefsStore {
-  Future<File> _file() async => File('${(await getApplicationSupportDirectory()).path}/ui_prefs.json');
+  Future<File> _file() async =>
+      File('${(await getApplicationSupportDirectory()).path}/ui_prefs.json');
 
   @override
   Future<Map<String, Object?>> read() async {
@@ -49,7 +50,11 @@ class ReminderExtra {
   final OjoPose? pose;
   final int? start, end;
 
-  Map<String, Object?> toJson() => {'pose': pose?.name, 'start': start, 'end': end};
+  Map<String, Object?> toJson() => {
+    'pose': pose?.name,
+    'start': start,
+    'end': end,
+  };
   static ReminderExtra fromJson(Object? j) {
     if (j is! Map) return const ReminderExtra();
     return ReminderExtra(
@@ -76,9 +81,24 @@ class UiPrefs extends ChangeNotifier {
   String? profileName;
   OjoTone tone = OjoTone.cheerful;
   bool gate = true;
-  final Map<String, bool> suppress = {'game': true, 'video': true, 'call': true, 'dnd': true};
-  final Map<String, bool> notify = {'notifyHard': true, 'vibrate': true, 'chime': false, 'summary': true};
-  final List<WjType> picked = [WjType.water, WjType.stretch, WjType.screen, WjType.meds];
+  final Map<String, bool> suppress = {
+    'game': true,
+    'video': true,
+    'call': true,
+    'dnd': true,
+  };
+  final Map<String, bool> notify = {
+    'notifyHard': true,
+    'vibrate': true,
+    'chime': false,
+    'summary': true,
+  };
+  final List<WjType> picked = [
+    WjType.water,
+    WjType.stretch,
+    WjType.screen,
+    WjType.meds,
+  ];
   final Map<int, ReminderExtra> _extras = {};
   final Map<int, NoteTint> _tints = {};
   final Set<String> doneKeys = {};
@@ -87,7 +107,10 @@ class UiPrefs extends ChangeNotifier {
   Timer? _debounce;
   Future<void>? _pending;
 
-  static Future<UiPrefs> load(PrefsStore store, {DateTime Function()? now}) async {
+  static Future<UiPrefs> load(
+    PrefsStore store, {
+    DateTime Function()? now,
+  }) async {
     final p = UiPrefs._(store, now ?? DateTime.now);
     p._fromJson(await store.read());
     return p;
@@ -138,19 +161,21 @@ class UiPrefs extends ChangeNotifier {
   }
 
   Map<String, Object?> toJson() => {
-        'dark': dark,
-        'onboarded': onboarded,
-        'profileName': profileName,
-        'tone': tone.name,
-        'gate': gate,
-        'suppress': suppress,
-        'notify': notify,
-        'picked': [for (final t in picked) t.name],
-        'extras': {for (final e in _extras.entries) '${e.key}': e.value.toJson()},
-        'tints': {for (final e in _tints.entries) '${e.key}': e.value.name},
-        'done': doneKeys.toList(),
-        'snoozed': {for (final e in _snoozed.entries) '${e.key}': e.value.toIso8601String()},
-      };
+    'dark': dark,
+    'onboarded': onboarded,
+    'profileName': profileName,
+    'tone': tone.name,
+    'gate': gate,
+    'suppress': suppress,
+    'notify': notify,
+    'picked': [for (final t in picked) t.name],
+    'extras': {for (final e in _extras.entries) '${e.key}': e.value.toJson()},
+    'tints': {for (final e in _tints.entries) '${e.key}': e.value.name},
+    'done': doneKeys.toList(),
+    'snoozed': {
+      for (final e in _snoozed.entries) '${e.key}': e.value.toIso8601String(),
+    },
+  };
 
   void _changed() {
     notifyListeners();
@@ -189,7 +214,8 @@ class UiPrefs extends ChangeNotifier {
     _changed();
   }
 
-  ReminderExtra extraFor(int reminderId) => _extras[reminderId] ?? const ReminderExtra();
+  ReminderExtra extraFor(int reminderId) =>
+      _extras[reminderId] ?? const ReminderExtra();
 
   void setExtra(int reminderId, ReminderExtra extra) {
     _extras[reminderId] = extra;
@@ -203,7 +229,8 @@ class UiPrefs extends ChangeNotifier {
     _changed();
   }
 
-  bool isDone(DateTime day, String key) => doneKeys.contains('${_day(day)}|$key');
+  bool isDone(DateTime day, String key) =>
+      doneKeys.contains('${_day(day)}|$key');
 
   void setDone(DateTime day, String key, bool done) {
     final k = '${_day(day)}|$key';

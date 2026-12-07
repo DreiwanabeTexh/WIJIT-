@@ -78,26 +78,50 @@ class WjColors extends ThemeExtension<WjColors> {
 
   /// `shadow-soft` from the design.
   List<BoxShadow> get soft => [
-        BoxShadow(color: shadow.withValues(alpha: .06), blurRadius: 2, offset: const Offset(0, 1)),
-        BoxShadow(color: shadow.withValues(alpha: .22), blurRadius: 28, spreadRadius: -12, offset: const Offset(0, 10)),
-      ];
+    BoxShadow(
+      color: shadow.withValues(alpha: .06),
+      blurRadius: 2,
+      offset: const Offset(0, 1),
+    ),
+    BoxShadow(
+      color: shadow.withValues(alpha: .22),
+      blurRadius: 28,
+      spreadRadius: -12,
+      offset: const Offset(0, 10),
+    ),
+  ];
 
   /// `shadow-lift` from the design.
   List<BoxShadow> get lift => [
-        BoxShadow(color: shadow.withValues(alpha: .08), blurRadius: 6, offset: const Offset(0, 2)),
-        BoxShadow(color: shadow.withValues(alpha: .32), blurRadius: 44, spreadRadius: -16, offset: const Offset(0, 22)),
-      ];
+    BoxShadow(
+      color: shadow.withValues(alpha: .08),
+      blurRadius: 6,
+      offset: const Offset(0, 2),
+    ),
+    BoxShadow(
+      color: shadow.withValues(alpha: .32),
+      blurRadius: 44,
+      spreadRadius: -16,
+      offset: const Offset(0, 22),
+    ),
+  ];
 
   /// The glow under primary buttons.
   List<BoxShadow> get primaryGlow => [
-        BoxShadow(color: const Color(0xFF655497).withValues(alpha: .7), blurRadius: 20, spreadRadius: -8, offset: const Offset(0, 8)),
-      ];
+    BoxShadow(
+      color: const Color(0xFF655497).withValues(alpha: .7),
+      blurRadius: 20,
+      spreadRadius: -8,
+      offset: const Offset(0, 8),
+    ),
+  ];
 
   @override
   WjColors copyWith() => this;
 
   @override
-  WjColors lerp(WjColors? other, double t) => t < .5 || other == null ? this : other;
+  WjColors lerp(WjColors? other, double t) =>
+      t < .5 || other == null ? this : other;
 }
 
 /// Font families bundled in `assets/fonts/`.
@@ -108,14 +132,54 @@ abstract final class WjFonts {
 
 /// Type scale (`t-*` classes in the design).
 abstract final class WjText {
-  static const display = TextStyle(fontFamily: WjFonts.display, fontSize: 40, height: 44 / 40, letterSpacing: -.2);
-  static const titleLg = TextStyle(fontFamily: WjFonts.display, fontSize: 30, height: 34 / 30);
-  static const title = TextStyle(fontFamily: WjFonts.display, fontSize: 22, height: 26 / 22);
-  static const subhead = TextStyle(fontFamily: WjFonts.sans, fontSize: 19, height: 23 / 19, fontWeight: FontWeight.w600);
-  static const body = TextStyle(fontFamily: WjFonts.sans, fontSize: 17, height: 23 / 17, fontWeight: FontWeight.w400);
-  static const label = TextStyle(fontFamily: WjFonts.sans, fontSize: 15.5, height: 19 / 15.5, fontWeight: FontWeight.w500, letterSpacing: .155);
-  static const caption = TextStyle(fontFamily: WjFonts.sans, fontSize: 14, height: 18 / 14, fontWeight: FontWeight.w400);
-  static const overline = TextStyle(fontFamily: WjFonts.sans, fontSize: 12.5, height: 16 / 12.5, fontWeight: FontWeight.w600, letterSpacing: 1.125);
+  static const display = TextStyle(
+    fontFamily: WjFonts.display,
+    fontSize: 40,
+    height: 44 / 40,
+    letterSpacing: -.2,
+  );
+  static const titleLg = TextStyle(
+    fontFamily: WjFonts.display,
+    fontSize: 30,
+    height: 34 / 30,
+  );
+  static const title = TextStyle(
+    fontFamily: WjFonts.display,
+    fontSize: 22,
+    height: 26 / 22,
+  );
+  static const subhead = TextStyle(
+    fontFamily: WjFonts.sans,
+    fontSize: 19,
+    height: 23 / 19,
+    fontWeight: FontWeight.w600,
+  );
+  static const body = TextStyle(
+    fontFamily: WjFonts.sans,
+    fontSize: 17,
+    height: 23 / 17,
+    fontWeight: FontWeight.w400,
+  );
+  static const label = TextStyle(
+    fontFamily: WjFonts.sans,
+    fontSize: 15.5,
+    height: 19 / 15.5,
+    fontWeight: FontWeight.w500,
+    letterSpacing: .155,
+  );
+  static const caption = TextStyle(
+    fontFamily: WjFonts.sans,
+    fontSize: 14,
+    height: 18 / 14,
+    fontWeight: FontWeight.w400,
+  );
+  static const overline = TextStyle(
+    fontFamily: WjFonts.sans,
+    fontSize: 12.5,
+    height: 16 / 12.5,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 1.125,
+  );
 }
 
 extension WjContext on BuildContext {
@@ -124,10 +188,16 @@ extension WjContext on BuildContext {
 
 /// Builds the Material theme for one palette.
 ThemeData buildWjTheme(WjColors c) {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: WjColors.purple,
-    brightness: c.isDark ? Brightness.dark : Brightness.light,
-  ).copyWith(primary: c.primary, onPrimary: c.onPrimary, surface: c.surface, onSurface: c.ink);
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: WjColors.purple,
+        brightness: c.isDark ? Brightness.dark : Brightness.light,
+      ).copyWith(
+        primary: c.primary,
+        onPrimary: c.onPrimary,
+        surface: c.surface,
+        onSurface: c.ink,
+      );
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -135,11 +205,16 @@ ThemeData buildWjTheme(WjColors c) {
     fontFamily: WjFonts.sans,
     extensions: [c],
     splashFactory: InkSparkle.splashFactory,
-    textSelectionTheme: TextSelectionThemeData(cursorColor: c.primary, selectionColor: c.lav.withValues(alpha: .4)),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: c.primary,
+      selectionColor: c.lav.withValues(alpha: .4),
+    ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: c.isDark ? WjColors.lilac : WjColors.night,
-      contentTextStyle: WjText.label.copyWith(color: c.isDark ? WjColors.night : Colors.white),
+      contentTextStyle: WjText.label.copyWith(
+        color: c.isDark ? WjColors.night : Colors.white,
+      ),
       shape: const StadiumBorder(),
     ),
   );
