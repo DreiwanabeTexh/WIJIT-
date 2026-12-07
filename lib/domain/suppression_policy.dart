@@ -16,5 +16,8 @@ SuppressionReason? suppressionReason({
   if (snapshot.isFullscreenLandscapeVideo == true) {
     return SuppressionReason.fullscreenVideo;
   }
+  if (quietApps.contains(snapshot.foregroundPackage)) {
+    return SuppressionReason.quietApp;
+  }
   return null;
 }
