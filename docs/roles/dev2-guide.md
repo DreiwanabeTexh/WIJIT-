@@ -30,6 +30,9 @@ whichever one is wrong.
 | D17 | Nudge due while OJO is busy | Same type → dropped · different type → held | state machine ✅ |
 | D18 | Night ends | 06:00 | dialogue ✅ |
 | D19 | Lines | Dev 2's own lines, Taglish + emoji (`dev2-ojo-lines.md`) | dialogue ✅ |
+| D20 | Interval rhythm | Water/stretch due one interval after the last one was handled (done, gave up, dropped or held) | scheduler ✅ |
+| D21 | Night pause | Water/stretch pause from the bedtime reminder's time until 06:00; no bedtime reminder = no pause | scheduler ✅ |
+| D22 | Missed (phone off) | Shown once if still fresh (D7 expiry), otherwise skipped | scheduler ✅ |
 
 Fixed rules (not choices): OJO shows **one bubble at a time**; a bubble leaves by itself after
 **8–12 s**; if the phone never reports back, OJO counts the bubble as ignored after the retract time
@@ -65,6 +68,24 @@ Times assume the default settings: snooze 15 min, retract 10 s.
 | Snooze ends but the user is **now in a game** | The nudge is held instead of shown. ✅ |
 | The **overlay permission** was turned off | Bubble can't be shown → nudge held, still visible in the app's list. ✅ |
 
+### When nudges are due (seeded defaults: water 60 min, stretch 45 min, bedtime 23:00)
+| Situation | What OJO does |
+|---|---|
+| User taps "On it!" for water at 10:20 | Next water is due at 11:20. ✅ |
+| Water ignored twice (gave up) at 10:00 | Next water at 11:00. ✅ |
+| Water held during a game at 10:00 | Counts as handled: next fresh water at 11:00 (the held one expires then). ✅ |
+| A water nudge is still on screen or snoozed | No second water nudge is created. ✅ |
+| Water would be due at 23:30, bedtime is 23:00 | Waits until 06:00. ✅ |
+| User has no bedtime reminder (or turned it off) | Water and stretch continue all night. ✅ |
+| Bedtime reminder at 23:00 | Due at 23:00 every day (never paused itself). ✅ |
+| Custom reminder Mon & Wed 08:00 | Due at 08:00 on those days only. ✅ |
+| One-off custom reminder at 15:00 | Due once at 15:00, never again. ✅ |
+| Phone off at 23:00, back at 00:30 | Bedtime still shows (within 2 h). ✅ |
+| Phone off at 23:00, back at 01:00 or later | Bedtime is skipped as missed. ✅ |
+| Water was due 11:00, phone back at 12:00 | Skipped as missed; next water one interval from then. ✅ |
+| Phone off for three days | Only the latest missed bedtime is judged, not all three. ✅ |
+| An alarm, med, event or timer is due | Not the scheduler's job: rung natively, through games and DND. ✅ |
+
 ### Timing and overlaps
 | Situation | What OJO does |
 |---|---|
@@ -83,9 +104,10 @@ Times assume the default settings: snooze 15 min, retract 10 s.
 | `lib/domain/suppression_policy.dart` | One function: show, or hold with a reason (D3, D4, D9) | `test/domain/suppression_policy_test.dart` |
 | `lib/domain/ojo_state_machine.dart` | OJO's states and what moves them (D13, D14, D16, D17) | `test/domain/ojo_state_machine_test.dart` |
 | `lib/domain/ojo_dialogue.dart` | Lines, pose and button label (D1, D2, D5, D15, D18) | `test/domain/ojo_dialogue_test.dart` |
+| `lib/domain/reminder_scheduler.dart` | When a soft reminder is due, not due, or missed (D7, D9, D20–D22) | `test/domain/reminder_scheduler_test.dart` |
 | `lib/domain/clock.dart` | Where all time comes from (tests use a fake clock) | `test/domain/clock_test.dart` |
 
-How the pieces fit: the app asks the phone for facts → **policy** says show or hold → **state machine**
+How the pieces fit: the **scheduler** says a reminder is due → the app asks the phone for facts → **policy** says show or hold → **state machine**
 decides what OJO does and returns instructions → the app follows them (show the bubble with the
 **dialogue's** line, or store the held nudge). The state machine never touches the phone itself, which
 is why every test runs instantly.
