@@ -118,8 +118,8 @@ Each entry gives the decision, the options considered, and why.
 
 ### D15. Night starts at 21:00
 - **Options:** the AI proposed 22:00; Dev 2 chose 21:00.
-- **Chosen:** from 21:00 OJO uses the calmer night lines and the `sleepy` pose (D5). The end of the
-  night window will be fixed in spec 003.
+- **Chosen:** from 21:00 OJO uses the calmer night lines and the `sleepy` pose (D5). The night ends at
+  06:00 (D18).
 - **Why:** it is Dev 2's choice: wind-down should start early enough to matter.
 
 ### D16. If the bubble cannot be shown, queue the nudge
@@ -128,9 +128,78 @@ Each entry gives the decision, the options considered, and why.
   is treated like a suppressed one and goes to the deferred queue.
 - **Why:** the nudge is not lost, and it can still be seen in the hub's deferred list.
 
+## Spec 003 clarifications (2026-12-07)
+
+### D17. A nudge due while OJO is busy: hold it only if it is a different type
+- **Options:** always hold it · always drop it · hold only a different type.
+- **Chosen:** while a bubble is up or OJO is snoozed, a newly due nudge of the **same** type is
+  dropped and one of a **different** type is held in the queue.
+- **Why:** no duplicate "water!" nudges, and nothing of another kind is lost.
+
+### D18. Night ends at 06:00
+- **Options:** 06:00 · 07:00 · 08:00.
+- **Chosen:** night is from 21:00 until 06:00; at 06:00 OJO is cheerful again.
+- **Why:** early risers get the cheerful OJO straight away.
+
+## Checkpoint 4: OJO's lines (2026-12-08)
+
+### D19. The lines are Dev 2's own, in Taglish with emoji
+- **Options:** keep the AI's English draft · edit it.
+- **Chosen:** Dev 2 rewrote many lines: a mix of English and Tagalog, playful references and emoji
+  (for example "Sleepy yet? Tulog na tayo bes. 😴"). The full list is in
+  [`dev2-ojo-lines.md`](dev2-ojo-lines.md).
+- **Why:** it makes OJO sound like a real friend to the users the app is built for, which fits the
+  cheerful-buddy personality (D1).
+
+## Checkpoint 5: reminder scheduler, spec 002 (2026-12-08)
+
+### D20. Interval reminders count from when the last one was handled
+- **Options:** from the last handled nudge · a fixed clock grid.
+- **Chosen:** water (60 min) and stretch (45 min) are next due one interval after the last nudge was
+  handled: done, given up on, dropped, or held. Drinking at 10:20 means the next water is at 11:20.
+- **Why:** it follows the user's real rhythm, and nudges never pile up after a late tap.
+
+### D21. Interval nudges pause after bedtime
+- **Options:** pause at night (21:00–06:00) · pause after bedtime · run all night.
+- **Chosen:** interval nudges (water, stretch) do not fire from the bedtime reminder's set time (for
+  example 23:00) until 06:00. If the bedtime reminder is off or missing, there is no pause. Bedtime
+  and timed custom reminders still fire at their own time.
+- **Why:** it follows each user's own bedtime instead of a fixed hour.
+
+### D22. Missed nudges are caught up only if still fresh
+- **Options:** catch up if fresh · always skip · always catch up one.
+- **Chosen:** a nudge missed because the phone was off or OJO was not running is treated like a held
+  one: shown once if it is still within its expiry (D7), skipped otherwise.
+- **Why:** it reuses the expiry rule Dev 2 already chose, so there is one idea of "too old".
+
+### D23. Timed custom reminders expire after 2 hours
+- **Options:** the AI's default (2 h, like bedtime) · something else.
+- **Chosen:** confirmed by Dev 2: daily, weekly and one-off soft custom reminders go stale 2 h after
+  their time. Interval custom reminders expire at their next due time, like water.
+- **Why:** one rule for every reminder with a set time.
+
+## Checkpoint 6: deferred queue, spec 006 (2026-12-08)
+
+### D24. Nudges OJO holds for its own reasons wait in line, not in the queue
+- **Options:** wait in line (in memory) · ask Dev 3 and Assets 1 for new reasons · wait now, reasons later.
+- **Chosen:** a nudge held because OJO was busy with another bubble (D17) or because the bubble could
+  not be shown (D16) is **not** stored in the deferred queue. OJO keeps it in memory and offers it as
+  soon as it is free (or on the next check, if the overlay failed). It is not listed in the hub, and an
+  app restart forgets it.
+- **Why:** no other role has to change anything, and the scheduler creates the next one anyway. Only
+  nudges held because the **phone** was busy go to the stored queue.
+
+### D25. The welcome-back nudge waits for two free checks in a row
+- **Options:** two free checks in a row · the first free check · after 5 minutes free.
+- **Chosen:** after a game, call, video, DND or Quiet App, OJO shows the welcome-back nudge only when
+  two checks in a row (about 1–2 min) both say the phone is free.
+- **Why:** it avoids popping up on a short loading screen between two matches, and is still quick.
+
 ## Agreements and hand-offs (checkpoint 1)
 - **Assets 2** agreed the pose mapping in `dev2-state-diagram.md` (2026-12-07). The pose keys stay
   `idle, peek, talk, happy, sleepy, shh`.
 - **Dev 1** will add a "screen on / unlocked since" fact for the screen-time nudge (D6) after Dev 2's
   part is done.
 - **Dev 3** has been told that the screen-time number means continuous minutes (D6).
+- **Dev 3** has been told (2026-12-08) that `AppSettings.hardRemindersBypassDnd` defaults to `false`
+  but is unused, while hard reminders always bypass DND (D9).

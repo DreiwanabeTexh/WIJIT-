@@ -19,9 +19,9 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - **Exit:** tapping a debug button spawns OJO over another app and it retracts on its own.
 
 ## Milestone 2: Logic and Gaming Gate (PDF Phase 2)
-- [ ] 002 reminder scheduler (soft vs hard)
-- [ ] 003 OJO FSM + dialogue selection (pure Dart)
-- [ ] 006 deferred queue (suppressed soft nudges resurface later)
+- [x] 002 reminder scheduler (soft vs hard)
+- [x] 003 OJO FSM + dialogue selection (pure Dart)
+- [x] 006 deferred queue (suppressed soft nudges resurface later)
 - [ ] Suppression verified for: game, fullscreen video, call, DND
 - **Exit:** zero soft nudges during a game session in manual + Patrol test; queue shows them afterwards.
 
@@ -44,11 +44,11 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 | ID | Name | Depends on | Owner | Status |
 |---|---|---|---|---|
 | 001 | drift data model | none | Dev 3 | done |
-| 002 | reminder scheduler | 001 | Dev 2 | todo |
-| 003 | OJO FSM + dialogue | none | Dev 2 | in progress (checkpoint 1: decisions + state diagram, #38) |
+| 002 | reminder scheduler | 001 | Dev 2 | done |
+| 003 | OJO FSM + dialogue | none | Dev 2 | done |
 | 004 | context_gate bridge | none | Dev 1 | done |
 | 005 | overlay engine | 004, ADR-0001 | Dev 1 | done |
-| 006 | deferred queue | 001, 002, 004 | Dev 2 | todo |
+| 006 | deferred queue | 001, 002, 004 | Dev 2 | done |
 | 007 | Sanctuary hub UI | 001 | Assets 1 (design) + Dev 1 (build, #35) | done |
 | 008 | notes/alarm/timer/meds/events | 001, 002 | Dev 3 (logic) + Assets 1 (screens) | done |
 | 009 | permission onboarding | 004, 005 | Dev 1 (logic) + Assets 1 (screens) | done |
