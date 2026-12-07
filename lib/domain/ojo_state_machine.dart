@@ -1,5 +1,6 @@
 import '../data/models/deferred_nudge.dart';
 import '../data/models/reminder.dart';
+import '../platform/overlay_event.dart';
 import 'clock.dart';
 
 /// OJO's states (spec 003, `docs/roles/dev2-state-diagram.md`).
@@ -69,20 +70,40 @@ class DropNudge extends OjoEffect {
   const DropNudge(super.nudge);
 }
 
+/// The user tapped a "done" button (water, stretch, custom).
+class NudgeActed extends OjoEffect {
+  const NudgeActed(super.nudge);
+}
+
+/// OJO will peek again at [until] (a tap on "In a bit", or the first ignore).
+class NudgeSnoozed extends OjoEffect {
+  const NudgeSnoozed(super.nudge, {required this.until});
+  final DateTime until;
+}
+
 /// OJO's brain for one nudge at a time. Every input returns the effects to perform.
 class OjoStateMachine {
   OjoStateMachine({
     required Clock clock,
     required int retractSeconds,
     required int snoozeMinutes,
-  });
+  })  : _clock = clock,
+        _snooze = Duration(minutes: snoozeMinutes);
+
+  final Clock _clock;
+  final Duration _snooze;
 
   OjoState _state = OjoState.idle;
   OjoState get state => _state;
 
+  /// The nudge OJO is handling (peeking, awaiting a response, or snoozed).
+  OjoNudge? _current;
+  DateTime? _snoozeUntil;
+
   /// A soft nudge is due. [reason] is the suppression policy's answer (null = show).
   List<OjoEffect> nudgeDue(OjoNudge nudge, SuppressionReason? reason) {
     if (reason != null) return [_hold(nudge, reason, HoldCause.busyPhone)];
+    _current = nudge;
     _state = OjoState.peeking;
     return [ShowBubble(nudge)];
   }
@@ -90,6 +111,27 @@ class OjoStateMachine {
   List<OjoEffect> overlayShown() {
     _state = OjoState.awaitingResponse;
     return const [];
+  }
+
+  /// The bubble's single event: the user tapped its button, or it left by itself.
+  List<OjoEffect> overlayEvent(OverlayEvent event) {
+    final nudge = _current!;
+    if (_tapMeansDone(nudge.kind)) {
+      _current = null;
+      _state = OjoState.idle; // passes through `acted`
+      return [NudgeActed(nudge)];
+    }
+    return [_snoozeCurrent()];
+  }
+
+  /// D13: you can drink water or stretch right away; bedtime and screen time get "In a bit".
+  static bool _tapMeansDone(ReminderKind kind) =>
+      kind != ReminderKind.bedtime && kind != ReminderKind.screenTime;
+
+  OjoEffect _snoozeCurrent() {
+    _snoozeUntil = _clock.now().add(_snooze);
+    _state = OjoState.snoozed;
+    return NudgeSnoozed(_current!, until: _snoozeUntil!);
   }
 
   /// Passes through `suppressed` back to `idle`. Screen time is never queued (D7).
