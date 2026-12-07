@@ -88,6 +88,7 @@ class OjoBrain {
     // One look at the phone per tick (research R3).
     final reason = await _phoneBusyReason();
     _freeStreak = reason == null ? _freeStreak + 1 : 0;
+    await _queue.purgeExpired(_clock.now()); // D7: stale held nudges go away
     await _perform(_machine.check(reason));
     // D25: a held nudge comes back only after two free checks in a row.
     if (_freeStreak >= 2 && _machine.state == OjoState.idle) {
