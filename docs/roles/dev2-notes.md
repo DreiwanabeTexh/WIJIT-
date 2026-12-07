@@ -178,6 +178,23 @@ Each entry gives the decision, the options considered, and why.
   their time. Interval custom reminders expire at their next due time, like water.
 - **Why:** one rule for every reminder with a set time.
 
+## Checkpoint 6: deferred queue, spec 006 (2026-12-08)
+
+### D24. Nudges OJO holds for its own reasons wait in line, not in the queue
+- **Options:** wait in line (in memory) · ask Dev 3 and Assets 1 for new reasons · wait now, reasons later.
+- **Chosen:** a nudge held because OJO was busy with another bubble (D17) or because the bubble could
+  not be shown (D16) is **not** stored in the deferred queue. OJO keeps it in memory and offers it as
+  soon as it is free (or on the next check, if the overlay failed). It is not listed in the hub, and an
+  app restart forgets it.
+- **Why:** no other role has to change anything, and the scheduler creates the next one anyway. Only
+  nudges held because the **phone** was busy go to the stored queue.
+
+### D25. The welcome-back nudge waits for two free checks in a row
+- **Options:** two free checks in a row · the first free check · after 5 minutes free.
+- **Chosen:** after a game, call, video, DND or Quiet App, OJO shows the welcome-back nudge only when
+  two checks in a row (about 1–2 min) both say the phone is free.
+- **Why:** it avoids popping up on a short loading screen between two matches, and is still quick.
+
 ## Agreements and hand-offs (checkpoint 1)
 - **Assets 2** agreed the pose mapping in `dev2-state-diagram.md` (2026-12-07). The pose keys stay
   `idle, peek, talk, happy, sleepy, shh`.
