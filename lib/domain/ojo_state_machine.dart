@@ -1,3 +1,4 @@
+import '../data/models/deferred_nudge.dart';
 import '../data/models/reminder.dart';
 import 'clock.dart';
 
@@ -42,6 +43,32 @@ class ShowBubble extends OjoEffect {
   const ShowBubble(super.nudge);
 }
 
+/// Why OJO held a nudge.
+enum HoldCause {
+  /// The phone was busy; [HoldNudge.reason] says how.
+  busyPhone,
+
+  /// The bubble could not be shown (D16).
+  overlayUnavailable,
+
+  /// OJO was already handling another nudge (D17).
+  ojoBusy,
+}
+
+/// Put [nudge] in the deferred queue (spec 006 stores it).
+class HoldNudge extends OjoEffect {
+  const HoldNudge(super.nudge, {required this.reason, required this.cause});
+
+  /// The phone fact that made it busy; null when OJO held it for its own [cause].
+  final SuppressionReason? reason;
+  final HoldCause cause;
+}
+
+/// Forget [nudge]: a fresh one comes at its next due time.
+class DropNudge extends OjoEffect {
+  const DropNudge(super.nudge);
+}
+
 /// OJO's brain for one nudge at a time. Every input returns the effects to perform.
 class OjoStateMachine {
   OjoStateMachine({
@@ -53,7 +80,9 @@ class OjoStateMachine {
   OjoState _state = OjoState.idle;
   OjoState get state => _state;
 
-  List<OjoEffect> nudgeDue(OjoNudge nudge, Object? reason) {
+  /// A soft nudge is due. [reason] is the suppression policy's answer (null = show).
+  List<OjoEffect> nudgeDue(OjoNudge nudge, SuppressionReason? reason) {
+    if (reason != null) return [_hold(nudge, reason, HoldCause.busyPhone)];
     _state = OjoState.peeking;
     return [ShowBubble(nudge)];
   }
@@ -61,5 +90,12 @@ class OjoStateMachine {
   List<OjoEffect> overlayShown() {
     _state = OjoState.awaitingResponse;
     return const [];
+  }
+
+  /// Passes through `suppressed` back to `idle`. Screen time is never queued (D7).
+  OjoEffect _hold(OjoNudge nudge, SuppressionReason? reason, HoldCause cause) {
+    _state = OjoState.idle;
+    if (nudge.kind == ReminderKind.screenTime) return DropNudge(nudge);
+    return HoldNudge(nudge, reason: reason, cause: cause);
   }
 }
