@@ -93,10 +93,15 @@ class OjoStateMachine {
     required int retractSeconds,
     required int snoozeMinutes,
   })  : _clock = clock,
-        _snooze = Duration(minutes: snoozeMinutes);
+        _snooze = Duration(minutes: snoozeMinutes),
+        _safetyTimeout = Duration(seconds: retractSeconds + 5);
 
   final Clock _clock;
   final Duration _snooze;
+
+  /// FR-011: if the overlay never reports back, treat the bubble as ignored after this.
+  final Duration _safetyTimeout;
+  DateTime? _bubbleDeadline;
 
   OjoState _state = OjoState.idle;
   OjoState get state => _state;
@@ -117,20 +122,26 @@ class OjoStateMachine {
     return [ShowBubble(nudge)];
   }
 
+  /// The overlay put the bubble on screen.
   List<OjoEffect> overlayShown() {
+    if (_state != OjoState.peeking) return const [];
     _state = OjoState.awaitingResponse;
+    _bubbleDeadline = _clock.now().add(_safetyTimeout);
     return const [];
   }
 
   /// The overlay could not show the bubble (for example, no permission): hold it (D16).
   List<OjoEffect> overlayFailed() {
+    if (_state != OjoState.peeking) return const [];
     final nudge = _current!;
     _current = null;
     return [_hold(nudge, null, HoldCause.overlayUnavailable)];
   }
 
   /// The bubble's single event: the user tapped its button, or it left by itself.
+  /// Events that arrive when no bubble is up (late or duplicate) are ignored.
   List<OjoEffect> overlayEvent(OverlayEvent event) {
+    if (_state != OjoState.awaitingResponse) return const [];
     final nudge = _current!;
     if (event == OverlayEvent.retracted) {
       if (!_ignoredOnce) {
@@ -150,9 +161,14 @@ class OjoStateMachine {
   }
 
   /// Called by the caller's timer (D10) with the policy's answer right now.
-  /// Acts on a snooze that has run out.
+  /// Acts on a snooze that has run out, or a bubble the overlay never reported on.
   List<OjoEffect> check(SuppressionReason? reason) {
-    if (_state != OjoState.snoozed || _clock.now().isBefore(_snoozeUntil!)) {
+    final now = _clock.now();
+    if (_state == OjoState.awaitingResponse &&
+        !now.isBefore(_bubbleDeadline!)) {
+      return overlayEvent(OverlayEvent.retracted);
+    }
+    if (_state != OjoState.snoozed || now.isBefore(_snoozeUntil!)) {
       return const [];
     }
     if (reason != null) {
