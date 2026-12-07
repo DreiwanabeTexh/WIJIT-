@@ -98,7 +98,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               size: 256,
             ),
           ),
+          // The white sheet runs under the navigation bar (no purple strip).
           SafeArea(
+            bottom: false,
             child: LayoutBuilder(
               builder: (context, box) {
                 return Stack(
@@ -208,7 +210,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                         child: ListView(
-                          padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
+                          padding: EdgeInsets.fromLTRB(
+                            24,
+                            32,
+                            24,
+                            16 + MediaQuery.paddingOf(context).bottom,
+                          ),
                           children: [
                             _NameField(
                               controller: _name,

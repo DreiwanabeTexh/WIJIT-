@@ -160,6 +160,8 @@ class _PressScaleState extends State<PressScale> {
       button: true,
       enabled: widget.onTap != null,
       label: widget.semanticLabel,
+      // The label already names the button; don't read the inner text twice.
+      excludeSemantics: widget.semanticLabel != null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => _set(true),

@@ -717,7 +717,9 @@ class _PermScreen extends StatelessWidget {
                           alignment: Alignment.bottomLeft,
                           child: Theme(
                             data: buildWjTheme(WjColors.light),
+                            // Fits the mini phone (Transform.scale does not shrink layout).
                             child: SpeechBubble(
+                              width: 196,
                               text: 'Had some water lately?',
                               actionLabel: 'Done',
                               tapped: granted,
