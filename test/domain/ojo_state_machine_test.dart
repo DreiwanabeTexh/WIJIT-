@@ -226,4 +226,60 @@ void main() {
       ]);
     });
   });
+
+  group('a bubble can never get stuck (FR-011, SC-003)', () {
+    test('no event within retract time + 5 s: a check treats it as ignored', () {
+      showBubble(water);
+      clock.advance(const Duration(seconds: 15)); // retractSeconds 10 + 5
+
+      final effects = ojo.check(null);
+
+      expect(ojo.state, OjoState.snoozed);
+      expect(effects, [isA<NudgeSnoozed>()]);
+    });
+
+    test('before retract time + 5 s a check leaves the bubble alone', () {
+      showBubble(water);
+      clock.advance(const Duration(seconds: 14));
+
+      expect(ojo.check(null), isEmpty);
+      expect(ojo.state, OjoState.awaitingResponse);
+    });
+
+    test('a late retract after the safety timeout is ignored', () {
+      showBubble(water);
+      clock.advance(const Duration(seconds: 15));
+      ojo.check(null); // timed out -> snoozed
+
+      expect(ojo.overlayEvent(OverlayEvent.retracted), isEmpty);
+      expect(ojo.state, OjoState.snoozed);
+    });
+  });
+
+  group('stray inputs are ignored', () {
+    test('a tap or retract while idle does nothing', () {
+      expect(ojo.overlayEvent(OverlayEvent.actionTapped), isEmpty);
+      expect(ojo.overlayEvent(OverlayEvent.retracted), isEmpty);
+      expect(ojo.state, OjoState.idle);
+    });
+
+    test('a duplicate tap after acting does nothing', () {
+      showBubble(water);
+      ojo.overlayEvent(OverlayEvent.actionTapped);
+
+      expect(ojo.overlayEvent(OverlayEvent.actionTapped), isEmpty);
+      expect(ojo.state, OjoState.idle);
+    });
+
+    test('overlay shown or failed while not peeking does nothing', () {
+      expect(ojo.overlayShown(), isEmpty);
+      expect(ojo.overlayFailed(), isEmpty);
+      expect(ojo.state, OjoState.idle);
+    });
+
+    test('a check while idle does nothing', () {
+      expect(ojo.check(null), isEmpty);
+      expect(ojo.state, OjoState.idle);
+    });
+  });
 }
