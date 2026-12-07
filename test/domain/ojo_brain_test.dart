@@ -243,27 +243,39 @@ void main() {
       }
     }
 
-    test('water, stretch and bedtime held: only water comes back, the others stay listed', () async {
-      await addSoft(ReminderKind.stretch, interval: 45);
-      await addSoft(ReminderKind.bedtime, time: 10 * 60);
-      await addSoft(ReminderKind.water, interval: 60);
-      gate.phone = gaming;
-      clock.advance(const Duration(minutes: 60)); // 10:00: all three due
-      await brain.tick();
-      expect(await data.deferredQueue.getPending(), hasLength(3));
+    test(
+      'water, stretch and bedtime held: only water comes back, the others stay listed',
+      () async {
+        // Bedtime must come after the others: from bedtime on, water and stretch pause (D21).
+        await addSoft(ReminderKind.stretch, interval: 60);
+        await addSoft(ReminderKind.bedtime, time: 10 * 60 + 30);
+        await addSoft(ReminderKind.water, interval: 60);
+        gate.phone = gaming;
+        clock.advance(const Duration(minutes: 90)); // 10:30: all three due
+        await brain.tick();
+        expect(await data.deferredQueue.getPending(), hasLength(3));
 
-      await freeChecks(2);
-      expect(gate.shownRequests, hasLength(1));
-      expect(
-        OjoDialogue.welcomeBackLines[ReminderKind.water],
-        contains(gate.shownRequests.single.text),
-      );
-      await overlay(OverlayEvent.actionTapped);
+        await freeChecks(2);
+        expect(gate.shownRequests, hasLength(1));
+        expect(
+          OjoDialogue.welcomeBackLines[ReminderKind.water],
+          contains(gate.shownRequests.single.text),
+        );
+        await overlay(OverlayEvent.actionTapped);
 
-      await freeChecks(5);
-      expect(gate.shownRequests, hasLength(1), reason: 'passed over: no peek');
-      expect(await data.deferredQueue.getPending(), hasLength(2), reason: 'still listed');
-    });
+        await freeChecks(5);
+        expect(
+          gate.shownRequests,
+          hasLength(1),
+          reason: 'passed over: no peek',
+        );
+        expect(
+          await data.deferredQueue.getPending(),
+          hasLength(2),
+          reason: 'still listed',
+        );
+      },
+    );
 
     test('an expired held nudge never comes back and is removed', () async {
       await addSoft(ReminderKind.bedtime, time: 10 * 60);
@@ -279,4 +291,139 @@ void main() {
       expect(await data.deferredQueue.getPending(), isEmpty, reason: 'purged');
     });
   });
+
+  group('waiting in line, missed and leftover nudges (US3, FR-002, FR-006, D24)', () {
+    test(
+      'stretch due while the water bubble is up waits, then peeks once OJO is free',
+      () async {
+        await addSoft(ReminderKind.water, interval: 60);
+        final stretch = await addSoft(ReminderKind.stretch, interval: 60);
+        clock.advance(const Duration(minutes: 60));
+        await brain.tick();
+        expect(
+          gate.shownRequests,
+          hasLength(1),
+          reason: 'one bubble at a time',
+        );
+        expect(await statusOf(stretch), ReminderInstanceStatus.pending);
+        expect(
+          await data.deferredQueue.getPending(),
+          isEmpty,
+          reason: 'not stored (D24)',
+        );
+
+        await overlay(OverlayEvent.actionTapped);
+        clock.advance(const Duration(minutes: 1));
+        await brain.tick();
+
+        expect(gate.shownRequests, hasLength(2));
+        expect(
+          OjoDialogue.dayLines[ReminderKind.stretch],
+          contains(gate.shownRequests.last.text),
+        );
+        expect(await statusOf(stretch), ReminderInstanceStatus.shown);
+      },
+    );
+
+    test(
+      'a second reminder of the same type while one is up is dropped (D17)',
+      () async {
+        await addSoft(ReminderKind.water, interval: 60);
+        final secondWater = await addSoft(ReminderKind.water, interval: 60);
+        clock.advance(const Duration(minutes: 60));
+        await brain.tick();
+
+        expect(gate.shownRequests, hasLength(1));
+        expect(await statusOf(secondWater), ReminderInstanceStatus.dismissed);
+      },
+    );
+
+    test(
+      'the bubble cannot be shown: the nudge waits and is shown on the next check',
+      () async {
+        final water = await addSoft(ReminderKind.water, interval: 60);
+        gate.overlayBroken = true;
+        clock.advance(const Duration(minutes: 60));
+        await brain.tick();
+        expect(gate.shownRequests, isEmpty);
+        expect(await statusOf(water), ReminderInstanceStatus.pending);
+
+        gate.overlayBroken = false;
+        clock.advance(const Duration(minutes: 1));
+        await brain.tick();
+
+        expect(gate.shownRequests, hasLength(1));
+        expect(await statusOf(water), ReminderInstanceStatus.shown);
+      },
+    );
+
+    test(
+      'a reminder missed long ago is recorded as dismissed, not shown (D22)',
+      () async {
+        final bedtime = await addSoft(ReminderKind.bedtime, time: 10 * 60);
+        clock.advance(
+          const Duration(hours: 3, minutes: 30),
+        ); // 12:30, due was 10:00
+
+        await brain.tick();
+
+        expect(gate.shownRequests, isEmpty);
+        expect(await statusOf(bedtime), ReminderInstanceStatus.dismissed);
+      },
+    );
+
+    test(
+      'an instance left open by an earlier run is closed, so the reminder is not stuck',
+      () async {
+        final water = await addSoft(ReminderKind.water, interval: 60);
+        await data.reminders.createInstance(
+          ReminderInstanceDraft(
+            reminderId: water.id,
+            scheduledFor: at(9),
+            status: ReminderInstanceStatus.shown,
+            updatedAt: at(9),
+          ),
+        );
+        clock.advance(const Duration(minutes: 5));
+
+        await brain.tick();
+        expect(await statusOf(water), ReminderInstanceStatus.dismissed);
+
+        clock.advance(const Duration(minutes: 60));
+        await brain.tick();
+        expect(
+          gate.shownRequests,
+          hasLength(1),
+          reason: 'the rhythm continues',
+        );
+      },
+    );
+  });
+
+  test(
+    'the brain passes the bedtime time on: no water after bedtime (D21)',
+    () async {
+      await addSoft(ReminderKind.bedtime, time: 9 * 60 + 30);
+      await addSoft(ReminderKind.water, interval: 60);
+      clock.advance(const Duration(minutes: 30)); // 09:30 bedtime shows
+      await brain.tick();
+      await overlay(OverlayEvent.retracted); // ignored: one retry at 09:40
+      clock.advance(const Duration(minutes: 10));
+      await brain.tick();
+      await overlay(OverlayEvent.retracted); // ignored again: OJO gives up
+
+      clock.advance(const Duration(minutes: 20)); // 10:00 water would be due
+      await brain.tick();
+
+      final waterLines = {
+        ...OjoDialogue.dayLines[ReminderKind.water]!,
+        ...OjoDialogue.nightLines[ReminderKind.water]!,
+      };
+      expect(
+        gate.shownRequests.where((b) => waterLines.contains(b.text)),
+        isEmpty,
+        reason: 'water is paused after bedtime',
+      );
+    },
+  );
 }

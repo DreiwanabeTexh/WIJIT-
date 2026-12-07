@@ -117,6 +117,7 @@ class OjoStateMachine {
 
   /// The nudge OJO is handling (peeking, awaiting a response, or snoozed).
   OjoNudge? _current;
+  OjoNudge? get current => _current;
   DateTime? _snoozeUntil;
 
   /// D14: each nudge gets one retry after being ignored.

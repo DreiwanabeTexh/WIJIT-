@@ -49,6 +49,10 @@ class OjoBrain {
   /// When a held nudge last came back; older held ones are passed over (D11).
   DateTime? _lastResurface;
 
+  /// Nudges OJO held for its own reasons (busy, overlay failed): they wait here,
+  /// in memory, not in the stored queue (D24).
+  final _line = <OjoNudge>[];
+
   /// Work runs one job at a time, so a tick and a bubble event never interleave.
   Future<void> _work = Future.value();
 
@@ -90,11 +94,23 @@ class OjoBrain {
     _freeStreak = reason == null ? _freeStreak + 1 : 0;
     await _queue.purgeExpired(_clock.now()); // D7: stale held nudges go away
     await _perform(_machine.check(reason));
+    await _offerLine(reason);
     // D25: a held nudge comes back only after two free checks in a row.
     if (_freeStreak >= 2 && _machine.state == OjoState.idle) {
       await _resurface();
     }
     await _scheduleDue(reason);
+  }
+
+  /// Offers the waiting line once OJO is free. A nudge that cannot go yet goes
+  /// back in line for the next check, so this never loops.
+  Future<void> _offerLine(SuppressionReason? reason) async {
+    if (_machine.state != OjoState.idle || _line.isEmpty) return;
+    final waiting = [..._line];
+    _line.clear();
+    for (final nudge in waiting) {
+      await _perform(_machine.nudgeDue(nudge, reason));
+    }
   }
 
   /// D8: shows one held nudge (the best one, D12) with a welcome-back line.
@@ -159,12 +175,42 @@ class OjoBrain {
   Future<void> _scheduleDue(SuppressionReason? reason) async {
     final now = _clock.now();
     final enabled = await _reminders.getEnabled();
+    final bedtime = enabled
+        .where(
+          (r) =>
+              r.kind == ReminderKind.bedtime &&
+              r.priority == ReminderPriority.soft &&
+              r.timeOfDayMinutes != null,
+        )
+        .firstOrNull;
     for (final reminder in enabled) {
+      var latest = await _reminders.getLatestInstance(reminder.id);
+      if (latest != null && _isLeftover(latest)) {
+        // Left open by an earlier run: close it so the reminder is not stuck.
+        await _reminders.updateInstanceStatus(
+          latest.id,
+          ReminderInstanceStatus.dismissed,
+          updatedAt: now,
+        );
+        latest = await _reminders.getLatestInstance(reminder.id);
+      }
       final decision = decideSchedule(
         reminder: reminder,
-        latest: await _reminders.getLatestInstance(reminder.id),
+        latest: latest,
         now: now,
+        bedtimeMinutes: bedtime?.timeOfDayMinutes,
       );
+      if (decision is Missed) {
+        // D22: too old to show; recording it also restarts the rhythm.
+        await _reminders.createInstance(
+          ReminderInstanceDraft(
+            reminderId: reminder.id,
+            scheduledFor: decision.scheduledFor,
+            status: ReminderInstanceStatus.dismissed,
+            updatedAt: now,
+          ),
+        );
+      }
       if (decision is Due) {
         final instance = await _reminders.createInstance(
           ReminderInstanceDraft(
@@ -184,15 +230,36 @@ class OjoBrain {
     }
   }
 
+  /// An open instance that OJO is not handling right now.
+  bool _isLeftover(ReminderInstance instance) {
+    const open = {
+      ReminderInstanceStatus.pending,
+      ReminderInstanceStatus.shown,
+      ReminderInstanceStatus.snoozed,
+    };
+    if (!open.contains(instance.status)) return false;
+    final inHand = {
+      _machine.current?.instanceId,
+      for (final n in _line) n.instanceId,
+    };
+    return !inHand.contains(instance.id);
+  }
+
   /// Carries out what the state machine asked for.
   Future<void> _perform(List<OjoEffect> effects) async {
     for (final effect in effects) {
       final nudge = effect.nudge;
       switch (effect) {
         case ShowBubble():
-          await _gate.showOverlay(
-            _dialogue.bubbleFor(nudge, _clock.now(), _corner),
-          );
+          try {
+            await _gate.showOverlay(
+              _dialogue.bubbleFor(nudge, _clock.now(), _corner),
+            );
+          } catch (_) {
+            // D16: no bubble (for example, the overlay permission was turned off).
+            await _perform(_machine.overlayFailed());
+            continue;
+          }
           await _setStatus(nudge, ReminderInstanceStatus.shown);
           await _perform(_machine.overlayShown());
         case NudgeActed():
@@ -210,9 +277,13 @@ class OjoBrain {
         case NudgeRetracted():
           await _setStatus(nudge, ReminderInstanceStatus.retracted);
         case HoldNudge(:final reason, :final cause):
-          if (cause == HoldCause.busyPhone) await _queueHeld(nudge, reason!);
+          if (cause == HoldCause.busyPhone) {
+            await _queueHeld(nudge, reason!);
+          } else {
+            _line.add(nudge); // D24: OJO's own reasons wait in line
+          }
         case DropNudge():
-          break;
+          await _setStatus(nudge, ReminderInstanceStatus.dismissed);
       }
     }
   }
