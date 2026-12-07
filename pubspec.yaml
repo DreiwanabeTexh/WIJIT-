@@ -38,6 +38,7 @@ dependencies:
   sqlite3_flutter_libs: ^0.6.0+eol
   path_provider: ^2.1.6
   path: ^1.9.1
+  lucide_icons_flutter: ^4.0.5
 
 dev_dependencies:
   flutter_test:
@@ -73,6 +74,30 @@ flutter:
   # OJO's poses (provisional placeholders, replaced by Assets 2 under the same file names).
   assets:
     - assets/ojo/
+    - assets/brand/
+
+  # Fonts from the Assets team's design. Sinar Grotesk Condensed: the Figma export only
+  # carries a subset (Assets 1 to supply the licensed full font); missing glyphs fall back.
+  fonts:
+    - family: Concert One
+      fonts:
+        - asset: assets/fonts/ConcertOne-Regular.ttf
+    - family: Sinar Grotesk
+      fonts:
+        - asset: assets/fonts/SinarGroteskCondensed-Light.otf
+          weight: 300
+        - asset: assets/fonts/SinarGroteskCondensed-Regular.otf
+          weight: 400
+        - asset: assets/fonts/SinarGroteskCondensed-Medium.otf
+          weight: 500
+        - asset: assets/fonts/SinarGroteskCondensed-MediumItalic.otf
+          weight: 500
+          style: italic
+        - asset: assets/fonts/SinarGroteskCondensed-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/SinarGroteskCondensed-SemiBoldItalic.otf
+          weight: 600
+          style: italic
 
   # To add assets to your application, add an assets section, like this:
   # assets:

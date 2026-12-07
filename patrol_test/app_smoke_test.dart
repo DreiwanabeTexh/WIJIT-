@@ -4,9 +4,14 @@ import 'package:patrol/patrol.dart';
 import 'package:wijit/main.dart';
 
 void main() {
-  patrolTest('app launches and shows the home scaffold', ($) async {
-    await $.pumpWidgetAndSettle(const MyApp());
+  patrolTest('app launches into the home scaffold or the first-run welcome', (
+    $,
+  ) async {
+    // Not pumpAndSettle: OJO floats forever, so the frame never "settles".
+    await $.pumpWidget(const MyApp());
+    await $.pump(const Duration(seconds: 3));
 
-    expect($(Scaffold), findsOneWidget);
+    expect($(MyHomePage), findsOneWidget);
+    expect($(Scaffold), findsWidgets);
   });
 }
