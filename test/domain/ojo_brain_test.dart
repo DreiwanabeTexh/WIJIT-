@@ -523,4 +523,114 @@ void main() {
       expect(gate.shownRequests, hasLength(1));
     });
   });
+
+  group('screen time (task B, D6, D7, D30)', () {
+    // 45 min of unbroken use; the phone was unlocked at 09:00.
+    ContextSnapshot using(DateTime since, {bool game = false}) =>
+        ContextSnapshot(
+          foregroundPackage: game ? 'com.example.game' : 'com.example.notes',
+          isGameLikely: game,
+          isFullscreenLandscapeVideo: false,
+          isInCall: false,
+          isDnd: false,
+          screenOnSince: since,
+        );
+    final screenLines = {
+      ...OjoDialogue.dayLines[ReminderKind.screenTime]!,
+      ...OjoDialogue.nightLines[ReminderKind.screenTime]!,
+    };
+    int screenBubbles() =>
+        gate.shownRequests.where((b) => screenLines.contains(b.text)).length;
+    Future<void> after(int minutes) async {
+      clock.advance(Duration(minutes: minutes));
+      await brain.tick();
+    }
+
+    late Reminder screen;
+    setUp(() async {
+      screen = await addSoft(ReminderKind.screenTime, interval: 45);
+      gate.phone = using(at(9));
+    });
+
+    test('not before 45 minutes, then one break bubble', () async {
+      await after(44);
+      expect(screenBubbles(), 0);
+      await after(1);
+      expect(screenBubbles(), 1);
+      expect(gate.shownRequests.single.actionLabel, 'In a bit');
+    });
+
+    test('once per session, then again after a new unlock', () async {
+      await after(45);
+      await overlay(OverlayEvent.retracted); // ignored: one retry
+      await after(15);
+      await overlay(OverlayEvent.retracted); // ignored again: gives up
+      await after(60);
+      expect(screenBubbles(), 2, reason: 'the bubble and its one retry');
+
+      gate.phone = using(clock.now()); // locked and unlocked
+      await after(44);
+      expect(screenBubbles(), 2);
+      await after(1);
+      expect(screenBubbles(), 3);
+    });
+
+    test('"In a bit" in the same session peeks again', () async {
+      await after(45);
+      await overlay(OverlayEvent.actionTapped);
+      expect(await statusOf(screen), ReminderInstanceStatus.snoozed);
+      await after(15);
+      expect(screenBubbles(), 2);
+    });
+
+    test(
+      '"In a bit", then lock and unlock: the old one is forgotten',
+      () async {
+        await after(45);
+        await overlay(OverlayEvent.actionTapped);
+        gate.phone = using(clock.now().add(const Duration(minutes: 5)));
+        await after(15);
+        expect(screenBubbles(), 1);
+        expect(await statusOf(screen), ReminderInstanceStatus.dismissed);
+      },
+    );
+
+    test('due during a game: never queued, peeks once free (D30)', () async {
+      gate.phone = using(at(9), game: true);
+      await after(45);
+      expect(screenBubbles(), 0);
+      expect(await data.deferredQueue.getPending(now: clock.now()), isEmpty);
+
+      gate.phone = using(at(9));
+      await after(1);
+      expect(screenBubbles(), 1);
+    });
+
+    test(
+      'due during a game, then a new unlock: the old one never shows',
+      () async {
+        gate.phone = using(at(9), game: true);
+        await after(45);
+        gate.phone = using(clock.now());
+        await after(1);
+        expect(screenBubbles(), 0);
+      },
+    );
+
+    test('due while the water bubble is up: peeks right after it', () async {
+      await addSoft(ReminderKind.water, interval: 45);
+      await after(45);
+      await overlay(OverlayEvent.actionTapped); // water done
+      await after(1);
+      expect(screenBubbles(), 1);
+    });
+
+    test('outside its active hours: no bubble', () async {
+      settings.value = userSettings(
+        hours: {screen.id: ActiveHours(12 * 60, 17 * 60)},
+      );
+      await after(60);
+      expect(screenBubbles(), 0);
+    });
+  });
 }

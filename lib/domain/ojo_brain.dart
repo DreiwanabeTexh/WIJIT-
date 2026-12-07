@@ -8,6 +8,7 @@ import '../data/repositories/quiet_apps_repository.dart';
 import '../data/repositories/reminder_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../platform/context_gate.dart';
+import '../platform/context_snapshot.dart';
 import '../platform/nudge_settings.dart';
 import '../platform/overlay_request.dart';
 import 'clock.dart';
@@ -56,6 +57,10 @@ class OjoBrain {
   /// When a held nudge last came back; older held ones are passed over (D11).
   DateTime? _lastResurface;
 
+  /// The screen-on time of the session the current screen-time nudge belongs
+  /// to; a different one means the phone was locked since (task B, D30).
+  DateTime? _screenSession;
+
   /// Nudges OJO held for its own reasons (busy, overlay failed): they wait here,
   /// in memory, not in the stored queue (D24).
   final _line = <OjoNudge>[];
@@ -99,7 +104,11 @@ class OjoBrain {
   Future<void> _tick() async {
     _user = await _userSettings.read();
     // One look at the phone per tick (research R3).
-    final reason = await _phoneBusyReason();
+    final snapshot = await _gate.snapshot();
+    final reason = await _phoneBusyReason(snapshot);
+    if (snapshot.screenOnSince != _screenSession) {
+      await _perform(_machine.endScreenSession());
+    }
     _freeStreak = reason == null ? _freeStreak + 1 : 0;
     await _queue.purgeExpired(_clock.now()); // D7: stale held nudges go away
     await _perform(_machine.check(reason));
@@ -108,7 +117,7 @@ class OjoBrain {
     if (_freeStreak >= 2 && _machine.state == OjoState.idle) {
       await _resurface();
     }
-    await _scheduleDue(reason);
+    await _scheduleDue(reason, snapshot.screenOnSince);
   }
 
   /// Offers the waiting line once OJO is free. A nudge that cannot go yet goes
@@ -174,15 +183,19 @@ class OjoBrain {
   }
 
   /// The suppression policy's answer for a soft nudge right now (null = free).
-  Future<SuppressionReason?> _phoneBusyReason() async => suppressionReason(
-    snapshot: await _gate.snapshot(),
-    priority: ReminderPriority.soft,
-    quietApps: await _quietApps.getPackageNames(),
-    settings: _user,
-  );
+  Future<SuppressionReason?> _phoneBusyReason(ContextSnapshot snapshot) async =>
+      suppressionReason(
+        snapshot: snapshot,
+        priority: ReminderPriority.soft,
+        quietApps: await _quietApps.getPackageNames(),
+        settings: _user,
+      );
 
   /// Asks the scheduler (spec 002) about every enabled reminder.
-  Future<void> _scheduleDue(SuppressionReason? reason) async {
+  Future<void> _scheduleDue(
+    SuppressionReason? reason,
+    DateTime? screenOnSince,
+  ) async {
     final now = _clock.now();
     final enabled = await _reminders.getEnabled();
     final bedtime = enabled
@@ -210,6 +223,7 @@ class OjoBrain {
         now: now,
         bedtimeMinutes: bedtime?.timeOfDayMinutes,
         activeHours: _user.activeHoursFor(reminder.id),
+        screenOnSince: screenOnSince,
       );
       if (decision is Missed) {
         // D22: too old to show; recording it also restarts the rhythm.
@@ -223,6 +237,12 @@ class OjoBrain {
         );
       }
       if (decision is Due) {
+        // D30: screen time is never queued or held in line. It waits, with no
+        // instance yet, until the phone and OJO are free in the same session.
+        if (reminder.kind == ReminderKind.screenTime) {
+          if (reason != null || _machine.current != null) continue;
+          _screenSession = screenOnSince;
+        }
         final instance = await _reminders.createInstance(
           ReminderInstanceDraft(
             reminderId: reminder.id,
