@@ -43,8 +43,18 @@ These settings live in `UiPrefs`, a JSON file in the app's private storage. Dev 
 - **Concert One** is under the SIL Open Font License, so bundling it is fine.
 - **Sinar Grotesk Condensed** has an **unknown license**. Please confirm we may bundle it. The Figma export ships only a **74-glyph subset**, which lacks `:` `'` `“` `·` `–`. Those characters fall back to the default font. If you have the full font files, drop them into `assets/fonts/` under the same names.
 
+## Checked so far
+
+- `flutter test`: 348 passing, `dart analyze` clean.
+- Run by hand on the Pixel 8 emulator (Android 16, debug build):
+  - onboarding works end to end, including the real "Display over other apps" grant: it shows Granted after returning
+  - home shows the saved name and the seeded reminders
+  - the Reminders, Notes & Timers, Settings and Add reminder screens open
+  - "Test a peek" shows the restyled overlay bubble over the app
+  - Screenshots stayed local and were not committed.
+
 ## Not verified yet
 
-- Nothing has been run on a phone or emulator. The widget tests (`flutter test`) pass, but no one has compared the screens against Figma side by side.
-- The Patrol tests (`patrol_test/`) were updated for the new onboarding flow but have not been run.
-- The restyled overlay bubble has only been checked in widget tests at the real window size (340 × 96 dp).
+- Not run on a real phone. Not compared side by side with every Figma frame. Not every button was tapped on the emulator: edit sheets, timers, the queue with real items and Quiet Apps were not exercised by hand. Widget tests cover the main paths.
+- The Patrol tests (`patrol_test/`) were updated for the new onboarding but have not been run.
+- Dark mode was only checked in widget tests.
