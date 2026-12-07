@@ -172,9 +172,17 @@ Each entry gives the decision, the options considered, and why.
   one: shown once if it is still within its expiry (D7), skipped otherwise.
 - **Why:** it reuses the expiry rule Dev 2 already chose, so there is one idea of "too old".
 
+### D23. Timed custom reminders expire after 2 hours
+- **Options:** the AI's default (2 h, like bedtime) · something else.
+- **Chosen:** confirmed by Dev 2: daily, weekly and one-off soft custom reminders go stale 2 h after
+  their time. Interval custom reminders expire at their next due time, like water.
+- **Why:** one rule for every reminder with a set time.
+
 ## Agreements and hand-offs (checkpoint 1)
 - **Assets 2** agreed the pose mapping in `dev2-state-diagram.md` (2026-12-07). The pose keys stay
   `idle, peek, talk, happy, sleepy, shh`.
 - **Dev 1** will add a "screen on / unlocked since" fact for the screen-time nudge (D6) after Dev 2's
   part is done.
 - **Dev 3** has been told that the screen-time number means continuous minutes (D6).
+- **Dev 3** has been told (2026-12-08) that `AppSettings.hardRemindersBypassDnd` defaults to `false`
+  but is unused, while hard reminders always bypass DND (D9).
