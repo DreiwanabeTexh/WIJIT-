@@ -20,7 +20,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 
 ## Milestone 2: Logic and Gaming Gate (PDF Phase 2)
 - [ ] 002 reminder scheduler (soft vs hard)
-- [ ] 003 OJO FSM + dialogue selection (pure Dart)
+- [x] 003 OJO FSM + dialogue selection (pure Dart)
 - [ ] 006 deferred queue (suppressed soft nudges resurface later)
 - [ ] Suppression verified for: game, fullscreen video, call, DND
 - **Exit:** zero soft nudges during a game session in manual + Patrol test; queue shows them afterwards.
@@ -45,7 +45,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 |---|---|---|---|---|
 | 001 | drift data model | none | Dev 3 | done |
 | 002 | reminder scheduler | 001 | Dev 2 | todo |
-| 003 | OJO FSM + dialogue | none | Dev 2 | todo |
+| 003 | OJO FSM + dialogue | none | Dev 2 | done |
 | 004 | context_gate bridge | none | Dev 1 | done |
 | 005 | overlay engine | 004, ADR-0001 | Dev 1 | done |
 | 006 | deferred queue | 001, 002, 004 | Dev 2 | todo |
