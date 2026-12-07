@@ -118,4 +118,81 @@ void main() {
       });
     }
   });
+
+  group('ignored bubbles and snoozes (US2 scenarios 5-7, D14)', () {
+    const snooze = Duration(minutes: 15);
+
+    test('the first ignore snoozes the nudge for one retry', () {
+      showBubble(water);
+
+      final effects = ojo.overlayEvent(OverlayEvent.retracted);
+
+      expect(ojo.state, OjoState.snoozed);
+      expect(effects, [
+        isA<NudgeSnoozed>().having((e) => e.until, 'until', start.add(snooze)),
+      ]);
+    });
+
+    test('before the snooze time a check does nothing', () {
+      showBubble(water);
+      ojo.overlayEvent(OverlayEvent.retracted);
+      clock.advance(snooze - const Duration(seconds: 1));
+
+      expect(ojo.check(null), isEmpty);
+      expect(ojo.state, OjoState.snoozed);
+    });
+
+    test('after the snooze time, a check while free peeks again', () {
+      showBubble(water);
+      ojo.overlayEvent(OverlayEvent.retracted);
+      clock.advance(snooze);
+
+      final effects = ojo.check(null);
+
+      expect(ojo.state, OjoState.peeking);
+      expect(effects, [isA<ShowBubble>().having((e) => e.nudge, 'nudge', water)]);
+    });
+
+    test('a second ignore gives up: retracted, then idle', () {
+      showBubble(water);
+      ojo.overlayEvent(OverlayEvent.retracted);
+      clock.advance(snooze);
+      ojo.check(null);
+      ojo.overlayShown();
+
+      final effects = ojo.overlayEvent(OverlayEvent.retracted);
+
+      expect(ojo.state, OjoState.idle);
+      expect(effects, [
+        isA<NudgeRetracted>().having((e) => e.nudge, 'nudge', water),
+      ]);
+    });
+
+    test('a nudge tapped "In a bit" still gets its one retry when ignored later', () {
+      showBubble(bedtime);
+      ojo.overlayEvent(OverlayEvent.actionTapped); // snoozed by the tap
+      clock.advance(snooze);
+      ojo.check(null);
+      ojo.overlayShown();
+
+      final effects = ojo.overlayEvent(OverlayEvent.retracted);
+
+      expect(ojo.state, OjoState.snoozed);
+      expect(effects, [isA<NudgeSnoozed>()]);
+    });
+
+    test('the retry count starts fresh for the next nudge', () {
+      showBubble(water);
+      ojo.overlayEvent(OverlayEvent.retracted);
+      clock.advance(snooze);
+      ojo.check(null);
+      ojo.overlayShown();
+      ojo.overlayEvent(OverlayEvent.retracted); // gave up on water
+
+      showBubble(stretch);
+      final effects = ojo.overlayEvent(OverlayEvent.retracted);
+
+      expect(effects, [isA<NudgeSnoozed>()]);
+    });
+  });
 }
