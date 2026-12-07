@@ -128,6 +128,11 @@ class WjColors extends ThemeExtension<WjColors> {
 abstract final class WjFonts {
   static const display = 'Concert One';
   static const sans = 'Sinar Grotesk';
+
+  /// The Sinar Grotesk files we have (a trial, personal use only) carry just 74
+  /// characters, so missing ones such as `:` `'` `·` `–` come from Barlow Semi
+  /// Condensed (OFL), a close match, instead of Android's default font.
+  static const sansFallback = ['Barlow Semi Condensed'];
 }
 
 /// Type scale (`t-*` classes in the design).
@@ -150,18 +155,21 @@ abstract final class WjText {
   );
   static const subhead = TextStyle(
     fontFamily: WjFonts.sans,
+    fontFamilyFallback: WjFonts.sansFallback,
     fontSize: 19,
     height: 23 / 19,
     fontWeight: FontWeight.w600,
   );
   static const body = TextStyle(
     fontFamily: WjFonts.sans,
+    fontFamilyFallback: WjFonts.sansFallback,
     fontSize: 17,
     height: 23 / 17,
     fontWeight: FontWeight.w400,
   );
   static const label = TextStyle(
     fontFamily: WjFonts.sans,
+    fontFamilyFallback: WjFonts.sansFallback,
     fontSize: 15.5,
     height: 19 / 15.5,
     fontWeight: FontWeight.w500,
@@ -169,12 +177,14 @@ abstract final class WjText {
   );
   static const caption = TextStyle(
     fontFamily: WjFonts.sans,
+    fontFamilyFallback: WjFonts.sansFallback,
     fontSize: 14,
     height: 18 / 14,
     fontWeight: FontWeight.w400,
   );
   static const overline = TextStyle(
     fontFamily: WjFonts.sans,
+    fontFamilyFallback: WjFonts.sansFallback,
     fontSize: 12.5,
     height: 16 / 12.5,
     fontWeight: FontWeight.w600,
@@ -203,6 +213,7 @@ ThemeData buildWjTheme(WjColors c) {
     colorScheme: scheme,
     scaffoldBackgroundColor: c.bg,
     fontFamily: WjFonts.sans,
+    fontFamilyFallback: WjFonts.sansFallback,
     extensions: [c],
     splashFactory: InkSparkle.splashFactory,
     textSelectionTheme: TextSelectionThemeData(
