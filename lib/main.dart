@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,14 +7,21 @@ import 'package:flutter/services.dart';
 // on other FlutterEngines, in release builds.
 import 'app_data.dart';
 import 'background/background_entrypoint.dart'; // ignore: unused_import
-import 'overlay/ojo_poses.dart';
+import 'data/wijit_data.dart';
+import 'domain/clock.dart';
 import 'overlay/overlay_entrypoint.dart'; // ignore: unused_import
+import 'platform/alarm_scheduler.dart';
 import 'platform/context_gate.dart';
+import 'platform/installed_apps.dart';
+import 'platform/method_channel_alarm_scheduler.dart';
 import 'platform/method_channel_context_gate.dart';
-import 'platform/overlay_event.dart';
-import 'platform/overlay_request.dart';
-import 'ui/onboarding/permission_screens.dart';
-import 'ui/onboarding/permission_view_model.dart';
+import 'platform/method_channel_installed_apps.dart';
+import 'ui/app/app_controller.dart';
+import 'ui/app/ui_prefs.dart';
+import 'ui/screens/home_shell.dart';
+import 'ui/screens/onboarding/onboarding_flow.dart';
+import 'ui/theme/wj_theme.dart';
+import 'ui/widgets/wj_widgets.dart';
 
 /// Kept for the life of the app so its alarm listener stays attached (see [openAppData]).
 AppData? appData;
@@ -23,198 +29,157 @@ AppData? appData;
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const MyApp());
-  // Not awaited: the first screen never waits on storage. Opens the shared database, seeds the
-  // defaults on the first run, and re-arms stored hard alarms and medication doses.
-  openAppData().then((data) => appData = data);
+}
+
+/// Opens the shared database (seeding defaults on the first run and re-arming
+/// stored hard alarms and medication doses). Never blocks the first frame.
+Future<WijitData?> _openRealData() async {
+  final data = await openAppData();
+  appData = data;
+  return data?.data;
 }
 
 /// Graded hierarchy: MyApp -> MaterialApp -> MyHomePage -> Scaffold.
 ///
-/// Minimal shell (spec 009): the real Sanctuary hub is spec 007 and replaces
-/// the body of [MyHomePage]; the [gate] wiring and the permission flow stay.
-class MyApp extends StatelessWidget {
-  const MyApp({super.key, this.gate});
+/// Every dependency defaults to the real Android bridge; tests pass fakes.
+class MyApp extends StatefulWidget {
+  const MyApp({
+    super.key,
+    this.gate,
+    this.prefsStore,
+    this.openData,
+    this.alarmScheduler,
+    this.installedApps,
+    this.clock = const SystemClock(),
+  });
 
-  /// Defaults to the real Android bridge; tests pass a `FakeContextGate`.
   final ContextGate? gate;
+  final PrefsStore? prefsStore;
+  final Future<WijitData?> Function()? openData;
+  final AlarmScheduler? alarmScheduler;
+  final InstalledApps? installedApps;
+  final Clock clock;
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  AppController? _app;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    final prefs = await UiPrefs.load(widget.prefsStore ?? FilePrefsStore());
+    if (!mounted) return;
+    final app = AppController(
+      gate: widget.gate ?? MethodChannelContextGate(),
+      prefs: prefs,
+      alarmScheduler: widget.alarmScheduler ?? MethodChannelAlarmScheduler(),
+      installedApps: widget.installedApps ?? MethodChannelInstalledApps(),
+      clock: widget.clock,
+    );
+    setState(() => _app = app);
+    // Not awaited by the first screen: storage opens in the background.
+    unawaited((widget.openData ?? _openRealData)().then(app.attach));
+  }
+
+  @override
+  void dispose() {
+    _app?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    final app = _app;
+    MaterialApp material(bool dark) => MaterialApp(
       title: 'WIJIT',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: MyHomePage(title: 'WIJIT', gate: gate),
+      debugShowCheckedModeBanner: false,
+      theme: buildWjTheme(WjColors.light),
+      darkTheme: buildWjTheme(WjColors.dark),
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      home: MyHomePage(title: 'WIJIT', ready: app != null),
+    );
+    if (app == null) return material(false);
+    return ListenableBuilder(
+      listenable: app.prefs,
+      builder: (context, _) =>
+          AppScope(controller: app, child: material(app.prefs.dark)),
     );
   }
 }
 
 class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title, this.gate});
+  const MyHomePage({super.key, required this.title, this.ready = true});
 
   final String title;
-  final ContextGate? gate;
+
+  /// False for the first moment while preferences load (a plain purple splash).
+  final bool ready;
 
   @override
   State<MyHomePage> createState() => _MyHomePageState();
 }
 
 class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
-  late final ContextGate _gate;
-  late final PermissionViewModel _permissions;
-  StreamSubscription<OverlayEvent>? _events;
-  String? _lastBubble;
-  bool _background = false;
-
-  /// Debug builds only: the pose picked with the chips (null = the default poses).
-  String? _debugPose;
+  bool _started = false;
 
   @override
   void initState() {
     super.initState();
-    _gate = widget.gate ?? MethodChannelContextGate();
-    _permissions = PermissionViewModel(_gate);
-    _permissions.refresh(); // reads only; never requests
-    _refreshBackground();
     WidgetsBinding.instance.addObserver(this);
-    _events = _gate.overlayEvents.listen((e) {
-      if (!mounted) return;
-      setState(() {
-        _lastBubble = switch (e) {
-          OverlayEvent.actionTapped => 'you tapped the button',
-          OverlayEvent.retracted => 'it left on its own',
-        };
-      });
-    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.ready && !_started) {
+      _started = true;
+      final app = AppScope.read(context);
+      app.permissions.refresh(); // reads only; never requests
+      app.refreshBackground();
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _events?.cancel();
-    _permissions.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Back from system settings (or anywhere): re-check both permissions.
-    if (state == AppLifecycleState.resumed) {
-      _permissions.onResumed();
-      _refreshBackground();
-    }
-  }
-
-  Future<void> _refreshBackground() async {
-    final running = await _gate.isBackgroundRunning();
-    if (mounted) setState(() => _background = running);
-  }
-
-  Future<void> _setBackground(bool on) async {
-    try {
-      if (on) {
-        await _gate.startBackground();
-      } else {
-        await _gate.stopBackground();
-      }
-      if (mounted) setState(() => _background = on);
-    } on PlatformException {
-      _say(on ? 'Could not start background mode.' : 'Could not stop it.');
-    }
-  }
-
-  void _say(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _showOjo() async {
-    if (!_permissions.canShowOverlay) {
-      _say('OJO needs "Display over other apps" to appear. '
-          'Tap it in the list above to turn it on.');
-      return;
-    }
-    try {
-      await _gate.showOverlay(OverlayRequest(
-        pose: _debugPose ?? nudgePose,
-        text: 'Had some water lately?',
-        actionLabel: 'In a bit',
-        corner: OverlayCorner.bottomLeft,
-      ));
-      _say('OJO is peeking in. Switch to another app to see it.');
-    } on PlatformException catch (e) {
-      _say(e.code == 'no_overlay_permission'
-          ? 'OJO needs "Display over other apps" to appear.'
-          : 'Could not show OJO.');
+    // Back from system settings (or anywhere): re-check permissions and the queue.
+    if (state == AppLifecycleState.resumed && widget.ready) {
+      AppScope.read(context).onResumed();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      body: ListView(
-        padding: const EdgeInsets.all(8),
-        children: [
-          // OJO's picture: provisional art (assets/ojo/), replaced by Assets 2 under the same names.
-          Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 8),
-            child: Center(
-              child: Image.asset(
-                assetForPose(_debugPose ?? restingPose),
-                height: 112,
-                errorBuilder: (context, error, stack) => const SizedBox(height: 112),
-              ),
-            ),
-          ),
-          PermissionsSection(viewModel: _permissions),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: FilledButton(
-              onPressed: _showOjo,
-              child: const Text('Show OJO'),
-            ),
-          ),
-          if (kDebugMode)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Debug: pose for the header and the bubble',
-                      style: Theme.of(context).textTheme.bodySmall),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final pose in ojoPoses)
-                        ChoiceChip(
-                          label: Text(pose),
-                          selected: _debugPose == pose,
-                          onSelected: (on) => setState(() => _debugPose = on ? pose : null),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          SwitchListTile(
-            title: const Text('Keep OJO running in the background'),
-            subtitle: const Text(
-              'So OJO can still peek in after you close the app. A small '
-              'notification shows while it is on. You can turn it off any time.',
-            ),
-            value: _background,
-            onChanged: _setBackground,
-          ),
-          if (_lastBubble != null)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text('Last bubble: $_lastBubble'),
-            ),
-        ],
+    final c = context.wj;
+    if (!widget.ready) {
+      return const Scaffold(
+        backgroundColor: WjColors.purple,
+        body: Center(child: Wordmark(white: true, height: 88)),
+      );
+    }
+    final app = AppScope.of(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: c.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: c.bg,
+        body: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 350),
+          child: app.prefs.onboarded
+              ? const HomeShell(key: ValueKey('home'))
+              : const OnboardingFlow(key: ValueKey('onboarding')),
+        ),
       ),
     );
   }

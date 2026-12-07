@@ -1,6 +1,8 @@
-# OJO art (PROVISIONAL placeholders)
+# OJO art (TEMPORARY)
 
-These six pictures were drawn in code by Dev 1 so the team can see the app before the real art exists. **Assets 2 replaces the files; keep the same names** and nothing else needs to change.
+These six pictures are cut from the team's 3D OJO pose sheet, used until Assets 2's final art is ready. **Assets 2 replaces the files; keep the same names** and nothing else needs to change.
+
+Mapping used from the sheet: idle → `ojo_idle`, happy → `ojo_happy`, excited → `ojo_peek`, cheering → `ojo_talk`, relaxed → `ojo_sleepy`, listening → `ojo_shh`. The app screens also use them (`lib/ui/widgets/ojo.dart`).
 
 | File | When OJO shows it (provisional, Dev 2 confirms from the state machine) |
 |---|---|
@@ -17,4 +19,4 @@ The code that loads them: `assets/ojo/ojo_<pose>.png` in `lib/overlay/overlay_en
 
 The launcher icons in `android/app/src/main/res/mipmap-*/ic_launcher.png` are provisional too.
 
-Regenerate the provisional set: `flutter test tool/art/export_ojo_art_test.dart` (drawing code: `tool/art/ojo_painter.dart`).
+The older code-drawn placeholder set can still be regenerated: `flutter test tool/art/export_ojo_art_test.dart` (drawing code: `tool/art/ojo_painter.dart`).
