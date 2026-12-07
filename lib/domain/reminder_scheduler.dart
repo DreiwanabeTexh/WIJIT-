@@ -38,5 +38,24 @@ ScheduleDecision decideSchedule({
       reminder.kind == ReminderKind.screenTime) {
     return const NotDue();
   }
-  return const NotDue();
+  // An open nudge (pending, shown, snoozed) is still being handled (FR-003).
+  if (latest != null && _isOpen(latest.status)) return const NotDue();
+
+  final due = _nextDue(reminder, latest);
+  if (now.isBefore(due)) return const NotDue();
+  return Due(due);
+}
+
+bool _isOpen(ReminderInstanceStatus status) =>
+    status == ReminderInstanceStatus.pending ||
+    status == ReminderInstanceStatus.shown ||
+    status == ReminderInstanceStatus.snoozed;
+
+/// When the next nudge of [reminder] is due.
+DateTime _nextDue(Reminder reminder, ReminderInstance? latest) {
+  // D20: one interval after the last one was handled, or after it was created.
+  final handledAt = latest == null
+      ? reminder.createdAt
+      : latest.actedAt ?? latest.updatedAt;
+  return handledAt.add(Duration(minutes: reminder.intervalMinutes!));
 }
