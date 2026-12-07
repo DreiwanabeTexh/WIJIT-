@@ -15,6 +15,7 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
 import android.view.Display
@@ -192,8 +193,27 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
             "isFullscreenLandscapeVideo" to isFullscreenLandscapeVideo(),
             "isInCall" to isInCall(),
             "isDnd" to isDnd(),
+            "screenOnSinceMs" to screenOnSince(),
         )
     }
+
+    /** Start of the current unbroken phone use (D6). Needs usage access and Android 9+, else null. */
+    private fun screenOnSince(): Long? = runCatching {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !hasUsageAccess()) return null
+        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val end = System.currentTimeMillis()
+        val events = usm.queryEvents(end - FOREGROUND_LOOKBACK_MS, end)
+        val e = UsageEvents.Event()
+        val list = ArrayList<Pair<Int, Long>>()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(e)
+            if (e.eventType in ScreenSession.SCREEN_INTERACTIVE..ScreenSession.KEYGUARD_HIDDEN) {
+                list.add(e.eventType to e.timeStamp)
+            }
+        }
+        ScreenSession.since(list, pm.isInteractive)
+    }.getOrNull()
 
     /** Latest app with a "resumed" event and no later "paused" event. Needs usage access, else null. */
     private fun foregroundPackage(): String? = runCatching {
