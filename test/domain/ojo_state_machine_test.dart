@@ -3,6 +3,7 @@ import 'package:wijit/data/models/deferred_nudge.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/clock.dart';
 import 'package:wijit/domain/ojo_state_machine.dart';
+import 'package:wijit/platform/overlay_event.dart';
 
 final start = DateTime(2026, 12, 7, 10);
 final water = OjoNudge(reminderId: 1, kind: ReminderKind.water, title: 'Water');
@@ -12,8 +13,30 @@ final screen = OjoNudge(
   title: 'Screen break',
 );
 
+final stretch = OjoNudge(
+  reminderId: 2,
+  kind: ReminderKind.stretch,
+  title: 'Stretch',
+);
+final bedtime = OjoNudge(
+  reminderId: 3,
+  kind: ReminderKind.bedtime,
+  title: 'Bedtime',
+);
+final custom = OjoNudge(
+  reminderId: 9,
+  kind: ReminderKind.custom,
+  title: 'Feed the cat',
+);
+
 late FakeClock clock;
 late OjoStateMachine ojo;
+
+/// Puts [n] on screen: due, allowed, overlay shown.
+void showBubble(OjoNudge n) {
+  ojo.nudgeDue(n, null);
+  ojo.overlayShown();
+}
 
 void main() {
   setUp(() {
@@ -66,5 +89,33 @@ void main() {
         isA<DropNudge>().having((e) => e.nudge, 'nudge', screen),
       ]);
     });
+  });
+
+  group('tapping the button (US2 scenarios 3-4, D13)', () {
+    for (final n in [water, stretch, custom]) {
+      test('${n.kind.name}: a tap means acted, then idle', () {
+        showBubble(n);
+
+        final effects = ojo.overlayEvent(OverlayEvent.actionTapped);
+
+        expect(ojo.state, OjoState.idle);
+        expect(effects, [isA<NudgeActed>().having((e) => e.nudge, 'nudge', n)]);
+      });
+    }
+
+    for (final n in [bedtime, screen]) {
+      test('${n.kind.name}: a tap on "In a bit" snoozes it', () {
+        showBubble(n);
+
+        final effects = ojo.overlayEvent(OverlayEvent.actionTapped);
+
+        expect(ojo.state, OjoState.snoozed);
+        expect(effects, [
+          isA<NudgeSnoozed>()
+              .having((e) => e.nudge, 'nudge', n)
+              .having((e) => e.until, 'until', start.add(const Duration(minutes: 15))),
+        ]);
+      });
+    }
   });
 }
