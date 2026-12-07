@@ -1,4 +1,138 @@
-# Dev 2: your tasks, checkpoints 2 to 7 (with prompts for your AI)
+# Dev 2: your tasks (with prompts for your AI)
+
+## ⭐ START HERE: your next tasks (updated 2026-12-08 by Dev 1)
+
+**Where you are:** checkpoints 1–6 are **done and merged** (PRs #38, #40, #41, #42). Dev 1 wired your `OjoBrain` into the background service (PR #43), and on the emulator OJO now peeks in **on his own** when water is due. Great work.
+
+**First, update your computer:**
+```
+git checkout main
+git pull
+```
+
+**Your next three tasks, in this order.** Each one is **its own branch and its own pull request**:
+
+| # | Task | Branch | Why |
+|---|---|---|---|
+| A | Use the user's settings | `feat/006-user-settings` | Today the brain ignores what the user switched off. For example, Gaming Gate off still silences OJO during games. |
+| B | Screen-time nudge | `feat/002-screen-time` | The scheduler skips screen time while waiting for D6. That fact is now on `main`. |
+| C | Checkpoint 7: Milestone 2 exit | `feat/006-milestone-exit` | Prove "quiet during a game, then the held nudge shows" in a Patrol test and by hand. |
+
+### The pull request rule (every task)
+
+1. **Start each task from a fresh `main`**: `git checkout main`, `git pull`, then `git checkout -b <branch>`. Don't build one branch on top of another (#40–#42 were stacked, which made them conflict).
+2. Write the tests first, run `tool\check.ps1`, and commit in small steps (see [`dev2-git-guide.md`](dev2-git-guide.md)).
+3. Push and **open a pull request**. Pushing a branch alone is not enough, because Dev 1 only sees work that has a pull request.
+   ```
+   git push -u origin <branch>
+   gh pr create --base main --title "feat(006): use the user's settings" --body "What it does, how it was tested"
+   ```
+   Or open github.com, click **Compare & pull request** next to your branch, then **Create pull request**.
+4. Wait for CI to turn green. **Don't merge it yourself.** Dev 1 reviews and merges, then tells you.
+5. Start the next task only after the previous pull request is merged (back to step 1).
+
+---
+
+### Task A: use the user's settings
+
+**Branch:** `feat/006-user-settings` · **Files:** `lib/domain/` and `test/domain/` only
+
+The settings screens already save these, and `lib/platform/nudge_settings.dart` reads them for you (pure Dart, see "What's new" below):
+
+1. **Suppression policy:** add a `NudgeSettings` parameter. Suppress a reason only if its switch is on:
+   - call uses `suppressesCalls`
+   - DND uses `suppressesDnd`
+   - game uses `suppressesGames`
+   - video uses `suppressesVideo`
+   - Quiet Apps use `quietAppsActive`
+
+   With the Gaming Gate off, all of them are `false`, so soft nudges always show. Your D3 rule for unknown facts still applies, but only when that switch is on.
+2. **Scheduler:** a soft reminder is not due outside `activeHoursFor(reminder.id)`. `null` means no limit. Your D21 bedtime pause stays.
+3. **Dialogue:** use `tone` (cheerful, chill or minimal) to pick the line pool, and `poseFor(reminder.id)` for the user's chosen pose.
+4. **`OjoBrain`:** add an optional constructor parameter `NudgeSettingsSource? userSettings` (default: `FixedNudgeSettings(NudgeSettings.defaults())`), so Dev 1's wiring keeps compiling. **Read it on every tick**, not only in `start()`, so a change in the app works right away without a restart. Dev 1 will pass the real `StoredNudgeSettings()` after your PR merges. Don't edit `lib/background/`.
+
+**Decide first (record each as the next D number in `dev2-notes.md`):**
+- **Tone:** is your cheerful buddy (D1) the "cheerful" pool, with new pools for chill (calm) and minimal (very short)? The app's sample lines per tone are in `lib/ui/app/reminder_types.dart` (`lines:`). Copy them if you like; don't import them.
+- **Pose:** does the user's pose pick win over your pose table, and over the night `sleepy` pose?
+- **Button labels:** your brain says water **"On it!"** and bedtime **"In a bit"**, but the app's previews say water **"Done"** and bedtime **"5 more min"**. Pick one wording per kind. Tell Dev 1 if the app's previews should change, since that's Dev 1's code.
+
+**Tests:**
+- every switch off, one by one
+- Gaming Gate off with a game, a call and DND (all shown)
+- a Quiet App with the gate off (shown)
+- outside active hours (not due), inside (due), and a window past midnight
+- each tone gives a line from its own pool
+- the user's pose is used
+- a settings change between two ticks is picked up
+
+**Prompt to paste:**
+```
+I am Dev 2, task A (use the user's settings). Read AGENTS.md, docs/roles/dev2-tasks.md ("START HERE",
+task A), docs/roles/dev2-notes.md and lib/platform/nudge_settings.dart. From a fresh main, create
+branch feat/006-user-settings. First ask me the three "decide first" questions one at a time with
+2-3 options each and record my answers in docs/roles/dev2-notes.md as the next D numbers. Then,
+tests first in test/domain/: give suppressionReason a NudgeSettings parameter (a reason only counts
+if its switch is on), make the scheduler respect activeHoursFor(reminder.id), make the dialogue use
+tone and poseFor, and give OjoBrain an optional NudgeSettingsSource (default
+FixedNudgeSettings(NudgeSettings.defaults())) that is read on every tick. Only lib/domain/ and
+test/domain/; do not edit lib/background/ or lib/ui/. Run tool\check.ps1, push, open a pull request
+with gh pr create --base main, and stop so I can review.
+```
+
+---
+
+### Task B: screen-time nudge
+
+**Branch:** `feat/002-screen-time` · **Files:** `lib/domain/` and `test/domain/` only. Start after task A is merged.
+
+**Already decided:**
+- D6: the number means minutes of **unbroken** phone use.
+- D7: screen time is never queued.
+- D13: its button is "In a bit", which means snoozed.
+
+**What's new:** `ContextSnapshot.screenOnSince` is when the current unbroken use began (the last unlock since the screen was last off). It's `null` when unknown: screen off, no usage access, Android older than 9, or more than 24 h ago.
+
+**Rules to build:**
+- A soft `ReminderKind.screenTime` reminder is due when `clock.now().difference(snapshot.screenOnSince!)` ≥ `reminder.intervalMinutes`. `null` → not due.
+- **Once per session:** don't fire again for the same `screenOnSince`. After the phone is locked and unlocked, a new session starts and the count restarts.
+- "In a bit" or an ignored bubble → retry after the snooze **only if it's still the same session**.
+- Active hours (task A) apply here too.
+- The scheduler gets the snapshot from the brain, which already takes one look per tick. Don't call the gate twice.
+
+**Decide first (new D):** the screen-time nudge is due while OJO is busy (in a game). Your D7 says don't queue it. Should it simply wait for the next free tick in the same session, or be dropped for that session?
+
+**Tests:**
+- below the threshold, at it, and above it
+- `null` (not due)
+- fires once per session, then again after a new unlock
+- a snooze in the same session retries
+- a snooze, then lock and unlock, doesn't retry the old one
+- outside active hours
+- never written to the deferred queue
+
+How to test it by hand: in the app, go to **Add reminder → Doomscroll check → After scrolling 30m**.
+
+**Prompt to paste:**
+```
+I am Dev 2, task B (screen-time nudge). Read AGENTS.md, docs/roles/dev2-tasks.md ("START HERE",
+task B), docs/roles/dev2-notes.md (D6, D7, D13) and lib/platform/context_snapshot.dart
+(screenOnSince). From a fresh main, create branch feat/002-screen-time. First ask me the "decide
+first" question with 2-3 options and record it in dev2-notes.md. Then, tests first, make
+ReminderKind.screenTime due from screenOnSince as described (once per unbroken session, snooze
+retries only in the same session, never queued, active hours respected), passing the brain's one
+snapshot per tick into the scheduler. Only lib/domain/ and test/domain/. Run tool\check.ps1, push,
+open a pull request with gh pr create --base main, and stop so I can review.
+```
+
+---
+
+### Task C: checkpoint 7 (Milestone 2 exit)
+
+Start after task B is merged. Follow **"Checkpoint 7"** at the end of this file. It has the prompt, plus how to turn on "Keep OJO running" and move the emulator clock. Open a pull request for it like the others. Dev 1 helps run it on the emulator and on a real phone.
+
+---
+
+*The sections below are the original guide for checkpoints 2–7, kept for reference. Checkpoints 2–6 are done.*
 
 Written by Dev 1 on 2026-12-08, after checkpoint 1 was merged (PR #38). **For Dev 2's AI agent:** read `AGENTS.md`, `docs/roles/dev2-brain-scheduler.md`, `docs/roles/dev2-next-steps.md`, `docs/roles/dev2-notes.md` and `docs/roles/dev2-state-diagram.md` first. This file turns the remaining checkpoints into concrete tasks. It does not replace those files.
 
