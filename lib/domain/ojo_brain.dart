@@ -135,8 +135,12 @@ class OjoBrain {
   Future<void> _resurface() async {
     final now = _clock.now();
     final kindOf = {for (final r in await _reminders.getAll()) r.id: r.kind};
+    // D31: a held nudge outside its reminder's active hours waits, still listed.
+    final pending = (await _queue.getPending(
+      now: now,
+    )).where((n) => _user.activeHoursFor(n.reminderId)?.contains(now) ?? true);
     final winner = pickResurface(
-      await _queue.getPending(now: now),
+      pending.toList(),
       kindOf,
       queuedAfter: _lastResurface,
     );

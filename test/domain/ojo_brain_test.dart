@@ -633,4 +633,73 @@ void main() {
       expect(screenBubbles(), 0);
     });
   });
+
+  group("held nudges wait for their active hours (task B, D31)", () {
+    // Bedtime and a custom reminder, both at 10:00, held by a game until 11:30.
+    // Timed nudges stay valid until 12:00 (D7, D23).
+    late Reminder bedtime;
+    setUp(() async {
+      bedtime = await addSoft(ReminderKind.bedtime, time: 10 * 60);
+      gate.phone = gaming;
+      clock.advance(const Duration(minutes: 60));
+      await brain.tick(); // 10:00: held
+    });
+
+    Future<void> freeTwiceAt1130() async {
+      clock.advance(const Duration(minutes: 90));
+      gate.phone = free;
+      await brain.tick();
+      clock.advance(const Duration(minutes: 1));
+      await brain.tick();
+    }
+
+    Future<bool> stillListed(Reminder r) async =>
+        (await data.deferredQueue.getPending(
+          now: clock.now(),
+        )).any((n) => n.reminderId == r.id);
+
+    test('outside its hours it does not come back and stays listed', () async {
+      settings.value = userSettings(
+        hours: {bedtime.id: ActiveHours(9 * 60, 11 * 60)},
+      );
+      await freeTwiceAt1130();
+      expect(gate.shownRequests, isEmpty);
+      expect(await stillListed(bedtime), isTrue);
+    });
+
+    test('once its hours open again it can come back', () async {
+      settings.value = userSettings(
+        hours: {bedtime.id: ActiveHours(9 * 60, 11 * 60)},
+      );
+      await freeTwiceAt1130();
+      settings.value = userSettings(
+        hours: {bedtime.id: ActiveHours(9 * 60, 12 * 60)},
+      );
+      clock.advance(const Duration(minutes: 1));
+      await brain.tick();
+      expect(gate.shownRequests, hasLength(1));
+      expect(gate.shownRequests.single.pose, 'happy');
+    });
+
+    test('another held nudge inside its hours comes back instead', () async {
+      final custom = await data.reminders.create(
+        ReminderDraft(
+          title: 'Feed the cat',
+          kind: ReminderKind.custom,
+          priority: ReminderPriority.soft,
+          scheduleType: ReminderScheduleType.dailyTime,
+          timeOfDayMinutes: 10 * 60,
+          createdAt: at(9),
+        ),
+      );
+      await brain.tick(); // still gaming: the custom one is held too
+      expect(await stillListed(custom), isTrue);
+      settings.value = userSettings(
+        hours: {bedtime.id: ActiveHours(9 * 60, 11 * 60)},
+      );
+      await freeTwiceAt1130();
+      expect(gate.shownRequests.single.text, custom.title);
+      expect(await stillListed(bedtime), isTrue);
+    });
+  });
 }
