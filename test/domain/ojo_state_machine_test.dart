@@ -195,4 +195,35 @@ void main() {
       expect(effects, [isA<NudgeSnoozed>()]);
     });
   });
+
+  group('busy after a snooze, and overlay failures (US2 scenarios 7-8)', () {
+    test('still busy when the snooze ends: the nudge is held', () {
+      showBubble(water);
+      ojo.overlayEvent(OverlayEvent.retracted);
+      clock.advance(const Duration(minutes: 15));
+
+      final effects = ojo.check(SuppressionReason.game);
+
+      expect(ojo.state, OjoState.idle);
+      expect(effects, [
+        isA<HoldNudge>()
+            .having((e) => e.nudge, 'nudge', water)
+            .having((e) => e.reason, 'reason', SuppressionReason.game)
+            .having((e) => e.cause, 'cause', HoldCause.busyPhone),
+      ]);
+    });
+
+    test('the overlay cannot show the bubble: the nudge is held (D16)', () {
+      ojo.nudgeDue(water, null);
+
+      final effects = ojo.overlayFailed();
+
+      expect(ojo.state, OjoState.idle);
+      expect(effects, [
+        isA<HoldNudge>()
+            .having((e) => e.reason, 'reason', isNull)
+            .having((e) => e.cause, 'cause', HoldCause.overlayUnavailable),
+      ]);
+    });
+  });
 }
