@@ -50,7 +50,7 @@ Spec writing is allowed with AI (it is not code). Run these in order as you reac
 - [x] **3. OJO state machine.** Implement the FSM using `FakeClock`. *Done when:* tests cover peek, snooze, act and the 8 to 12 s retract with no real sleeping.
 - [x] **4. Dialogue selection.** Pick a short line by reminder type and state. *Done when:* tests prove a line is chosen for every reminder type.
 - [x] **5. Reminder scheduler.** Decide when a reminder is due and whether it is soft or hard (needs Dev 3's repository interface). Decide whether hard reminders bypass Do Not Disturb and record it in the spec. *Done when:* tests cover due, not due, soft and hard.
-- [ ] **6. Deferred queue.** Suppressed soft nudges are queued and resurface later. *Done when:* tests show a nudge suppressed during a game appears after the game ends.
+- [x] **6. Deferred queue.** Suppressed soft nudges are queued and resurface later. *Done when:* tests show a nudge suppressed during a game appears after the game ends.
 - [ ] **7. Milestone 2 exit.** A Patrol test (and a manual check) proving zero soft nudges during a game session, with the queue showing them afterwards. *Done when:* the test passes and `ROADMAP.md` Milestone 2 is ticked.
 
 ## Hand-offs
