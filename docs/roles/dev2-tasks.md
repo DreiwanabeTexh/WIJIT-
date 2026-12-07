@@ -2,7 +2,9 @@
 
 Written by Dev 1 on 2026-12-08, after checkpoint 1 was merged (PR #38). **For Dev 2's AI agent:** read `AGENTS.md`, `docs/roles/dev2-brain-scheduler.md`, `docs/roles/dev2-next-steps.md`, `docs/roles/dev2-notes.md` and `docs/roles/dev2-state-diagram.md` first. This file turns the remaining checkpoints into concrete tasks. It does not replace those files.
 
-**How to use it:** do the checkpoints in order. For each one, open a new branch, paste that checkpoint's prompt into your AI, answer its questions, review what it builds, then open a pull request (see [`dev2-git-guide.md`](dev2-git-guide.md)). Dev 1 reviews and merges.
+**Order:** checkpoints **2, 3 and 4 don't depend on each other**, so they can be done in any order. If you're already on 4, finish it, then do 2 and 3. Checkpoint 5 needs 2. Checkpoint 6 needs 2 to 5, and 7 comes last. Finish and merge one checkpoint before starting the next, so each pull request stays small.
+
+**How to use it:** for each checkpoint, open a new branch, paste that checkpoint's prompt into your AI, answer its questions, review what it builds, then open a pull request (see [`dev2-git-guide.md`](dev2-git-guide.md)). Dev 1 reviews and merges.
 
 ## What's new on `main` since checkpoint 1 (built for you by Dev 1)
 
