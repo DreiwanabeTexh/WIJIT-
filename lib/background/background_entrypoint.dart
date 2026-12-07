@@ -2,15 +2,16 @@
 // (spec 011). `lib/main.dart` imports this library so the entrypoint survives
 // release tree-shaking.
 //
-// This is where OJO's logic (reminder scheduler, state machine, suppression
-// policy) will run while the app is closed. Today it only runs a development
-// test nudge.
+// OJO's brain (Dev 2, spec 006: scheduler, suppression policy, state machine,
+// queue) runs here while background mode is on, checking every 30 s. The
+// `nudgeIn` demo bubble below is a development aid only (tool/background_debug.dart).
 import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../app_data.dart';
+import 'brain_runner.dart';
 import '../platform/context_gate.dart';
 import '../platform/method_channel_context_gate.dart';
 import '../platform/overlay_request.dart';
@@ -21,6 +22,9 @@ const _backgroundChannel = MethodChannel('com.wijit/background');
 
 /// Kept for the life of the service so its alarm listener stays attached.
 AppData? _backgroundData;
+
+/// OJO's brain loop, kept for the life of the service.
+BrainRunner? _brain;
 
 @pragma('vm:entry-point')
 void backgroundMain() {
@@ -38,9 +42,20 @@ void backgroundMain() {
 
   // Same shared start-up as the app: open the database, re-arm alarms and doses. Not awaited so
   // the service is ready for native right away; a storage failure only logs.
-  openAppData().then((data) {
+  openAppData().then((data) async {
     _backgroundData = data;
     debugPrint('BG_DATA ${_backgroundData == null ? 'unavailable' : 'ready'}');
+    if (data == null) return; // no storage, no reminders to decide about
+    final runner = BrainRunner.forBrain(
+      buildOjoBrain(data: data.data, gate: gate),
+    );
+    _brain = runner;
+    try {
+      await runner.start();
+      debugPrint('BG_BRAIN_STARTED every ${_brain?.interval.inSeconds} s');
+    } catch (e) {
+      debugPrint('BG_BRAIN_START_FAILED ${e.runtimeType}');
+    }
   });
 
   // Tell native the handler exists, so it can send anything that was waiting.
@@ -50,7 +65,7 @@ void backgroundMain() {
 
 /// Development aid: shows one bubble after a delay so the background chain
 /// (service -> Dart -> overlay) can be proven with the app closed. Real
-/// reminders will come from the scheduler, not from this class.
+/// reminders come from OJO's brain ([BrainRunner]), not from this class.
 class DemoNudger {
   DemoNudger(this._gate);
 
@@ -71,12 +86,14 @@ class DemoNudger {
   Future<void> _fire() async {
     _timer = null;
     try {
-      await _gate.showOverlay(const OverlayRequest(
-        pose: 'peek',
-        text: 'OJO is still watching, even with the app closed.',
-        actionLabel: 'Nice',
-        corner: OverlayCorner.bottomRight,
-      ));
+      await _gate.showOverlay(
+        const OverlayRequest(
+          pose: 'peek',
+          text: 'OJO is still watching, even with the app closed.',
+          actionLabel: 'Nice',
+          corner: OverlayCorner.bottomRight,
+        ),
+      );
       debugPrint('BG_NUDGE_SHOWN');
     } on PlatformException catch (e) {
       debugPrint('BG_NUDGE_REFUSED ${e.code}');
