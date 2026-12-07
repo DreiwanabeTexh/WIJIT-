@@ -112,14 +112,27 @@ Times assume the default settings: snooze 15 min, retract 10 s.
 | It's 21:30 and a water nudge shows | Calm night line + `sleepy` pose. ✅ |
 | It's 06:00 | Cheerful daytime OJO again. ✅ |
 
+### The user's settings (task A, D26–D28)
+Read fresh on every check, so a change in the app works on the next check, no restart.
+
+| Situation | What OJO does |
+|---|---|
+| **Gaming Gate off** | Never quiet for games, video, calls, DND or Quiet Apps: soft nudges always show. ✅ |
+| One "Suppress when" switch off (for example calls) | That reason no longer holds a nudge; the others still do. ✅ |
+| A reminder has **active hours** and it's outside them | Not due; it waits until the window opens. A window may pass midnight (22:00–06:00). ✅ |
+| Tone **cheerful** | Your lines, day and night as above (D19). ✅ |
+| Tone **chill** | The calm night lines all day; welcome back as cheerful (D27). ✅ |
+| Tone **minimal** | The short lines, day, night and welcome back (D26). ✅ |
+| User picked a **pose** for a reminder | Used by day, even for welcome back and bedtime; from 21:00 to 06:00 OJO is `sleepy` (D28). ✅ |
+
 ## 3. Where each rule lives in the code
 
 | File | What it is | Tests |
 |---|---|---|
-| `lib/domain/suppression_policy.dart` | One function: show, or hold with a reason (D3, D4, D9) | `test/domain/suppression_policy_test.dart` |
+| `lib/domain/suppression_policy.dart` | One function: show, or hold with a reason (D3, D4, D9; the user's switches) | `test/domain/suppression_policy_test.dart` |
 | `lib/domain/ojo_state_machine.dart` | OJO's states and what moves them (D13, D14, D16, D17) | `test/domain/ojo_state_machine_test.dart` |
-| `lib/domain/ojo_dialogue.dart` | Lines, pose and button label (D1, D2, D5, D15, D18) | `test/domain/ojo_dialogue_test.dart` |
-| `lib/domain/reminder_scheduler.dart` | When a soft reminder is due, not due, or missed (D7, D9, D20–D22) | `test/domain/reminder_scheduler_test.dart` |
+| `lib/domain/ojo_dialogue.dart` | Lines, pose and button label (D1, D2, D5, D15, D18, D26–D28) | `test/domain/ojo_dialogue_test.dart` |
+| `lib/domain/reminder_scheduler.dart` | When a soft reminder is due, not due, or missed (D7, D9, D20–D22; active hours) | `test/domain/reminder_scheduler_test.dart` |
 | `lib/domain/deferred_queue_rules.dart` | How long a held nudge stays valid; which one comes back (D7, D11, D12, D23) | `test/domain/deferred_queue_rules_test.dart` |
 | `lib/domain/ojo_brain.dart` | **The brain**: runs everything on each check and talks to the phone and the data (D8, D10, D24, D25) | `test/domain/ojo_brain_test.dart` |
 | `lib/domain/clock.dart` | Where all time comes from (tests use a fake clock) | `test/domain/clock_test.dart` |
