@@ -296,4 +296,98 @@ void main() {
       expect(decide(oneOff, at(17)), isA<Missed>());
     });
   });
+
+  group('interval nudges pause after bedtime (US3, FR-007, D21)', () {
+    const bedtime23 = 23 * 60;
+    ReminderInstance doneAt(DateTime t) => instance(
+      ReminderInstanceStatus.acted,
+      scheduledFor: t,
+      updatedAt: t,
+      actedAt: t,
+    );
+    DateTime? dueAt(ScheduleDecision d) => d is Due ? d.scheduledFor : null;
+
+    test('water due 23:30 waits until 06:00', () {
+      final done = doneAt(at(22, 30));
+      expect(
+        decide(reminder(), at(23, 30), latest: done, bedtime: bedtime23),
+        isA<NotDue>(),
+      );
+      expect(
+        dueAt(
+          decide(reminder(), at(6, 0, 1), latest: done, bedtime: bedtime23),
+        ),
+        at(6, 0, 1),
+      );
+    });
+
+    test('due exactly at bedtime is paused', () {
+      final done = doneAt(at(22));
+      expect(
+        decide(reminder(), at(23), latest: done, bedtime: bedtime23),
+        isA<NotDue>(),
+      );
+    });
+
+    test('due exactly at 06:00 is not paused', () {
+      final done = doneAt(at(5, 0, 1));
+      expect(
+        dueAt(
+          decide(reminder(), at(6, 0, 1), latest: done, bedtime: bedtime23),
+        ),
+        at(6, 0, 1),
+      );
+    });
+
+    test('bedtime after midnight (01:00) pauses 01:00-06:00 only', () {
+      expect(
+        dueAt(
+          decide(
+            reminder(),
+            at(0, 30, 1),
+            latest: doneAt(at(23, 30)),
+            bedtime: 60,
+          ),
+        ),
+        at(0, 30, 1),
+      );
+      expect(
+        decide(
+          reminder(),
+          at(1, 30, 1),
+          latest: doneAt(at(0, 30, 1)),
+          bedtime: 60,
+        ),
+        isA<NotDue>(),
+      );
+    });
+
+    test('no bedtime reminder: water follows its interval all night', () {
+      expect(
+        dueAt(decide(reminder(), at(23, 30), latest: doneAt(at(22, 30)))),
+        at(23, 30),
+      );
+    });
+
+    test('bedtime and timed custom reminders are not paused', () {
+      final bedtimeReminder = reminder(
+        kind: ReminderKind.bedtime,
+        type: ReminderScheduleType.dailyTime,
+        time: bedtime23,
+      );
+      final at2am = reminder(
+        kind: ReminderKind.custom,
+        type: ReminderScheduleType.dailyTime,
+        time: 2 * 60,
+      );
+      expect(
+        dueAt(decide(bedtimeReminder, at(23), bedtime: bedtime23)),
+        at(23),
+      );
+      expect(
+        dueAt(decide(at2am, at(2, 0, 1), bedtime: bedtime23)),
+        at(2, 0, 1),
+      );
+    });
+  });
 }

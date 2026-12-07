@@ -41,7 +41,7 @@ ScheduleDecision decideSchedule({
   // An open nudge (pending, shown, snoozed) is still being handled (FR-003).
   if (latest != null && _isOpen(latest.status)) return const NotDue();
 
-  final due = _nextDue(reminder, latest, now);
+  final due = _nextDue(reminder, latest, now, bedtimeMinutes);
   if (due == null || now.isBefore(due)) return const NotDue();
   if (!now.isBefore(_expiry(reminder, due))) return Missed(due);
   return Due(due);
@@ -60,14 +60,20 @@ bool _isOpen(ReminderInstanceStatus status) =>
     status == ReminderInstanceStatus.snoozed;
 
 /// When the next nudge of [reminder] is (or was) due; null if never again.
-DateTime? _nextDue(Reminder reminder, ReminderInstance? latest, DateTime now) {
+DateTime? _nextDue(
+  Reminder reminder,
+  ReminderInstance? latest,
+  DateTime now,
+  int? bedtimeMinutes,
+) {
   switch (reminder.scheduleType) {
     case ReminderScheduleType.interval:
       // D20: one interval after the last one was handled, or after it was created.
       final handledAt = latest == null
           ? reminder.createdAt
           : latest.actedAt ?? latest.updatedAt;
-      return handledAt.add(Duration(minutes: reminder.intervalMinutes!));
+      final due = handledAt.add(Duration(minutes: reminder.intervalMinutes!));
+      return _afterPause(due, bedtimeMinutes);
     case ReminderScheduleType.oneOff:
       return latest == null ? reminder.scheduledAt : null;
     case ReminderScheduleType.dailyTime:
@@ -99,4 +105,23 @@ DateTime? _latestOccurrence(Reminder reminder, DateTime now) {
     if (onDay && !time.isAfter(now)) return time;
   }
   return null;
+}
+
+/// Morning end of the pause (D18).
+const _morningMinutes = 6 * 60;
+
+/// D21: an interval nudge due from bedtime until 06:00 waits for 06:00.
+/// With no bedtime reminder there is no pause.
+DateTime _afterPause(DateTime due, int? bedtimeMinutes) {
+  if (bedtimeMinutes == null) return due;
+  final m = due.hour * 60 + due.minute;
+  final beforeMorning = m < _morningMinutes;
+  // Usually the pause crosses midnight (23:00 -> 06:00); a bedtime after
+  // midnight (01:00) pauses only until 06:00 the same night.
+  final paused = bedtimeMinutes >= _morningMinutes
+      ? m >= bedtimeMinutes || beforeMorning
+      : m >= bedtimeMinutes && beforeMorning;
+  if (!paused) return due;
+  final morningDay = beforeMorning ? due.day : due.day + 1;
+  return DateTime(due.year, due.month, morningDay, 6);
 }
