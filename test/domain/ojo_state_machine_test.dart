@@ -380,4 +380,45 @@ void main() {
       },
     );
   });
+
+  group('screen-time sessions (task B, D30)', () {
+    void snooze(OjoNudge n) {
+      showBubble(n);
+      ojo.overlayEvent(OverlayEvent.actionTapped); // "In a bit"
+    }
+
+    test('busy when its snooze ends: it stays snoozed, no queue', () {
+      snooze(screen);
+      clock.advance(const Duration(minutes: 15));
+
+      expect(ojo.check(SuppressionReason.game), isEmpty);
+      expect(ojo.state, OjoState.snoozed);
+
+      expect(ojo.check(null), [
+        isA<ShowBubble>().having((e) => e.nudge, 'nudge', screen),
+      ]);
+    });
+
+    test('the session ends: a snoozed screen-time nudge is forgotten', () {
+      snooze(screen);
+
+      expect(ojo.endScreenSession(), [
+        isA<DropNudge>().having((e) => e.nudge, 'nudge', screen),
+      ]);
+      expect(ojo.state, OjoState.idle);
+      expect(ojo.current, isNull);
+    });
+
+    test('the session ending leaves other snoozed nudges alone', () {
+      snooze(bedtime);
+      expect(ojo.endScreenSession(), isEmpty);
+      expect(ojo.state, OjoState.snoozed);
+    });
+
+    test('the session ending does nothing while a bubble is up', () {
+      showBubble(screen);
+      expect(ojo.endScreenSession(), isEmpty);
+      expect(ojo.state, OjoState.awaitingResponse);
+    });
+  });
 }
