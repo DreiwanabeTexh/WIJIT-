@@ -12,6 +12,9 @@ class OjoDialogue {
   /// Injected so tests can use a fixed seed (constitution II).
   final Random _random;
 
+  /// The last line shown per type, so it is not shown twice in a row (D2).
+  final _lastLine = <ReminderKind, String>{};
+
   /// Bedtime is always calm (D5), so it uses the same lines by day and at night.
   static const _bedtime = [
     'Sleepy yet? Tulog na tayo bes. 😴',
@@ -94,7 +97,11 @@ class OjoDialogue {
             welcomeBackLines.containsKey(nudge.kind)
         ? welcomeBackLines
         : (isNight(now) ? nightLines : dayLines);
-    final lines = pools[nudge.kind]!;
-    return lines[_random.nextInt(lines.length)];
+    final last = _lastLine[nudge.kind];
+    final choices = [
+      for (final line in pools[nudge.kind]!)
+        if (line != last) line,
+    ];
+    return _lastLine[nudge.kind] = choices[_random.nextInt(choices.length)];
   }
 }
