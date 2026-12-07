@@ -118,8 +118,8 @@ Each entry gives the decision, the options considered, and why.
 
 ### D15. Night starts at 21:00
 - **Options:** the AI proposed 22:00; Dev 2 chose 21:00.
-- **Chosen:** from 21:00 OJO uses the calmer night lines and the `sleepy` pose (D5). The end of the
-  night window will be fixed in spec 003.
+- **Chosen:** from 21:00 OJO uses the calmer night lines and the `sleepy` pose (D5). The night ends at
+  06:00 (D18).
 - **Why:** it is Dev 2's choice: wind-down should start early enough to matter.
 
 ### D16. If the bubble cannot be shown, queue the nudge
@@ -127,6 +127,19 @@ Each entry gives the decision, the options considered, and why.
 - **Chosen:** if `showOverlay` fails (for example, the overlay permission was turned off), the nudge
   is treated like a suppressed one and goes to the deferred queue.
 - **Why:** the nudge is not lost, and it can still be seen in the hub's deferred list.
+
+## Spec 003 clarifications (2026-12-07)
+
+### D17. A nudge due while OJO is busy: hold it only if it is a different type
+- **Options:** always hold it · always drop it · hold only a different type.
+- **Chosen:** while a bubble is up or OJO is snoozed, a newly due nudge of the **same** type is
+  dropped and one of a **different** type is held in the queue.
+- **Why:** no duplicate "water!" nudges, and nothing of another kind is lost.
+
+### D18. Night ends at 06:00
+- **Options:** 06:00 · 07:00 · 08:00.
+- **Chosen:** night is from 21:00 until 06:00; at 06:00 OJO is cheerful again.
+- **Why:** early risers get the cheerful OJO straight away.
 
 ## Agreements and hand-offs (checkpoint 1)
 - **Assets 2** agreed the pose mapping in `dev2-state-diagram.md` (2026-12-07). The pose keys stay
