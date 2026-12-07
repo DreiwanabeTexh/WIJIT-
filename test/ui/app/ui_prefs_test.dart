@@ -23,8 +23,18 @@ void main() {
     expect(p.profileName, isNull);
     expect(p.tone, OjoTone.cheerful);
     expect(p.gate, isTrue);
-    expect(p.suppress, {'game': true, 'video': true, 'call': true, 'dnd': true});
-    expect(p.notify, {'notifyHard': true, 'vibrate': true, 'chime': false, 'summary': true});
+    expect(p.suppress, {
+      'game': true,
+      'video': true,
+      'call': true,
+      'dnd': true,
+    });
+    expect(p.notify, {
+      'notifyHard': true,
+      'vibrate': true,
+      'chime': false,
+      'summary': true,
+    });
     expect(p.extraFor(5).pose, isNull);
   });
 
@@ -33,15 +43,20 @@ void main() {
     DateTime day() => DateTime(2026, 12, 8, 9);
     final p = await UiPrefs.load(store, now: day);
     p
-      ..update((d) => d
-        ..dark = true
-        ..onboarded = true
-        ..profileName = 'Sam'
-        ..tone = OjoTone.chill
-        ..gate = false)
+      ..update(
+        (d) => d
+          ..dark = true
+          ..onboarded = true
+          ..profileName = 'Sam'
+          ..tone = OjoTone.chill
+          ..gate = false,
+      )
       ..setSuppress('call', false)
       ..setNotify('chime', true)
-      ..setExtra(7, const ReminderExtra(pose: OjoPose.wave, start: 480, end: 1200))
+      ..setExtra(
+        7,
+        const ReminderExtra(pose: OjoPose.wave, start: 480, end: 1200),
+      )
       ..setNoteTint(3, NoteTint.cream)
       ..setDone(DateTime(2026, 12, 8), 'med:1:0', true)
       ..snooze(9, DateTime(2026, 12, 8, 15));
@@ -74,7 +89,8 @@ void main() {
   });
 
   test('a broken file falls back to defaults', () async {
-    final store = _MemStore()..data = {'dark': 'yes', 'tone': 42, 'extras': 'nope'};
+    final store = _MemStore()
+      ..data = {'dark': 'yes', 'tone': 42, 'extras': 'nope'};
     final p = await UiPrefs.load(store);
     expect(p.dark, isFalse);
     expect(p.tone, OjoTone.cheerful);
