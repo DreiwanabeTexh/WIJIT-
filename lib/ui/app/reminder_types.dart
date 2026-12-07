@@ -41,7 +41,7 @@ const wjTypes = <WjType, WjTypeInfo>{
     icon: LucideIcons.glassWater,
     soft: true,
     pose: OjoPose.curious,
-    pill: 'Done',
+    pill: 'On it!',
     reply: 'Nice! Hydro buddy.',
     lines: {
       OjoTone.cheerful: 'Had some water lately?',
@@ -61,7 +61,7 @@ const wjTypes = <WjType, WjTypeInfo>{
     icon: LucideIcons.personStanding,
     soft: true,
     pose: OjoPose.curious,
-    pill: 'On it',
+    pill: 'On it!',
     reply: 'Nice! Roll those shoulders.',
     lines: {
       OjoTone.cheerful: "Psst, you've been sitting a while.",
@@ -101,7 +101,7 @@ const wjTypes = <WjType, WjTypeInfo>{
     icon: LucideIcons.moon,
     soft: true,
     pose: OjoPose.sleep,
-    pill: '5 more min',
+    pill: 'In a bit',
     reply: 'Okay! Sweet dreams soon.',
     lines: {
       OjoTone.cheerful: 'Getting sleepy? Wind-down time.',
