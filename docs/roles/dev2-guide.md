@@ -1,0 +1,92 @@
+# Dev 2 guide: how OJO's brain behaves
+
+A quick reference for Dev 2 (and for the final defense). It explains, in plain words, what OJO does in
+every situation, based on the decisions in [`dev2-notes.md`](dev2-notes.md) (D1–D18). The diagram is in
+[`dev2-state-diagram.md`](dev2-state-diagram.md). When code and this guide disagree, the tests win; fix
+whichever one is wrong.
+
+**Status key:** ✅ built and tested · 🔜 planned (later checkpoint)
+
+## 1. All decisions on one page
+
+| # | Topic | Decision | Built in |
+|---|---|---|---|
+| D1 | Personality | Cheerful buddy: upbeat, encouraging | dialogue 🔜 cp4 |
+| D2 | Lines | 2–3 short lines per type, never the same line twice in a row | dialogue 🔜 cp4 |
+| D3 | Unknown facts | Unknown game/video → speak; unknown call/DND → stay quiet; unknown app → not a Quiet App | policy ✅ |
+| D4 | Quiet Apps | Same as a game: hold the nudge, show it later | policy ✅ |
+| D5 | Night tone | Calmer words + `sleepy` pose at bedtime and at night | dialogue 🔜 cp4 |
+| D6 | Screen time | Minutes of continuous use (needs a new fact from Dev 1) | 🔜 later |
+| D7 | Expiry of held nudges | Water/stretch: at their next due time · bedtime: ~2 h · screen time: never held | queue 🔜 cp6 (screen-time drop ✅) |
+| D8 | After being busy | Show only one held nudge, with a "welcome back" line and `happy` pose | queue 🔜 cp6 |
+| D9 | Soft vs hard | Soft: water, stretch, bedtime, screen time · hard: alarm, med, event, timer (bypass games and DND) · custom: user's choice | policy ✅ |
+| D10 | Re-check | Every 60 s, only while something is waiting | 🔜 cp6 (wired by Dev 1) |
+| D11 | Hub list | Held nudges not shown as a peek stay listed in the app until they expire | queue 🔜 cp6 |
+| D12 | Which held nudge wins | water > stretch > bedtime, newest first within a type | queue 🔜 cp6 |
+| D13 | The button | Water, stretch, custom: "done" (acted) · bedtime, screen time: "In a bit" (snooze) | state machine ✅ |
+| D14 | Ignored bubble | One retry after the snooze time, then give up until next due time | state machine ✅ |
+| D15 | Night starts | 21:00 | dialogue 🔜 cp4 |
+| D16 | Bubble can't be shown | Hold the nudge, like a busy phone | state machine ✅ |
+| D17 | Nudge due while OJO is busy | Same type → dropped · different type → held | state machine ✅ |
+| D18 | Night ends | 06:00 | dialogue 🔜 cp4 |
+
+Fixed rules (not choices): OJO shows **one bubble at a time**; a bubble leaves by itself after
+**8–12 s**; if the phone never reports back, OJO counts the bubble as ignored after the retract time
+**+ 5 s**.
+
+## 2. "What happens if…"
+
+Times assume the default settings: snooze 15 min, retract 10 s.
+
+### The user and the bubble
+| Situation | What OJO does |
+|---|---|
+| Water bubble, user taps **"On it!"** | Counts as done (`acted`). Bubble gone, OJO goes back to waiting. ✅ |
+| Stretch or a custom reminder, user taps the button | Same as water: done. ✅ |
+| Bedtime bubble, user taps **"In a bit"** | Snoozed: OJO peeks again in 15 min (if the phone is free then). ✅ |
+| Screen-time bubble, user taps **"In a bit"** | Snoozed for 15 min, same as bedtime. ✅ |
+| User **ignores** the bubble (first time) | It leaves by itself after 8–12 s. OJO tries **once more** in 15 min. ✅ |
+| User ignores it **again** | OJO gives up (`retracted`) until that reminder is next due. ✅ |
+| User tapped "In a bit", then ignores the re-peek | Still gets its one retry (retries count ignores, not peeks). ✅ |
+| User taps **OJO's picture or the text** | Nothing: only the button counts (that is how the overlay is built). |
+| User taps the button **twice** quickly | The second tap is ignored. ✅ |
+
+### The phone is busy
+| Situation | What OJO does |
+|---|---|
+| Water due during a **game** | Stays quiet; the nudge is held with reason "game". ✅ Shown after the game 🔜 cp6 |
+| Due during a **call**, **DND**, **fullscreen video** or a **Quiet App** | Same: held with that reason. ✅ |
+| Several at once (e.g. game during a call) | Held; the stored reason is the most serious: call > DND > game > video > Quiet App. ✅ |
+| **Screen-time** nudge while busy | Dropped, not held: it only matters while you're using the phone. ✅ |
+| Usage access is **off** (game unknown) | OJO still speaks, otherwise it would never speak for those users. ✅ |
+| Call or DND **unknown** | OJO stays quiet (interrupting a call is the worst case). ✅ |
+| **Alarm, med, event or timer** during a game or DND | Not OJO's job: they ring natively and always get through. ✅ |
+| Snooze ends but the user is **now in a game** | The nudge is held instead of shown. ✅ |
+| The **overlay permission** was turned off | Bubble can't be shown → nudge held, still visible in the app's list. ✅ |
+
+### Timing and overlaps
+| Situation | What OJO does |
+|---|---|
+| A second **water** nudge is due while a water bubble is up or snoozed | Dropped (no duplicate water nudges). ✅ |
+| A **stretch** nudge is due while water is up | Held for later; the water bubble is unaffected. ✅ |
+| Two **different custom** reminders overlap | Treated as different: the second is held. ✅ |
+| Game ends and water + stretch + bedtime are all held | One peek only: **water** (D12), "welcome back" line, `happy` pose; the others stay listed in the app until they expire. 🔜 cp6 |
+| A held water nudge waits past its next due time | Expires; the fresh one replaces it. 🔜 cp6 |
+| It's 21:30 and a water nudge shows | Calm night line + `sleepy` pose. 🔜 cp4 |
+| It's 06:00 | Cheerful daytime OJO again. 🔜 cp4 |
+
+## 3. Where each rule lives in the code
+
+| File | What it is | Tests |
+|---|---|---|
+| `lib/domain/suppression_policy.dart` | One function: show, or hold with a reason (D3, D4, D9) | `test/domain/suppression_policy_test.dart` |
+| `lib/domain/ojo_state_machine.dart` | OJO's states and what moves them (D13, D14, D16, D17) | `test/domain/ojo_state_machine_test.dart` |
+| `lib/domain/ojo_dialogue.dart` 🔜 | Lines, pose and button label (D1, D2, D5, D15, D18) | `test/domain/ojo_dialogue_test.dart` |
+| `lib/domain/clock.dart` | Where all time comes from (tests use a fake clock) | `test/domain/clock_test.dart` |
+
+How the pieces fit: the app asks the phone for facts → **policy** says show or hold → **state machine**
+decides what OJO does and returns instructions → the app follows them (show the bubble with the
+**dialogue's** line, or store the held nudge). The state machine never touches the phone itself, which
+is why every test runs instantly.
+
+Run the tests: `flutter test test/domain/`.
