@@ -10,6 +10,7 @@ import '../data/repositories/settings_repository.dart';
 import '../platform/context_gate.dart';
 import '../platform/overlay_request.dart';
 import 'clock.dart';
+import 'deferred_queue_rules.dart';
 import 'ojo_dialogue.dart';
 import 'ojo_state_machine.dart';
 import 'reminder_scheduler.dart';
@@ -32,7 +33,6 @@ class OjoBrain {
 
   final ContextGate _gate;
   final ReminderRepository _reminders;
-  // ignore: unused_field
   final DeferredQueueRepository _queue;
   final QuietAppsRepository _quietApps;
   final SettingsRepository _settings;
@@ -42,6 +42,12 @@ class OjoBrain {
   late OjoStateMachine _machine;
   late OverlayCorner _corner;
   StreamSubscription<Object?>? _events;
+
+  /// Consecutive checks that found the phone free (D25).
+  int _freeStreak = 0;
+
+  /// When a held nudge last came back; older held ones are passed over (D11).
+  DateTime? _lastResurface;
 
   /// Work runs one job at a time, so a tick and a bubble event never interleave.
   Future<void> _work = Future.value();
@@ -81,8 +87,64 @@ class OjoBrain {
   Future<void> _tick() async {
     // One look at the phone per tick (research R3).
     final reason = await _phoneBusyReason();
+    _freeStreak = reason == null ? _freeStreak + 1 : 0;
     await _perform(_machine.check(reason));
+    // D25: a held nudge comes back only after two free checks in a row.
+    if (_freeStreak >= 2 && _machine.state == OjoState.idle) {
+      await _resurface();
+    }
     await _scheduleDue(reason);
+  }
+
+  /// D8: shows one held nudge (the best one, D12) with a welcome-back line.
+  Future<void> _resurface() async {
+    final now = _clock.now();
+    final kindOf = {for (final r in await _reminders.getAll()) r.id: r.kind};
+    final winner = pickResurface(
+      await _queue.getPending(now: now),
+      kindOf,
+      queuedAfter: _lastResurface,
+    );
+    if (winner == null) return;
+    await _queue.markResurfaced(winner.id, now);
+    _lastResurface = now;
+    final nudge = OjoNudge(
+      reminderId: winner.reminderId,
+      kind: kindOf[winner.reminderId] ?? ReminderKind.custom,
+      title: winner.title,
+      welcomeBack: true,
+      instanceId: winner.instanceId,
+    );
+    await _perform(_machine.nudgeDue(nudge, null));
+  }
+
+  /// Stores a nudge held because the phone was busy, with its expiry (D7).
+  Future<void> _queueHeld(OjoNudge nudge, SuppressionReason reason) async {
+    final now = _clock.now();
+    final reminder = await _reminders.getById(nudge.reminderId);
+    final latest = await _reminders.getLatestInstance(nudge.reminderId);
+    final expiry = reminder == null
+        ? null
+        : heldExpiry(
+            reminder: reminder,
+            scheduledFor: latest?.scheduledFor ?? now,
+            heldAt: now,
+          );
+    if (expiry == null) {
+      await _setStatus(nudge, ReminderInstanceStatus.dismissed);
+      return;
+    }
+    await _queue.enqueue(
+      DeferredNudgeDraft(
+        reminderId: nudge.reminderId,
+        instanceId: nudge.instanceId,
+        title: nudge.title,
+        reason: reason,
+        queuedAt: now,
+        expiresAt: expiry,
+      ),
+    );
+    await _setStatus(nudge, ReminderInstanceStatus.suppressed);
   }
 
   /// The suppression policy's answer for a soft nudge right now (null = free).
@@ -146,7 +208,8 @@ class OjoBrain {
           );
         case NudgeRetracted():
           await _setStatus(nudge, ReminderInstanceStatus.retracted);
-        case HoldNudge():
+        case HoldNudge(:final reason, :final cause):
+          if (cause == HoldCause.busyPhone) await _queueHeld(nudge, reason!);
         case DropNudge():
           break;
       }

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wijit/data/models/deferred_nudge.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/data/wijit_data.dart';
 import 'package:wijit/domain/clock.dart';
@@ -151,5 +152,83 @@ void main() {
         expect(await statusOf(water), ReminderInstanceStatus.retracted);
       },
     );
+  });
+
+  group('a game session (US1, FR-001, FR-003, D25)', () {
+    const minute = Duration(minutes: 1);
+
+    /// Water becomes due while a game runs, then the game ends.
+    Future<Reminder> waterHeldDuringGame() async {
+      final water = await addSoft(ReminderKind.water, interval: 60);
+      gate.phone = gaming;
+      clock.advance(const Duration(minutes: 60));
+      await brain.tick();
+      return water;
+    }
+
+    test(
+      'no bubble during the game; the nudge is queued with its reason and expiry',
+      () async {
+        final water = await waterHeldDuringGame();
+
+        expect(gate.shownRequests, isEmpty);
+        final held = await data.deferredQueue.getPending();
+        expect(held, hasLength(1));
+        expect(held.single.reason, SuppressionReason.game);
+        expect(
+          held.single.expiresAt,
+          clock.now().add(const Duration(minutes: 60)),
+        );
+        expect(await statusOf(water), ReminderInstanceStatus.suppressed);
+      },
+    );
+
+    test('still gaming a minute later: still nothing', () async {
+      await waterHeldDuringGame();
+      clock.advance(minute);
+      await brain.tick();
+      expect(gate.shownRequests, isEmpty);
+    });
+
+    test(
+      'after the game: nothing on the first free check, welcome back on the second',
+      () async {
+        await waterHeldDuringGame();
+        gate.phone = free;
+
+        clock.advance(minute);
+        await brain.tick();
+        expect(gate.shownRequests, isEmpty, reason: 'first free check');
+
+        clock.advance(minute);
+        await brain.tick();
+        expect(gate.shownRequests, hasLength(1));
+        final bubble = gate.shownRequests.single;
+        expect(bubble.pose, 'happy');
+        expect(
+          OjoDialogue.welcomeBackLines[ReminderKind.water],
+          contains(bubble.text),
+        );
+        expect(
+          await data.deferredQueue.getPending(),
+          isEmpty,
+          reason: 'resurfaced',
+        );
+      },
+    );
+
+    test('busy again between the free checks: the count starts over', () async {
+      await waterHeldDuringGame();
+      for (final phone in [free, gaming, free]) {
+        gate.phone = phone;
+        clock.advance(minute);
+        await brain.tick();
+      }
+      expect(gate.shownRequests, isEmpty);
+
+      clock.advance(minute);
+      await brain.tick();
+      expect(gate.shownRequests, hasLength(1));
+    });
   });
 }
