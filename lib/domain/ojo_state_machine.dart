@@ -81,6 +81,11 @@ class NudgeSnoozed extends OjoEffect {
   final DateTime until;
 }
 
+/// Ignored twice: OJO gives up until the next due time (D14).
+class NudgeRetracted extends OjoEffect {
+  const NudgeRetracted(super.nudge);
+}
+
 /// OJO's brain for one nudge at a time. Every input returns the effects to perform.
 class OjoStateMachine {
   OjoStateMachine({
@@ -100,10 +105,14 @@ class OjoStateMachine {
   OjoNudge? _current;
   DateTime? _snoozeUntil;
 
+  /// D14: each nudge gets one retry after being ignored.
+  bool _ignoredOnce = false;
+
   /// A soft nudge is due. [reason] is the suppression policy's answer (null = show).
   List<OjoEffect> nudgeDue(OjoNudge nudge, SuppressionReason? reason) {
     if (reason != null) return [_hold(nudge, reason, HoldCause.busyPhone)];
     _current = nudge;
+    _ignoredOnce = false;
     _state = OjoState.peeking;
     return [ShowBubble(nudge)];
   }
@@ -116,12 +125,31 @@ class OjoStateMachine {
   /// The bubble's single event: the user tapped its button, or it left by itself.
   List<OjoEffect> overlayEvent(OverlayEvent event) {
     final nudge = _current!;
+    if (event == OverlayEvent.retracted) {
+      if (!_ignoredOnce) {
+        _ignoredOnce = true;
+        return [_snoozeCurrent()];
+      }
+      _current = null;
+      _state = OjoState.idle; // passes through `retracted`
+      return [NudgeRetracted(nudge)];
+    }
     if (_tapMeansDone(nudge.kind)) {
       _current = null;
       _state = OjoState.idle; // passes through `acted`
       return [NudgeActed(nudge)];
     }
     return [_snoozeCurrent()];
+  }
+
+  /// Called by the caller's timer (D10) with the policy's answer right now.
+  /// Acts on a snooze that has run out.
+  List<OjoEffect> check(SuppressionReason? reason) {
+    if (_state != OjoState.snoozed || _clock.now().isBefore(_snoozeUntil!)) {
+      return const [];
+    }
+    _state = OjoState.peeking;
+    return [ShowBubble(_current!)];
   }
 
   /// D13: you can drink water or stretch right away; bedtime and screen time get "In a bit".
