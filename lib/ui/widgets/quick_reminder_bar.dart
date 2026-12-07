@@ -78,6 +78,7 @@ class QuickReminderBar extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: WjFonts.sans,
+                            fontFamilyFallback: WjFonts.sansFallback,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             color: item.on ? c.onTint : c.ink3,

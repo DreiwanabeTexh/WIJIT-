@@ -154,6 +154,7 @@ class _NavItem extends StatelessWidget {
                 maxLines: 1,
                 style: TextStyle(
                   fontFamily: WjFonts.sans,
+                  fontFamilyFallback: WjFonts.sansFallback,
                   fontSize: 12.5,
                   height: 16 / 12.5,
                   fontWeight: active ? FontWeight.w600 : FontWeight.w500,

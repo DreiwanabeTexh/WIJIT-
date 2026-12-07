@@ -38,10 +38,13 @@ These settings live in `UiPrefs`, a JSON file in the app's private storage. Dev 
 
 `lucide_icons_flutter` provides the design's icon set (Lucide). Flutter's Material icons do not match it, and drawing ~60 icons by hand isn't worth it. The package is icons only: no network and no native code.
 
-## Fonts: for Assets 1 to confirm
+## Fonts
 
-- **Concert One** is under the SIL Open Font License, so bundling it is fine.
-- **Sinar Grotesk Condensed** has an **unknown license**. Please confirm we may bundle it. The Figma export ships only a **74-glyph subset**, which lacks `:` `'` `“` `·` `–`. Those characters fall back to the default font. If you have the full font files, drop them into `assets/fonts/` under the same names.
+The licence files are kept next to the fonts in `assets/fonts/`.
+
+- **Concert One** (headings) is under the SIL Open Font License.
+- **Sinar Grotesk Condensed** (body text) is a **trial for personal use only**, from befonts.com. The team uses it because this is a school project that won't be sold or published. **Replace it before any public or store release.** The trial files have only 74 characters.
+- **Barlow Semi Condensed** (OFL) fills in the characters Sinar Grotesk lacks, such as `:` `'` `“` `·` `–`. It is set as `WjFonts.sansFallback`.
 
 ## Checked so far
 
