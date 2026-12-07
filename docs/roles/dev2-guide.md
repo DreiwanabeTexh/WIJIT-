@@ -16,7 +16,7 @@ whichever one is wrong.
 | D3 | Unknown facts | Unknown game/video → speak; unknown call/DND → stay quiet; unknown app → not a Quiet App | policy ✅ |
 | D4 | Quiet Apps | Same as a game: hold the nudge, show it later | policy ✅ |
 | D5 | Night tone | Calmer words + `sleepy` pose at bedtime and at night | dialogue ✅ |
-| D6 | Screen time | Minutes of continuous use (needs a new fact from Dev 1) | 🔜 later |
+| D6 | Screen time | Minutes of continuous use since the last unlock, once per session | scheduler + brain ✅ |
 | D7 | Expiry of held nudges | Water/stretch: at their next due time · bedtime: ~2 h · screen time: never held | queue ✅ |
 | D8 | After being busy | Show only one held nudge, with a "welcome back" line and `happy` pose | brain ✅ |
 | D9 | Soft vs hard | Soft: water, stretch, bedtime, screen time · hard: alarm, med, event, timer (bypass games and DND) · custom: user's choice | policy ✅ |
@@ -36,6 +36,12 @@ whichever one is wrong.
 | D23 | Timed custom expiry | Daily, weekly and one-off custom reminders go stale 2 h after their time | scheduler + queue ✅ |
 | D24 | OJO's own holds | Held because OJO was busy or the bubble failed → wait in line in memory, not stored, not in the hub | brain ✅ |
 | D25 | Welcome-back timing | Only after two checks in a row find the phone free (~1–2 min) | brain ✅ |
+| D26 | Tones | Cheerful = your lines · chill = your lines, calm · minimal = short pool (draft) | dialogue ✅ |
+| D27 | Chill | The calm night lines all day; welcome back as cheerful | dialogue ✅ |
+| D28 | User's pose | Wins by day (even welcome back, bedtime); a picked pose turns sleepy 21:00–06:00 | dialogue ✅ |
+| D29 | Buttons | Water, stretch "On it!" · bedtime, screen time "In a bit" (app previews match) | dialogue ✅ |
+| D30 | Screen time while busy | Not queued: waits for a free check in the same session; a lock and unlock ends it | brain ✅ |
+| D31 | Held nudge outside its hours | Stays listed and waits; comes back only inside its hours, if not expired | brain ✅ |
 
 Fixed rules (not choices): OJO shows **one bubble at a time**; a bubble leaves by itself after
 **8–12 s**; if the phone never reports back, OJO counts the bubble as ignored after the retract time
@@ -64,7 +70,9 @@ Times assume the default settings: snooze 15 min, retract 10 s.
 | Water due during a **game** | Stays quiet; the nudge is held with reason "game". ✅ Shown after the game ✅ |
 | Due during a **call**, **DND**, **fullscreen video** or a **Quiet App** | Same: held with that reason. ✅ |
 | Several at once (e.g. game during a call) | Held; the stored reason is the most serious: call > DND > game > video > Quiet App. ✅ |
-| **Screen-time** nudge while busy | Dropped, not held: it only matters while you're using the phone. ✅ |
+| **Screen-time** nudge due while busy | Not queued. Peeks at the next free check if the phone wasn't locked since; after a lock and unlock it's gone (D30). ✅ |
+| Phone used 45 min without a lock (screen-time reminder set to 45) | One "phone break" bubble. Not again until the phone is locked and unlocked and another 45 min pass (D6). ✅ |
+| Screen time snoozed, then the phone is locked | The snoozed one is forgotten; the count restarts at the unlock (D30). ✅ |
 | Usage access is **off** (game unknown) | OJO still speaks, otherwise it would never speak for those users. ✅ |
 | Call or DND **unknown** | OJO stays quiet (interrupting a call is the worst case). ✅ |
 | **Alarm, med, event or timer** during a game or DND | Not OJO's job: they ring natively and always get through. ✅ |
@@ -120,6 +128,7 @@ Read fresh on every check, so a change in the app works on the next check, no re
 | **Gaming Gate off** | Never quiet for games, video, calls, DND or Quiet Apps: soft nudges always show. ✅ |
 | One "Suppress when" switch off (for example calls) | That reason no longer holds a nudge; the others still do. ✅ |
 | A reminder has **active hours** and it's outside them | Not due; it waits until the window opens. A window may pass midnight (22:00–06:00). ✅ |
+| A held nudge's hours closed while the user was busy | It doesn't come back; it stays listed until its hours open again or it expires (D31). ✅ |
 | Tone **cheerful** | Your lines, day and night as above (D19). ✅ |
 | Tone **chill** | The calm night lines all day; welcome back as cheerful (D27). ✅ |
 | Tone **minimal** | The short lines, day, night and welcome back (D26). ✅ |

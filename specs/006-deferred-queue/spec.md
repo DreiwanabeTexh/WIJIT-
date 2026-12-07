@@ -65,7 +65,7 @@
   dismissed instead of queued.
 - A welcome-back nudge that is ignored follows the same one-retry rule (D14); if the phone is busy
   again at its retry, it is queued again.
-- Screen time is never queued (D7); it is never due until Dev 1's fact exists (D6).
+- Screen time is never queued (D7); due while busy, it waits for a free check in the same session (D30).
 - Only one bubble at a time: everything else waits in line or in the queue.
 
 ## Requirements *(mandatory)*
@@ -115,6 +115,6 @@
 - Settings (corner, retract time, snooze) are read when the brain starts; a change applies on the next
   start of the background engine. The user's nudge settings (switches, tone, active hours, poses) are
   read on every check instead (FR-009).
-- A nudge held in the queue or waiting in line may still come back outside its reminder's active hours;
-  only the scheduler checks the window (task A scope).
+- A held nudge never comes back outside its reminder's active hours; it stays listed and waits (D31).
+  The in-memory waiting line (D24) is not checked: it only holds nudges for the length of one bubble.
 - The bedtime pause (D21) uses the first enabled soft bedtime reminder's time.

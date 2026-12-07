@@ -16,8 +16,7 @@
   or was missed and is too old to show (checkpoint 5).
 - **Out:** hard reminders (alarm, med, event, timer): they are already scheduled natively by Dev 3's
   features and Dev 1's alarm scheduler, ring with the app closed and bypass DND (D9); storing and
-  resurfacing held nudges (spec 006); screen time, which needs a "screen on since" fact from Dev 1
-  first (D6); running on a timer in the background engine (Dev 1 wires it).
+  resurfacing held nudges (spec 006); running on a timer in the background engine (Dev 1 wires it).
 
 ## Decided here: hard reminders and Do Not Disturb
 
@@ -104,7 +103,9 @@ If my phone was off when a nudge was due, OJO shows it when I'm back only if it 
 1. **Given** a hard reminder (alarm, med, event, timer, or a custom marked hard), **Then** the scheduler
    never says due (it is delivered natively).
 2. **Given** a disabled soft reminder, **Then** it is never due.
-3. **Given** a screen-time reminder, **Then** it is never due until Dev 1's fact exists (D6).
+3. **Given** a screen-time reminder of N minutes (task B, D6), **Then** it is due once the current
+   unbroken use (Dev 1's `screenOnSince`) reaches N minutes, once per session; unknown use is never due;
+   after a lock and unlock a new session counts from zero. It is never *missed*.
 
 ### Edge Cases
 
@@ -118,8 +119,8 @@ If my phone was off when a nudge was due, OJO shows it when I'm back only if it 
 
 - **FR-001**: The scheduler MUST answer one of: *not due*, *due (scheduled for T)*, *missed (was due
   at T, too old)*.
-- **FR-002**: Only enabled reminders with priority *soft* and kind other than screen time MUST ever be
-  due.
+- **FR-002**: Only enabled reminders with priority *soft* MUST ever be due. Screen time is due from
+  `screenOnSince` as in US5 scenario 3, and only inside its active hours (task B).
 - **FR-003**: While the reminder's latest instance is pending, shown or snoozed, it MUST be *not due*.
 - **FR-004**: Interval reminders MUST be due one interval after the latest instance was handled (acted,
   retracted, suppressed or dismissed), or after the reminder was created if it has none (D20).
