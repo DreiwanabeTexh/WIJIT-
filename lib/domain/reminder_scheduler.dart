@@ -28,27 +28,48 @@ class Missed extends ScheduleDecision {
 /// [latest] is the reminder's most recent instance, if any. [bedtimeMinutes] is
 /// the time of day of the enabled bedtime reminder (starts the pause, D21).
 /// [activeHours] is the user's window for this reminder: outside it nothing is
-/// due (null = no limit, task A).
+/// due (null = no limit, task A). [screenOnSince] is when the current unbroken
+/// phone use began (Dev 1's fact), for screen time (task B, D6).
 ScheduleDecision decideSchedule({
   required Reminder reminder,
   required ReminderInstance? latest,
   required DateTime now,
   int? bedtimeMinutes,
   ActiveHours? activeHours,
+  DateTime? screenOnSince,
 }) {
-  // Hard reminders are delivered natively (D9); screen time waits for Dev 1's fact (D6).
-  if (reminder.priority != ReminderPriority.soft ||
-      !reminder.enabled ||
-      reminder.kind == ReminderKind.screenTime) {
+  // Hard reminders are delivered natively (D9).
+  if (reminder.priority != ReminderPriority.soft || !reminder.enabled) {
     return const NotDue();
   }
   // An open nudge (pending, shown, snoozed) is still being handled (FR-003).
   if (latest != null && _isOpen(latest.status)) return const NotDue();
   if (activeHours != null && !activeHours.contains(now)) return const NotDue();
+  if (reminder.kind == ReminderKind.screenTime) {
+    return _screenTime(reminder, latest, now, screenOnSince);
+  }
 
   final due = _nextDue(reminder, latest, now, bedtimeMinutes);
   if (due == null || now.isBefore(due)) return const NotDue();
   if (!now.isBefore(_expiry(reminder, due))) return Missed(due);
+  return Due(due);
+}
+
+/// D6: due once the current session has lasted the reminder's minutes, once
+/// per session. The instance's time marks the session it belongs to, and a
+/// session never goes stale while it lasts, so screen time is never missed.
+ScheduleDecision _screenTime(
+  Reminder reminder,
+  ReminderInstance? latest,
+  DateTime now,
+  DateTime? screenOnSince,
+) {
+  if (screenOnSince == null) return const NotDue();
+  final due = screenOnSince.add(Duration(minutes: reminder.intervalMinutes!));
+  if (now.isBefore(due)) return const NotDue();
+  if (latest != null && !latest.scheduledFor.isBefore(due)) {
+    return const NotDue(); // already nudged in this session
+  }
   return Due(due);
 }
 
