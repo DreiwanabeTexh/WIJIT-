@@ -118,6 +118,8 @@ Record each choice in `docs/roles/dev2-notes.md` (create it): the idea, the opti
 - **Open a pull request** and wait for CI to go green. **Dev 1 reviews your PRs**, so don't merge until Dev 1 approves.
 - When a checkpoint's "Done when" is met, tick it in your role file and in `ROADMAP.md`.
 
+**How to commit, push and open pull requests:** follow [`dev2-git-guide.md`](dev2-git-guide.md) exactly.
+
 ## Prompt to paste into your AI
 
 ```
