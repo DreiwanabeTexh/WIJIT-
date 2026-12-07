@@ -113,7 +113,11 @@ void main() {
         expect(effects, [
           isA<NudgeSnoozed>()
               .having((e) => e.nudge, 'nudge', n)
-              .having((e) => e.until, 'until', start.add(const Duration(minutes: 15))),
+              .having(
+                (e) => e.until,
+                'until',
+                start.add(const Duration(minutes: 15)),
+              ),
         ]);
       });
     }
@@ -150,7 +154,9 @@ void main() {
       final effects = ojo.check(null);
 
       expect(ojo.state, OjoState.peeking);
-      expect(effects, [isA<ShowBubble>().having((e) => e.nudge, 'nudge', water)]);
+      expect(effects, [
+        isA<ShowBubble>().having((e) => e.nudge, 'nudge', water),
+      ]);
     });
 
     test('a second ignore gives up: retracted, then idle', () {
@@ -168,18 +174,21 @@ void main() {
       ]);
     });
 
-    test('a nudge tapped "In a bit" still gets its one retry when ignored later', () {
-      showBubble(bedtime);
-      ojo.overlayEvent(OverlayEvent.actionTapped); // snoozed by the tap
-      clock.advance(snooze);
-      ojo.check(null);
-      ojo.overlayShown();
+    test(
+      'a nudge tapped "In a bit" still gets its one retry when ignored later',
+      () {
+        showBubble(bedtime);
+        ojo.overlayEvent(OverlayEvent.actionTapped); // snoozed by the tap
+        clock.advance(snooze);
+        ojo.check(null);
+        ojo.overlayShown();
 
-      final effects = ojo.overlayEvent(OverlayEvent.retracted);
+        final effects = ojo.overlayEvent(OverlayEvent.retracted);
 
-      expect(ojo.state, OjoState.snoozed);
-      expect(effects, [isA<NudgeSnoozed>()]);
-    });
+        expect(ojo.state, OjoState.snoozed);
+        expect(effects, [isA<NudgeSnoozed>()]);
+      },
+    );
 
     test('the retry count starts fresh for the next nudge', () {
       showBubble(water);
@@ -228,15 +237,18 @@ void main() {
   });
 
   group('a bubble can never get stuck (FR-011, SC-003)', () {
-    test('no event within retract time + 5 s: a check treats it as ignored', () {
-      showBubble(water);
-      clock.advance(const Duration(seconds: 15)); // retractSeconds 10 + 5
+    test(
+      'no event within retract time + 5 s: a check treats it as ignored',
+      () {
+        showBubble(water);
+        clock.advance(const Duration(seconds: 15)); // retractSeconds 10 + 5
 
-      final effects = ojo.check(null);
+        final effects = ojo.check(null);
 
-      expect(ojo.state, OjoState.snoozed);
-      expect(effects, [isA<NudgeSnoozed>()]);
-    });
+        expect(ojo.state, OjoState.snoozed);
+        expect(effects, [isA<NudgeSnoozed>()]);
+      },
+    );
 
     test('before retract time + 5 s a check leaves the bubble alone', () {
       showBubble(water);
@@ -281,5 +293,91 @@ void main() {
       expect(ojo.check(null), isEmpty);
       expect(ojo.state, OjoState.idle);
     });
+  });
+
+  group('a nudge due while OJO is busy (FR-019, D17)', () {
+    final water2 = OjoNudge(
+      reminderId: 1,
+      kind: ReminderKind.water,
+      title: 'Water',
+    );
+    final otherCustom = OjoNudge(
+      reminderId: 10,
+      kind: ReminderKind.custom,
+      title: 'Call mom',
+    );
+
+    final busyWays = <String, void Function()>{
+      'peeking': () => ojo.nudgeDue(water, null),
+      'awaiting a response': () => showBubble(water),
+      'snoozed': () {
+        showBubble(water);
+        ojo.overlayEvent(OverlayEvent.retracted);
+      },
+    };
+
+    busyWays.forEach((name, makeBusy) {
+      test('while $name, the same kind is dropped', () {
+        makeBusy();
+        final before = ojo.state;
+
+        final effects = ojo.nudgeDue(water2, null);
+
+        expect(effects, [
+          isA<DropNudge>().having((e) => e.nudge, 'nudge', water2),
+        ]);
+        expect(ojo.state, before, reason: 'the current nudge is unaffected');
+      });
+
+      test('while $name, a different kind is held (cause ojoBusy)', () {
+        makeBusy();
+        final before = ojo.state;
+
+        final effects = ojo.nudgeDue(stretch, null);
+
+        expect(effects, [
+          isA<HoldNudge>()
+              .having((e) => e.nudge, 'nudge', stretch)
+              .having((e) => e.cause, 'cause', HoldCause.ojoBusy),
+        ]);
+        expect(ojo.state, before, reason: 'the current nudge is unaffected');
+      });
+    });
+
+    test('two different custom reminders count as different (research R5)', () {
+      showBubble(custom);
+
+      final effects = ojo.nudgeDue(otherCustom, null);
+
+      expect(effects, [
+        isA<HoldNudge>().having((e) => e.cause, 'cause', HoldCause.ojoBusy),
+      ]);
+    });
+
+    test('the same custom reminder again is dropped', () {
+      showBubble(custom);
+
+      expect(ojo.nudgeDue(custom, null), [isA<DropNudge>()]);
+    });
+
+    test('the current bubble still works after a held newcomer', () {
+      showBubble(water);
+      ojo.nudgeDue(stretch, null);
+
+      final effects = ojo.overlayEvent(OverlayEvent.actionTapped);
+
+      expect(effects, [
+        isA<NudgeActed>().having((e) => e.nudge, 'nudge', water),
+      ]);
+    });
+
+    test(
+      'a screen-time nudge is dropped, never held, even while busy (D7)',
+      () {
+        showBubble(water);
+
+        expect(ojo.nudgeDue(screen, null), [isA<DropNudge>()]);
+      },
+    );
   });
 }

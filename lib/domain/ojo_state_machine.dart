@@ -89,14 +89,14 @@ class NudgeRetracted extends OjoEffect {
 /// OJO's brain for one nudge at a time. Every input returns the effects to perform.
 class OjoStateMachine {
   OjoStateMachine({
-    required Clock clock,
+    required this.clock,
     required int retractSeconds,
     required int snoozeMinutes,
-  })  : _clock = clock,
-        _snooze = Duration(minutes: snoozeMinutes),
-        _safetyTimeout = Duration(seconds: retractSeconds + 5);
+  }) : _snooze = Duration(minutes: snoozeMinutes),
+       _safetyTimeout = Duration(seconds: retractSeconds + 5);
 
-  final Clock _clock;
+  /// All time comes from here (constitution II).
+  final Clock clock;
   final Duration _snooze;
 
   /// FR-011: if the overlay never reports back, treat the bubble as ignored after this.
@@ -115,6 +115,12 @@ class OjoStateMachine {
 
   /// A soft nudge is due. [reason] is the suppression policy's answer (null = show).
   List<OjoEffect> nudgeDue(OjoNudge nudge, SuppressionReason? reason) {
+    final current = _current;
+    if (current != null) {
+      // D17: OJO is busy with another nudge. Same type: drop; different type: hold.
+      if (_sameType(nudge, current)) return [DropNudge(nudge)];
+      return [_queueOrDrop(nudge, reason, HoldCause.ojoBusy)];
+    }
     if (reason != null) return [_hold(nudge, reason, HoldCause.busyPhone)];
     _current = nudge;
     _ignoredOnce = false;
@@ -126,7 +132,7 @@ class OjoStateMachine {
   List<OjoEffect> overlayShown() {
     if (_state != OjoState.peeking) return const [];
     _state = OjoState.awaitingResponse;
-    _bubbleDeadline = _clock.now().add(_safetyTimeout);
+    _bubbleDeadline = clock.now().add(_safetyTimeout);
     return const [];
   }
 
@@ -163,7 +169,7 @@ class OjoStateMachine {
   /// Called by the caller's timer (D10) with the policy's answer right now.
   /// Acts on a snooze that has run out, or a bubble the overlay never reported on.
   List<OjoEffect> check(SuppressionReason? reason) {
-    final now = _clock.now();
+    final now = clock.now();
     if (_state == OjoState.awaitingResponse &&
         !now.isBefore(_bubbleDeadline!)) {
       return overlayEvent(OverlayEvent.retracted);
@@ -180,20 +186,33 @@ class OjoStateMachine {
     return [ShowBubble(_current!)];
   }
 
+  /// Two custom reminders are only the same type if they are the same reminder (R5).
+  static bool _sameType(OjoNudge a, OjoNudge b) =>
+      a.kind == b.kind &&
+      (a.kind != ReminderKind.custom || a.reminderId == b.reminderId);
+
   /// D13: you can drink water or stretch right away; bedtime and screen time get "In a bit".
   static bool _tapMeansDone(ReminderKind kind) =>
       kind != ReminderKind.bedtime && kind != ReminderKind.screenTime;
 
   OjoEffect _snoozeCurrent() {
-    _snoozeUntil = _clock.now().add(_snooze);
+    _snoozeUntil = clock.now().add(_snooze);
     _state = OjoState.snoozed;
     return NudgeSnoozed(_current!, until: _snoozeUntil!);
   }
 
-  /// Passes through `suppressed` back to `idle`. Screen time is never queued (D7).
+  /// Holds the nudge OJO was handling: passes through `suppressed` back to `idle`.
   OjoEffect _hold(OjoNudge nudge, SuppressionReason? reason, HoldCause cause) {
     _state = OjoState.idle;
-    if (nudge.kind == ReminderKind.screenTime) return DropNudge(nudge);
-    return HoldNudge(nudge, reason: reason, cause: cause);
+    return _queueOrDrop(nudge, reason, cause);
   }
+
+  /// Screen time only matters while you are on the phone, so it is never queued (D7).
+  static OjoEffect _queueOrDrop(
+    OjoNudge nudge,
+    SuppressionReason? reason,
+    HoldCause cause,
+  ) => nudge.kind == ReminderKind.screenTime
+      ? DropNudge(nudge)
+      : HoldNudge(nudge, reason: reason, cause: cause);
 }
