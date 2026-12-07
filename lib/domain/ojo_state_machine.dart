@@ -122,6 +122,13 @@ class OjoStateMachine {
     return const [];
   }
 
+  /// The overlay could not show the bubble (for example, no permission): hold it (D16).
+  List<OjoEffect> overlayFailed() {
+    final nudge = _current!;
+    _current = null;
+    return [_hold(nudge, null, HoldCause.overlayUnavailable)];
+  }
+
   /// The bubble's single event: the user tapped its button, or it left by itself.
   List<OjoEffect> overlayEvent(OverlayEvent event) {
     final nudge = _current!;
@@ -147,6 +154,11 @@ class OjoStateMachine {
   List<OjoEffect> check(SuppressionReason? reason) {
     if (_state != OjoState.snoozed || _clock.now().isBefore(_snoozeUntil!)) {
       return const [];
+    }
+    if (reason != null) {
+      final nudge = _current!;
+      _current = null;
+      return [_hold(nudge, reason, HoldCause.busyPhone)];
     }
     _state = OjoState.peeking;
     return [ShowBubble(_current!)];
