@@ -45,7 +45,7 @@ Spec writing is allowed with AI (it is not code). Run these in order as you reac
 **Spec numbers must match `ROADMAP.md`.** Spec Kit auto-numbers specs, and parallel branches would all become `001`. Always tell it the number explicitly (for example "use feature number 004 and short name context-gate"; the script supports `-Number`).
 
 ## Checkpoints
-- [ ] **1. Ideas + state diagram.** Start with an idea pass: OJO's personality, the tone of its lines, the kinds of reminders and what makes each soft or hard. Then list OJO's states, inputs and transitions (start from the draft in `docs/ARCHITECTURE.md`). Agree the pose list with Assets 2. *Done when:* the diagram is in `docs/` and Assets 2 has the pose keys.
+- [x] **1. Ideas + state diagram.** Start with an idea pass: OJO's personality, the tone of its lines, the kinds of reminders and what makes each soft or hard. Then list OJO's states, inputs and transitions (start from the draft in `docs/ARCHITECTURE.md`). Agree the pose list with Assets 2. *Done when:* the diagram is in `docs/` and Assets 2 has the pose keys.
 - [ ] **2. Suppression policy, tests first.** A pure function from `ContextSnapshot` + reminder kind to allow/suppress. Soft nudges are suppressed for game, fullscreen video, call, DND or a Quiet App. Hard reminders are not suppressed by the game gate. *Done when:* a test table covers every case and passes.
 - [ ] **3. OJO state machine.** Implement the FSM using `FakeClock`. *Done when:* tests cover peek, snooze, act and the 8 to 12 s retract with no real sleeping.
 - [ ] **4. Dialogue selection.** Pick a short line by reminder type and state. *Done when:* tests prove a line is chosen for every reminder type.
