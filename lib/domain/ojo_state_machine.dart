@@ -26,9 +26,13 @@ class OjoNudge {
     required this.kind,
     required this.title,
     this.welcomeBack = false,
+    this.instanceId,
   });
 
   final int reminderId;
+
+  /// The stored reminder instance this nudge belongs to (spec 006), if any.
+  final int? instanceId;
   final ReminderKind kind;
 
   /// Used as the line for custom reminders.
