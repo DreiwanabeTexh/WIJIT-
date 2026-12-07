@@ -42,6 +42,8 @@ Repository interfaces (`ReminderRepository`, `DeferredQueueRepository`, and one 
 - [x] **5. Swap fakes for real.** The app runs on the real repositories. *Done when:* data survives an app restart.
 - [x] **6. Hard-reminder research.** Short note in `docs/` on exact alarms and foreground services for hard reminders on Android 13/14, with a recommendation. *Done when:* the note is committed and shared with Dev 1 and Dev 2.
 
+**All six checkpoints are done.** Next tasks: [`dev3-next-steps.md`](dev3-next-steps.md).
+
 ## Hand-offs
 - To Dev 2: repository interfaces (checkpoint 1) so the scheduler and queue can be built.
 - To Assets 1: fake view-models (checkpoint 1), then the real ones (checkpoint 3).

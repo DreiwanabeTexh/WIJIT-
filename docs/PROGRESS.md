@@ -1,6 +1,6 @@
 # Project progress
 
-Generated 2026-11-25 by `dart run tool/progress.dart` from the checkpoint ticks in `docs/roles/*.md` and from `ROADMAP.md` **on the current branch** (normally `main`). Work that is not merged yet is listed under "Unmerged branches". Do not edit by hand.
+Generated 2026-12-07 by `dart run tool/progress.dart` from the checkpoint ticks in `docs/roles/*.md` and from `ROADMAP.md` **on the current branch** (normally `main`). Work that is not merged yet is listed under "Unmerged branches". Do not edit by hand.
 
 **All roles: 12 of 30 checkpoints done** ████████░░░░░░░░░░░░
 
