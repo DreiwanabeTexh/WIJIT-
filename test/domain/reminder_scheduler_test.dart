@@ -88,4 +88,56 @@ void main() {
       );
     });
   });
+
+  group('interval rhythm (US1, FR-003, FR-004, D20)', () {
+    final water = reminder();
+
+    test('with no instance yet, due one interval after it was created', () {
+      expect(decide(water, at(9, 59)), isA<NotDue>());
+      expect(
+        decide(water, at(10)),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(10)),
+      );
+    });
+
+    test('done at 10:20: not due at 11:19, due at 11:20', () {
+      final done = instance(
+        ReminderInstanceStatus.acted,
+        scheduledFor: at(10),
+        updatedAt: at(10, 20),
+        actedAt: at(10, 20),
+      );
+      expect(decide(water, at(11, 19), latest: done), isA<NotDue>());
+      expect(
+        decide(water, at(11, 20), latest: done),
+        isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(11, 20)),
+      );
+    });
+
+    for (final status in [
+      ReminderInstanceStatus.pending,
+      ReminderInstanceStatus.shown,
+      ReminderInstanceStatus.snoozed,
+    ]) {
+      test('a ${status.name} instance is still open, so not due again', () {
+        final open = instance(status, scheduledFor: at(10), updatedAt: at(10));
+        expect(decide(water, at(15), latest: open), isA<NotDue>());
+      });
+    }
+
+    for (final status in [
+      ReminderInstanceStatus.retracted,
+      ReminderInstanceStatus.suppressed,
+      ReminderInstanceStatus.dismissed,
+    ]) {
+      test('${status.name} at 10:00 counts as handled: next due 11:00', () {
+        final handled = instance(status, scheduledFor: at(10), updatedAt: at(10));
+        expect(decide(water, at(10, 59), latest: handled), isA<NotDue>());
+        expect(
+          decide(water, at(11), latest: handled),
+          isA<Due>().having((d) => d.scheduledFor, 'scheduledFor', at(11)),
+        );
+      });
+    }
+  });
 }
