@@ -195,6 +195,34 @@ Each entry gives the decision, the options considered, and why.
   two checks in a row (about 1–2 min) both say the phone is free.
 - **Why:** it avoids popping up on a short loading screen between two matches, and is still quick.
 
+## Task A: the user's settings (2026-12-08)
+
+### D26. Tones: your lines are cheerful, chill reuses them, minimal gets a short pool
+- **Options:** new chill and minimal pools · minimal as one fixed line · cheerful and chill share your lines, only minimal is new.
+- **Chosen:** *cheerful* = Dev 2's lines (D19), unchanged. *chill* = Dev 2's lines too (see D27).
+  *minimal* = a new pool of very short lines (AI draft in `dev2-ojo-lines.md`, Dev 2 to edit), used by day,
+  at night and for welcome back.
+- **Why:** the least new writing; minimal is the only voice that really needs different words.
+
+### D27. Chill uses the calm night lines all day
+- **Options:** night lines all day · exactly like cheerful.
+- **Chosen:** with the chill tone OJO always uses the night lines (and bedtime's calm lines), by day too.
+  Welcome-back lines stay the same as cheerful.
+- **Why:** chill then sounds calmer than cheerful without writing anything new.
+
+### D28. The user's pose wins, except at night
+- **Options:** the user always wins · the user wins by day · the user wins except at night.
+- **Chosen:** if the user picked a pose for a reminder, OJO uses it, even for welcome back and bedtime by
+  day. From 21:00 to 06:00 OJO is always `sleepy` (D5, D15, D18). With no pick, the pose table applies.
+- **Why:** the user is in control, but OJO never looks hyper at night.
+
+### D29. Button wording: keep the brain's
+- **Options:** keep the brain's · use the app's previews · mix.
+- **Chosen:** water "On it!", stretch "On it!", bedtime "In a bit", screen time "In a bit" (D13).
+- **Why:** "In a bit" stays honest about the snooze length (the user's snooze setting, not always 5 min).
+- **Hand-off to Dev 1:** the app's previews in `lib/ui/app/reminder_types.dart` should change water
+  "Done" → "On it!", stretch "On it" → "On it!" and bedtime "5 more min" → "In a bit".
+
 ## Agreements and hand-offs (checkpoint 1)
 - **Assets 2** agreed the pose mapping in `dev2-state-diagram.md` (2026-12-07). The pose keys stay
   `idle, peek, talk, happy, sleepy, shh`.
