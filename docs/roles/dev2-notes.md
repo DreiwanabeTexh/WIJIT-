@@ -1,0 +1,136 @@
+# Dev 2: decision log
+
+The ideas and behaviour decisions in this file are Dev 2's. The AI offered the options; Dev 2 chose.
+Each entry gives the decision, the options considered, and why.
+
+## Checkpoint 1: idea pass (2026-12-07)
+
+### D1. OJO's personality: cheerful buddy
+- **Options:** shy, curious peeker · cheerful buddy · calm caretaker.
+- **Chosen:** cheerful buddy. OJO is upbeat and encouraging, like a friend cheering you on.
+- **Why:** it is easy to like and suits wellness nudges. The known risk is that it can feel loud at
+  night or when the user is tired; how bedtime lines handle that is still open (see open questions).
+
+### D2. Line style: a small rotating pool
+- **Options:** one short question per kind · one short statement per kind · a small pool per kind.
+- **Chosen:** two or three short lines per reminder kind, rotated so the same line is not shown twice
+  in a row.
+- **Why:** OJO feels more alive when it does not repeat itself. Rotation uses injected, seedable
+  randomness (constitution II), so tests can predict which line is picked.
+
+### D3. What a `null` (unknown) fact means: decided per fact
+- **Options:** unknown = stay quiet · unknown = speak · decide per fact.
+- **Chosen:** per fact.
+  - `isGameLikely` or `isFullscreenLandscapeVideo` unknown → **speak** (treat as not busy).
+  - `isInCall` or `isDnd` unknown → **stay quiet** (suppress and queue).
+  - `foregroundPackage` unknown → the Quiet Apps check cannot match, so it does not suppress.
+- **Why:** game and video facts are null whenever usage access is off, which is common. If unknown
+  meant quiet, OJO would never speak for those users. An unknown call or DND is rare, and
+  interrupting a call is the worst case, so OJO stays quiet then.
+
+### D4. Quiet Apps: treated the same as a game
+- **Options:** suppress and queue (same as a game) · suppress and drop.
+- **Chosen:** suppress and queue. Held nudges show after the user leaves the app.
+- **Why:** it is one rule for every "busy" reason, which is simpler to test and to explain.
+
+### D5. Night tone: softer at bedtime
+- **Options:** softer at bedtime · always cheerful.
+- **Chosen:** bedtime wind-down lines, and any soft nudge late at night, use calmer words and the
+  `sleepy` pose. OJO stays friendly, just quieter.
+- **Why:** a loud, cheerful line at bedtime works against the point of a wind-down nudge. "Is it
+  night" is read from the injected Clock. **Night starts at 21:00** (D15).
+
+### D6. Screen time: continuous minutes
+- **Options:** continuous minutes of use · daily total.
+- **Chosen:** the number is minutes of unbroken phone use (for example 45). When it is reached, OJO
+  suggests a break.
+- **Why:** the user can act on it right now, and it matches the PRD's "doomscrolling" idea. A daily
+  total often arrives too late to change anything.
+- **Dependency:** `ContextSnapshot` has no "screen on / unlocked since" fact today. **Ask Dev 1** for
+  one (it is a fact, so it belongs on the native side). Tell **Dev 3** that the stored number means
+  continuous minutes.
+
+### D7. Queue expiry: per reminder kind
+- **Options:** per kind · a fixed 2 hours · never expire.
+- **Chosen:** decided per kind.
+  - Water and stretch expire at the reminder's next due time, because a fresh one replaces them.
+  - Bedtime expires about 2 hours after it was due.
+  - Screen time is not queued at all (it expires at once), because it only matters while the user
+    is still on the phone.
+- **Why:** no stale "stretch!" right after a fresh one, and no pile-up after a long game.
+
+### D8. Several held nudges: only the newest is shown
+- **Options:** one combined bubble · one at a time · only the newest.
+- **Chosen:** when the phone becomes free, OJO shows one held nudge, the newest, and dismisses the
+  rest.
+- **Why:** it is the quietest option. The user comes back from a game to one friendly peek, not a
+  burst of them.
+- **Refined by D11 and D12:** "newest" means the most important first, and the others are not
+  peeked but stay listed in the hub until they expire.
+
+### D9. Soft vs hard: fixed by kind, custom reminders choose
+- **Options:** fixed by kind, with custom reminders choosing · events soft · hard reminders respect DND.
+- **Chosen:**
+  - **Soft** (OJO nudge, suppressed and queued): water, stretch, bedtime, screen time.
+  - **Hard** (always delivered): alarm, med, event, timer.
+  - **Custom:** uses the `priority` the user picked (the field already exists in Dev 3's model).
+  - Hard reminders **bypass DND**.
+- **Why:** this matches what is already built. Alarms and meds ring natively through games and DND,
+  so no ADR is needed. Record it in spec 002.
+
+### D10. Re-check interval: every 60 s
+- **Options:** 60 s · 30 s.
+- **Chosen:** while the queue holds something, check `gate.snapshot()` every 60 s. No timer runs
+  when the queue is empty. Also check once when the app opens.
+- **Why:** this is the lowest battery cost, and a held nudge arrives at most about 1 min late.
+
+### D11. Held nudges that are not peeked stay listed in the hub
+- **Options:** visible until expired · gone.
+- **Chosen:** only one held nudge peeks (D8), but the others stay in the hub's deferred list
+  ("you missed: …") until they expire (D7).
+- **Why:** it keeps the PRD's "view deferred reminders" feature. Spec 006 has to make sure a nudge
+  that stays listed but was passed over does not peek on the next 60 s check.
+
+### D12. Which held nudge wins: water > stretch > bedtime
+- **Options:** most important first · strictly newest. Dev 2 set the order.
+- **Chosen:** water first, then stretch, then bedtime; the newest wins within the same kind. Screen
+  time is never queued (D7). A soft custom reminder ranks last (AI default, to confirm in spec 006).
+- **Why:** this is Dev 2's own ranking. Water is the most frequent and the easiest to act on right
+  after a game, and bedtime is the least time-critical once it has been missed.
+
+### D13. The action pill depends on the kind
+- **Options:** always "Done" (acted) · always "In a bit" (snooze) · per kind.
+- **Chosen:**
+  - Water and stretch: the pill is a "done" action (for example "On it!"). A tap means **acted**.
+  - Bedtime and screen time: the pill is "In a bit". A tap means **snoozed** for
+    `defaultSnoozeMinutes`.
+  - A soft custom reminder gets the "done" pill (AI default, to confirm in spec 003).
+- **Why:** you can drink water right away, but you cannot instantly finish winding down or put the
+  phone away, so a "done" button would be dishonest there.
+
+### D14. An ignored bubble gets one gentle retry
+- **Options:** one retry · let it go.
+- **Chosen:** if the bubble retracts by itself (8–12 s, no tap), OJO peeks again once after
+  `defaultSnoozeMinutes`. If that one is ignored too, the nudge is marked **retracted** and OJO waits
+  for the next due time.
+- **Why:** a single missed glance should not lose the nudge, and stopping after one retry keeps OJO
+  from nagging.
+
+### D15. Night starts at 21:00
+- **Options:** the AI proposed 22:00; Dev 2 chose 21:00.
+- **Chosen:** from 21:00 OJO uses the calmer night lines and the `sleepy` pose (D5). The end of the
+  night window will be fixed in spec 003.
+- **Why:** it is Dev 2's choice: wind-down should start early enough to matter.
+
+### D16. If the bubble cannot be shown, queue the nudge
+- **Options:** queue it as if the phone were busy · drop it.
+- **Chosen:** if `showOverlay` fails (for example, the overlay permission was turned off), the nudge
+  is treated like a suppressed one and goes to the deferred queue.
+- **Why:** the nudge is not lost, and it can still be seen in the hub's deferred list.
+
+## Agreements and hand-offs (checkpoint 1)
+- **Assets 2** agreed the pose mapping in `dev2-state-diagram.md` (2026-12-07). The pose keys stay
+  `idle, peek, talk, happy, sleepy, shh`.
+- **Dev 1** will add a "screen on / unlocked since" fact for the screen-time nudge (D6) after Dev 2's
+  part is done.
+- **Dev 3** has been told that the screen-time number means continuous minutes (D6).
