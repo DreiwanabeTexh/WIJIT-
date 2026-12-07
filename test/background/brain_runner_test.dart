@@ -5,6 +5,7 @@ import 'package:wijit/data/wijit_data.dart';
 import 'package:wijit/domain/clock.dart';
 import 'package:wijit/platform/context_snapshot.dart';
 import 'package:wijit/platform/fake_context_gate.dart';
+import 'package:wijit/platform/nudge_settings.dart';
 
 const _free = ContextSnapshot(
   foregroundPackage: 'com.example.notes',
@@ -90,6 +91,54 @@ void main() {
         ),
       );
       final brain = buildOjoBrain(data: data, gate: gate, clock: clock);
+      await brain.start();
+      clock.advance(const Duration(minutes: 61));
+      await brain.tick();
+      expect(gate.shownRequests, hasLength(1));
+      await brain.dispose();
+    },
+  );
+
+  test(
+    "buildOjoBrain passes the user's settings: Gaming Gate off shows while gaming",
+    () async {
+      final clock = FakeClock(DateTime(2026, 12, 8, 10));
+      const gaming = ContextSnapshot(
+        foregroundPackage: 'com.example.game',
+        isGameLikely: true,
+        isFullscreenLandscapeVideo: false,
+        isInCall: false,
+        isDnd: false,
+      );
+      final gate = FakeContextGate(const [gaming], hasOverlay: true);
+      final data = WijitData.inMemory();
+      await data.reminders.create(
+        ReminderDraft(
+          title: 'Water',
+          kind: ReminderKind.water,
+          priority: ReminderPriority.soft,
+          scheduleType: ReminderScheduleType.interval,
+          intervalMinutes: 60,
+          createdAt: clock.now(),
+        ),
+      );
+      final brain = buildOjoBrain(
+        data: data,
+        gate: gate,
+        clock: clock,
+        userSettings: const FixedNudgeSettings(
+          NudgeSettings(
+            gamingGate: false,
+            suppressWhenGaming: true,
+            suppressWhenVideo: true,
+            suppressWhenCall: true,
+            suppressWhenDnd: true,
+            tone: NudgeTone.cheerful,
+            activeHours: {},
+            poses: {},
+          ),
+        ),
+      );
       await brain.start();
       clock.advance(const Duration(minutes: 61));
       await brain.tick();

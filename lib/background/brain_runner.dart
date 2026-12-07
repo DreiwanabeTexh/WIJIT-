@@ -6,12 +6,16 @@ import '../data/wijit_data.dart';
 import '../domain/clock.dart';
 import '../domain/ojo_brain.dart';
 import '../platform/context_gate.dart';
+import '../platform/nudge_settings.dart';
+import '../ui/app/ui_prefs.dart';
 
 /// Builds Dev 2's brain (spec 006) from the shared data and the phone bridge.
+/// [userSettings] defaults to the app's saved settings file, read on every check.
 OjoBrain buildOjoBrain({
   required WijitData data,
   required ContextGate gate,
   Clock clock = const SystemClock(),
+  NudgeSettingsSource? userSettings,
 }) => OjoBrain(
   gate: gate,
   reminders: data.reminders,
@@ -19,6 +23,7 @@ OjoBrain buildOjoBrain({
   quietApps: data.quietApps,
   settings: data.settings,
   clock: clock,
+  userSettings: userSettings ?? StoredNudgeSettings(),
 );
 
 /// Runs the brain while background mode is on: `start()` once, one check right
