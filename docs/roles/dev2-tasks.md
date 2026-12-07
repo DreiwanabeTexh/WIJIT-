@@ -321,7 +321,7 @@ Test it end to end with `FakeContextGate`, `WijitData.inMemory()`, `FixedNudgeSe
 
 ## Checkpoint 7: Milestone 2 exit
 
-**Goal:** prove it on a real phone and in an automated test. Ask Dev 1 to wire `OjoBrain` in first.
+**Goal:** prove it on a real phone and in an automated test. `OjoBrain` is wired in (PR #43). It runs in the background service and checks every 30 s, **only while "Keep OJO running" is on** (Settings → Permissions). The Patrol test must turn that switch on first. To make a nudge due without waiting an hour, move the emulator's clock: `adb shell settings put global auto_time 0`, then `adb shell cmd alarm set-time <epoch ms>`. Set `auto_time` back to 1 afterwards. Dev 1 used this to see the water bubble appear on its own.
 - **A Patrol test** (`patrol_test/`): a game is in front → no soft nudge appears; the game ends → the held nudge appears. Dev 1 helps run it on the emulator or the test phone.
 - **A manual check:** play a real game for a few minutes with a water nudge due, then leave the game.
 - Then tick Milestone 2 in `ROADMAP.md`.
@@ -329,7 +329,7 @@ Test it end to end with `FakeContextGate`, `WijitData.inMemory()`, `FixedNudgeSe
 **Prompt to paste:**
 ```
 I am Dev 2, checkpoint 7 (Milestone 2 exit). Read AGENTS.md and docs/roles/dev2-tasks.md
-(checkpoint 7). OjoBrain is wired in by Dev 1. Write a Patrol test in patrol_test/ that proves zero
+(checkpoint 7). OjoBrain is wired in by Dev 1 and runs only while "Keep OJO running" is on. Write a Patrol test in patrol_test/ that proves zero
 soft nudges while a game is in front and that the held nudge shows after the game ends, using the
 existing patrol setup. Write a short manual test checklist in specs/006-deferred-queue/verification.md.
 Do not edit lib/background/ or lib/main.dart. Stop and tell me what Dev 1 needs to run it on a device.

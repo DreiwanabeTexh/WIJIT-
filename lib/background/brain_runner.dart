@@ -1,0 +1,77 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../data/wijit_data.dart';
+import '../domain/clock.dart';
+import '../domain/ojo_brain.dart';
+import '../platform/context_gate.dart';
+
+/// Builds Dev 2's brain (spec 006) from the shared data and the phone bridge.
+OjoBrain buildOjoBrain({
+  required WijitData data,
+  required ContextGate gate,
+  Clock clock = const SystemClock(),
+}) => OjoBrain(
+  gate: gate,
+  reminders: data.reminders,
+  queue: data.deferredQueue,
+  quietApps: data.quietApps,
+  settings: data.settings,
+  clock: clock,
+);
+
+/// Runs the brain while background mode is on: `start()` once, one check right
+/// away, then one every [interval] (30 s, from the brain contract: the
+/// welcome-back nudge needs two free checks, so it arrives within about a
+/// minute). A failing check is logged and the next one still runs.
+class BrainRunner {
+  BrainRunner({
+    required this._start,
+    required this._tick,
+    required this._dispose,
+    this.interval = const Duration(seconds: 30),
+  });
+
+  BrainRunner.forBrain(
+    OjoBrain brain, {
+    Duration interval = const Duration(seconds: 30),
+  }) : this(
+         start: brain.start,
+         tick: brain.tick,
+         dispose: brain.dispose,
+         interval: interval,
+       );
+
+  final Future<void> Function() _start;
+  final Future<void> Function() _tick;
+  final Future<void> Function() _dispose;
+  final Duration interval;
+  Timer? _timer;
+  bool _checking = false;
+
+  Future<void> start() async {
+    await _start();
+    await _check();
+    _timer = Timer.periodic(interval, (_) => _check());
+  }
+
+  Future<void> stop() async {
+    _timer?.cancel();
+    _timer = null;
+    await _dispose();
+  }
+
+  Future<void> _check() async {
+    if (_checking) return; // a slow check never overlaps the next
+    _checking = true;
+    try {
+      await _tick();
+    } catch (e) {
+      // Type only: never log reminder contents (privacy).
+      debugPrint('BG_BRAIN_TICK_FAILED ${e.runtimeType}');
+    } finally {
+      _checking = false;
+    }
+  }
+}
