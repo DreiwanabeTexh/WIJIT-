@@ -70,14 +70,14 @@ I/O and no real waiting (FR-006..013, FR-019).
 **Goal**: `OjoDialogue.bubbleFor` (FR-014..018), lines written with Dev 2.
 **Independent test**: `flutter test test/domain/ojo_dialogue_test.dart` with `Random(seed)`.
 
-- [ ] T026 [US3] With Dev 2, write the line pools (2–3 day lines per soft kind, calm night lines, welcome-back lines) and record the choice in `docs/roles/dev2-notes.md`
-- [ ] T027 [US3] Write failing tests in `test/domain/ojo_dialogue_test.dart`: every soft kind returns a non-empty line from its pool by day and at night; custom returns its title (US3 scenarios 1, 7)
-- [ ] T028 [US3] Implement `OjoDialogue` with the pools in `lib/domain/ojo_dialogue.dart` to pass T027
-- [ ] T029 [US3] Add failing tests: same seed → same lines; never the same line twice in a row for one kind (US3 scenarios 2–3, FR-015)
-- [ ] T030 [US3] Extend `lib/domain/ojo_dialogue.dart` to pass T029
-- [ ] T031 [US3] Add failing tests: pose `peek` by day, `sleepy` for bedtime and from 21:00 until before 06:00 (20:59 day, 21:00 night, 05:59 night, 06:00 day), `happy` for welcome back; every pose used is in `ojoPoses`; button label "done" vs "In a bit" per kind; corner passed through (US3 scenarios 4–6, D5, D13, D15, D18)
-- [ ] T032 [US3] Extend `lib/domain/ojo_dialogue.dart` to pass T031
-- [ ] T033 [US3] Tick checkpoint 4 in `docs/roles/dev2-brain-scheduler.md` (separate commit)
+- [x] T026 [US3] With Dev 2, write the line pools (2–3 day lines per soft kind, calm night lines, welcome-back lines) and record the choice in `docs/roles/dev2-notes.md`
+- [x] T027 [US3] Write failing tests in `test/domain/ojo_dialogue_test.dart`: every soft kind returns a non-empty line from its pool by day and at night; custom returns its title (US3 scenarios 1, 7)
+- [x] T028 [US3] Implement `OjoDialogue` with the pools in `lib/domain/ojo_dialogue.dart` to pass T027
+- [x] T029 [US3] Add failing tests: same seed → same lines; never the same line twice in a row for one kind (US3 scenarios 2–3, FR-015)
+- [x] T030 [US3] Extend `lib/domain/ojo_dialogue.dart` to pass T029
+- [x] T031 [US3] Add failing tests: pose `peek` by day, `sleepy` for bedtime and from 21:00 until before 06:00 (20:59 day, 21:00 night, 05:59 night, 06:00 day), `happy` for welcome back; every pose used is in `ojoPoses`; button label "done" vs "In a bit" per kind; corner passed through (US3 scenarios 4–6, D5, D13, D15, D18)
+- [x] T032 [US3] Extend `lib/domain/ojo_dialogue.dart` to pass T031
+- [x] T033 [US3] Tick checkpoint 4 in `docs/roles/dev2-brain-scheduler.md` (separate commit)
 
 ---
 
