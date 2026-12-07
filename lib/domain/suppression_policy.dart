@@ -10,6 +10,9 @@ SuppressionReason? suppressionReason({
   required ReminderPriority priority,
   required Set<String> quietApps,
 }) {
+  // Hard reminders (alarm, med, event, timer) are never held (D9).
+  if (priority == ReminderPriority.hard) return null;
+  // Checked in a fixed order, so the most serious reason is the one stored (FR-005).
   // Unknown (null) facts, decision D3: an unknown call or DND counts as busy,
   // an unknown game or video does not (usage access is often off).
   if (snapshot.isInCall != false) return SuppressionReason.call;
