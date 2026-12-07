@@ -1,8 +1,6 @@
-# OJO art (TEMPORARY)
+# OJO art
 
-These six pictures are cut from the team's 3D OJO pose sheet, used until Assets 2's final art is ready. **Assets 2 replaces the files; keep the same names** and nothing else needs to change.
-
-Mapping used from the sheet: idle → `ojo_idle`, happy → `ojo_happy`, excited → `ojo_peek`, cheering → `ojo_talk`, relaxed → `ojo_sleepy`, listening → `ojo_shh`. The app screens also use them (`lib/ui/widgets/ojo.dart`).
+Final 3D poses from Assets 2 (2026-12-07), resized to 512x512 with a small transparent margin. `ojo_peek.png` is cut off at the bottom on purpose: OJO peeks in from the corner. To change a pose, **replace the file and keep the same name**; nothing else needs to change.
 
 | File | When OJO shows it (provisional, Dev 2 confirms from the state machine) |
 |---|---|
