@@ -2,6 +2,8 @@
 
 **Assigned to:** Dev 2
 
+> **Start with [`dev2-next-steps.md`](dev2-next-steps.md):** what is already built for you (facts, data, hard alarms), the decisions that are yours, and the prompt for your AI.
+
 ## What this role is
 Dev 2 is the team's **ideator** and builds OJO's brain. The role mixes Dev 2's own ideas with AI help: Dev 2 decides how OJO should think, feel and behave (personality, dialogue tone, when and why OJO speaks, what counts as a soft nudge or a hard reminder), then turns those ideas into logic, using AI as much as is useful to brainstorm, draft and build.
 
