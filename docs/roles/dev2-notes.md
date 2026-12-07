@@ -151,6 +151,27 @@ Each entry gives the decision, the options considered, and why.
 - **Why:** it makes OJO sound like a real friend to the users the app is built for, which fits the
   cheerful-buddy personality (D1).
 
+## Checkpoint 5: reminder scheduler, spec 002 (2026-12-08)
+
+### D20. Interval reminders count from when the last one was handled
+- **Options:** from the last handled nudge · a fixed clock grid.
+- **Chosen:** water (60 min) and stretch (45 min) are next due one interval after the last nudge was
+  handled: done, given up on, dropped, or held. Drinking at 10:20 means the next water is at 11:20.
+- **Why:** it follows the user's real rhythm, and nudges never pile up after a late tap.
+
+### D21. Interval nudges pause after bedtime
+- **Options:** pause at night (21:00–06:00) · pause after bedtime · run all night.
+- **Chosen:** interval nudges (water, stretch) do not fire from the bedtime reminder's set time (for
+  example 23:00) until 06:00. If the bedtime reminder is off or missing, there is no pause. Bedtime
+  and timed custom reminders still fire at their own time.
+- **Why:** it follows each user's own bedtime instead of a fixed hour.
+
+### D22. Missed nudges are caught up only if still fresh
+- **Options:** catch up if fresh · always skip · always catch up one.
+- **Chosen:** a nudge missed because the phone was off or OJO was not running is treated like a held
+  one: shown once if it is still within its expiry (D7), skipped otherwise.
+- **Why:** it reuses the expiry rule Dev 2 already chose, so there is one idea of "too old".
+
 ## Agreements and hand-offs (checkpoint 1)
 - **Assets 2** agreed the pose mapping in `dev2-state-diagram.md` (2026-12-07). The pose keys stay
   `idle, peek, talk, happy, sleepy, shh`.
