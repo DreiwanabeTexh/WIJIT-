@@ -378,6 +378,7 @@ class _PositionPreview extends StatelessWidget {
                   child: Theme(
                     data: buildWjTheme(WjColors.light),
                     child: SpeechBubble(
+                      width: 206,
                       text: WjType.water.info.lines[tone]!,
                       actionLabel: WjType.water.info.pill,
                       tailLeft: left,

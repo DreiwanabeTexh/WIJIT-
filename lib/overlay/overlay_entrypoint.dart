@@ -194,7 +194,7 @@ class PlaceholderBubble extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .94),
+        color: Colors.white.withValues(alpha: .97),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: c.lav.withValues(alpha: .7)),
         boxShadow: [
