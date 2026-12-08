@@ -73,7 +73,8 @@ class SanctuaryScreen extends StatelessWidget {
           const WjAppBar(logo: true),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 32),
+              // Room so the last Today row can scroll clear of the FAB.
+              padding: const EdgeInsets.only(bottom: 96),
               children: const [
                 Appear(child: _Hero()),
                 SizedBox(height: 24),
