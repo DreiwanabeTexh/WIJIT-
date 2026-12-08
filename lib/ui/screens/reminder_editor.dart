@@ -225,58 +225,61 @@ class MessageFields extends StatelessWidget {
             ),
           ),
         const SectionLabel('How OJO peeks in'),
-        Row(
-          children: [
-            for (final p in [
-              OjoPose.curious,
-              OjoPose.wave,
-              OjoPose.neutral,
-              OjoPose.sleep,
-            ])
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Semantics(
-                    selected: d.pose == p,
-                    button: true,
-                    label: '${p.label} pose',
-                    child: PressScale(
-                      onTap: () {
-                        d.pose = p;
-                        onChanged();
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: d.pose == p ? c.tint2 : c.surface,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: d.pose == p ? c.primary : c.line,
-                            width: d.pose == p ? 2 : 1,
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            Ojo(pose: p, size: 48, shadow: false),
-                            const SizedBox(height: 4),
-                            Text(
-                              p.label,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: c.ink2,
+        // Two rows of three so all six poses stay readable at 360 dp.
+        for (final row in const [
+          [OjoPose.curious, OjoPose.wave, OjoPose.talk],
+          [OjoPose.neutral, OjoPose.shh, OjoPose.sleep],
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                for (final p in row)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Semantics(
+                        selected: d.pose == p,
+                        button: true,
+                        label: '${p.label} pose',
+                        child: PressScale(
+                          onTap: () {
+                            d.pose = p;
+                            onChanged();
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              color: d.pose == p ? c.tint2 : c.surface,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: d.pose == p ? c.primary : c.line,
+                                width: d.pose == p ? 2 : 1,
                               ),
                             ),
-                          ],
+                            child: Column(
+                              children: [
+                                Ojo(pose: p, size: 48, shadow: false),
+                                const SizedBox(height: 4),
+                                Text(
+                                  p.label,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: c.ink2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ),
-          ],
-        ),
+              ],
+            ),
+          ),
       ],
     );
   }
