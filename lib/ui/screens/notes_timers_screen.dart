@@ -10,6 +10,7 @@ import '../app/format.dart';
 import '../app/ui_prefs.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
+import '../widgets/ojo_puppet.dart';
 import '../widgets/wj_widgets.dart';
 import 'home_shell.dart';
 import 'reminders_screen.dart';
@@ -440,7 +441,7 @@ class _RunningTimer extends StatelessWidget {
                   top: -24,
                   child: Transform.rotate(
                     angle: .244,
-                    child: Ojo(
+                    child: OjoPuppet(
                       pose: done
                           ? OjoPose.wave
                           : running
@@ -448,7 +449,6 @@ class _RunningTimer extends StatelessWidget {
                           : OjoPose.sleep,
                       size: 104,
                       bounceKey: done ? 'd' : null,
-                      float: running,
                     ),
                   ),
                 ),

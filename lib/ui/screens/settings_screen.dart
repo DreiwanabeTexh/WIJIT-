@@ -7,6 +7,7 @@ import '../app/reminder_types.dart';
 import '../onboarding/permission_view_model.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
+import '../widgets/ojo_puppet.dart';
 import '../widgets/peek_composition.dart';
 import '../widgets/wj_widgets.dart';
 import 'onboarding/profile_screen.dart';
@@ -453,7 +454,7 @@ class _PersonalitySection extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Ojo(pose: pose, size: 72, bounceKey: tone),
+                OjoPuppet(pose: pose, size: 72, bounceKey: tone),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Appear(

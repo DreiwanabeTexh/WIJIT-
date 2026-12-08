@@ -5,6 +5,7 @@ import '../app/app_controller.dart';
 import '../app/reminder_types.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
+import '../widgets/ojo_puppet.dart';
 import '../widgets/wj_widgets.dart';
 
 enum _Filter { all, games, quiet }
@@ -188,10 +189,9 @@ class _QuietAppsScreenState extends State<QuietAppsScreen> {
                                           ),
                                         ),
                                         const SizedBox(width: 8),
-                                        Ojo(
+                                        OjoPuppet(
                                           pose: OjoPose.sleep,
                                           size: 74,
-                                          shadow: false,
                                           zzz: gate,
                                         ),
                                       ],

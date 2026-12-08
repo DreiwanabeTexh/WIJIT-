@@ -5,6 +5,7 @@ import '../app/app_controller.dart';
 import '../app/reminder_types.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
+import '../widgets/ojo_puppet.dart';
 import '../widgets/wj_widgets.dart';
 import 'quiet_apps_screen.dart';
 import 'reminders_screen.dart';
@@ -224,11 +225,7 @@ class _DrawerHeaderContent extends StatelessWidget {
             ),
           ),
         ),
-        Ojo(
-          pose: peeking ? OjoPose.wave : OjoPose.sleep,
-          size: 84,
-          shadow: false,
-        ),
+        OjoPuppet(pose: peeking ? OjoPose.wave : OjoPose.sleep, size: 84),
       ],
     );
   }

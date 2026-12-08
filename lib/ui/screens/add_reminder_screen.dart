@@ -8,6 +8,7 @@ import '../app/reminder_types.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/confetti.dart';
 import '../widgets/ojo.dart';
+import '../widgets/ojo_puppet.dart';
 import '../widgets/wj_widgets.dart';
 import 'home_shell.dart';
 import 'reminder_editor.dart';
@@ -354,7 +355,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                           ),
                         ),
                         if (_syncWarning == null) const Confetti(),
-                        Ojo(
+                        OjoPuppet(
                           pose: _syncWarning == null
                               ? OjoPose.wave
                               : OjoPose.curious,
