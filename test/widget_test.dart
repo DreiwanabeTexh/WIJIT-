@@ -400,10 +400,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      expect(
-        find.widgetWithText(FloatingActionButton, 'Add reminder'),
-        findsOneWidget,
-      );
+      expect(find.byTooltip('Add reminder'), findsOneWidget);
       await tapTab(tester, 'Queue');
       expect(find.byType(FloatingActionButton), findsNothing);
       await tapTab(tester, 'Reminders');

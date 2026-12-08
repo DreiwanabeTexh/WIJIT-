@@ -144,7 +144,22 @@ Widget? homeFab(BuildContext context, AppController app) {
       );
 
   return switch (app.tab) {
-    0 || 1 => fab('Add reminder', LucideIcons.plus, const AddReminderScreen()),
+    // Home keeps the classic round FAB so it doesn't cover the Today list.
+    0 => FloatingActionButton(
+      key: const ValueKey('home-fab'),
+      heroTag: 'home-fab',
+      tooltip: 'Add reminder',
+      onPressed: app.models == null
+          ? null
+          : () =>
+                Navigator.of(context).push(wjRoute(const AddReminderScreen())),
+      backgroundColor: c.primary,
+      foregroundColor: c.onPrimary,
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: const Icon(LucideIcons.plus),
+    ),
+    1 => fab('Add reminder', LucideIcons.plus, const AddReminderScreen()),
     2
         when app.notesSection == NotesSection.notes &&
             (app.models?.notes.notes.isNotEmpty ?? false) =>
