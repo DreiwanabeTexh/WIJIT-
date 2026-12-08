@@ -374,6 +374,23 @@ class _Meet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.wj;
+    const feats = [
+      (
+        LucideIcons.cornerRightDown,
+        'Peeks from the corner',
+        'A tiny hello over any app, then I scoot away.',
+      ),
+      (
+        LucideIcons.mousePointerClick,
+        'Never steals your focus',
+        'No full-screen popups. One tap, or just ignore me.',
+      ),
+      (
+        LucideIcons.gamepad2,
+        'Waits while you game',
+        'I save soft nudges for after your match.',
+      ),
+    ];
     return _Frame(
       step: 1,
       onBack: back,
@@ -401,13 +418,43 @@ class _Meet extends StatelessWidget {
           child: const Ojo(pose: OjoPose.wave, size: 196, float: true),
         ),
         const SizedBox(height: 20),
-        Text("Hi, I'm OJO.", style: WjText.display.copyWith(color: c.ink)),
+        Text("Hi, I'm OJO!", style: WjText.display.copyWith(color: c.ink)),
         const SizedBox(height: 8),
         Text(
-          "I peek in from a corner with a little reminder.",
+          "I peek in from a corner with a tiny reminder, then I get out of your way.",
           textAlign: TextAlign.center,
           style: WjText.body.copyWith(color: c.ink2),
         ),
+        const SizedBox(height: 24),
+        for (final (icon, t, d) in feats)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: WjCard(
+              radius: 20,
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  IconBadge(icon: icon),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t,
+                          style: WjText.label.copyWith(
+                            fontSize: 16,
+                            color: c.ink,
+                          ),
+                        ),
+                        Text(d, style: WjText.caption.copyWith(color: c.ink2)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -607,6 +654,17 @@ class _PermScreen extends StatelessWidget {
     final granted = overlay
         ? app.permissions.overlayGranted
         : app.permissions.usageGranted;
+    final bullets = overlay
+        ? const [
+            (LucideIcons.cornerRightDown, 'A tiny window, only in the corner'),
+            (LucideIcons.mousePointerClick, 'Your taps always go to your app'),
+            (LucideIcons.timer, 'I scoot away after 8 to 12 seconds'),
+          ]
+        : const [
+            (LucideIcons.eyeOff, 'I see app names, never what is inside'),
+            (LucideIcons.gamepad2, 'Soft nudges wait until you are done'),
+            (LucideIcons.handHeart, 'Meds and alarms still get through'),
+          ];
     Future<void> allow() async {
       app.permissions.explain(kind);
       await app.permissions.confirm();
@@ -875,6 +933,36 @@ class _PermScreen extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 20),
+        for (final (icon, t) in bullets)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: c.soft,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: c.tint,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, size: 18, color: c.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(t, style: WjText.label.copyWith(color: c.ink)),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1003,6 +1091,46 @@ class _Privacy extends StatelessWidget {
           textAlign: TextAlign.center,
           style: WjText.body.copyWith(color: c.ink2),
         ),
+        const SizedBox(height: 24),
+        Row(
+          children: [
+            for (final (icon, t) in const [
+              (LucideIcons.hardDrive, '100% local'),
+              (LucideIcons.wifiOff, 'No internet'),
+              (LucideIcons.userX, 'No account'),
+            ])
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 16,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.surface,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: c.soft,
+                    ),
+                    child: Column(
+                      children: [
+                        IconBadge(icon: icon, size: 44),
+                        const SizedBox(height: 8),
+                        Text(
+                          t,
+                          textAlign: TextAlign.center,
+                          style: WjText.label.copyWith(
+                            fontSize: 14.5,
+                            color: c.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
         const SizedBox(height: 8),
       ],
     );
@@ -1087,7 +1215,7 @@ class _ReadyState extends State<_Ready> {
                       ),
                       const SizedBox(height: 24),
                       Text(
-                        "You're all set.",
+                        "You're all set!",
                         style: WjText.display.copyWith(color: c.ink),
                       ),
                       const SizedBox(height: 8),
