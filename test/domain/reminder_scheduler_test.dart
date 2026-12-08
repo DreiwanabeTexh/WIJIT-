@@ -28,12 +28,14 @@ ScheduleDecision decide(
   ReminderInstance? latest,
   int? bedtime,
   ActiveHours? hours,
+  DateTime? since,
 }) => decideSchedule(
   reminder: r,
   latest: latest,
   now: now,
   bedtimeMinutes: bedtime,
   activeHours: hours,
+  screenOnSince: since,
 );
 
 void main() {
@@ -57,7 +59,7 @@ void main() {
       expect(decide(reminder(enabled: false), longAfter), isA<NotDue>());
     });
 
-    test('screen time is never due until Dev 1 adds its fact (D6)', () {
+    test('screen time with no screen-on fact is never due (D6)', () {
       expect(
         decide(reminder(kind: ReminderKind.screenTime), longAfter),
         isA<NotDue>(),
@@ -397,6 +399,76 @@ void main() {
       test('07:00 is outside', () {
         expect(decide(daily(7), at(7, 10, 1), hours: night), isA<NotDue>());
       });
+    });
+  });
+
+  group('screen time: minutes of unbroken use (task B, D6)', () {
+    // 45 min of use, in a session that began at 10:00: due at 10:45.
+    final screen = reminder(kind: ReminderKind.screenTime, interval: 45);
+    final session = at(10);
+
+    test('below the threshold it is not due', () {
+      expect(decide(screen, at(10, 44), since: session), isA<NotDue>());
+    });
+
+    test('at the threshold it is due', () {
+      final d = decide(screen, at(10, 45), since: session);
+      expect(d, isA<Due>());
+      expect((d as Due).scheduledFor, at(10, 45));
+    });
+
+    test('above the threshold it is still due, never missed', () {
+      final d = decide(screen, at(14), since: session);
+      expect((d as Due).scheduledFor, at(10, 45));
+    });
+
+    test('unknown screen-on time: not due', () {
+      expect(decide(screen, at(14)), isA<NotDue>());
+    });
+
+    for (final status in [
+      ReminderInstanceStatus.acted,
+      ReminderInstanceStatus.retracted,
+      ReminderInstanceStatus.dismissed,
+    ]) {
+      test('once per session: after it was ${status.name}, not again', () {
+        final handled = instance(
+          status,
+          scheduledFor: at(10, 45),
+          updatedAt: at(10, 50),
+        );
+        expect(
+          decide(screen, at(12), since: session, latest: handled),
+          isA<NotDue>(),
+        );
+      });
+    }
+
+    test('a new unlock starts a new session and a new count', () {
+      final handled = instance(
+        ReminderInstanceStatus.acted,
+        scheduledFor: at(10, 45),
+        updatedAt: at(10, 50),
+      );
+      final unlock = at(12);
+      expect(
+        decide(screen, at(12, 44), since: unlock, latest: handled),
+        isA<NotDue>(),
+      );
+      final d = decide(screen, at(12, 45), since: unlock, latest: handled);
+      expect((d as Due).scheduledFor, at(12, 45));
+    });
+
+    test('outside its active hours it is not due', () {
+      expect(
+        decide(
+          screen,
+          at(11),
+          since: session,
+          hours: ActiveHours(12 * 60, 17 * 60),
+        ),
+        isA<NotDue>(),
+      );
     });
   });
 }

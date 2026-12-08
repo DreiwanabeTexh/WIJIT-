@@ -51,7 +51,8 @@ stateDiagram-v2
 **Not drawn, to keep the diagram readable:**
 - While OJO is handling a nudge (`peeking`, `awaitingResponse` or `snoozed`), a newly due nudge does
   not change the state: the same type is dropped, a different type is held (D17). Screen time is
-  always dropped, never held (D7).
+  never held (D7): the brain only offers it when the phone and OJO are free (D30), a snoozed one waits
+  while busy, and a lock and unlock forgets it.
 - If the overlay never reports a tap or retract, OJO treats the bubble as ignored after the retract
   time plus 5 s (spec 003 FR-011).
 - `acted`, `retracted` and `suppressed` are passed through on the way back to `idle`.

@@ -223,6 +223,21 @@ Each entry gives the decision, the options considered, and why.
 - **Hand-off to Dev 1:** the app's previews in `lib/ui/app/reminder_types.dart` should change water
   "Done" → "On it!", stretch "On it" → "On it!" and bedtime "5 more min" → "In a bit".
 
+### D30. Screen time due while busy: wait, same session
+- **Options:** wait for the next free check in the same session · drop it for the session.
+- **Chosen:** no queue (D7). If the phone is busy (or OJO is showing another bubble) when screen time is
+  due, OJO peeks at the next free check, as long as the phone has not been locked since. A lock and
+  unlock ends the session, so the old nudge never shows. A snoozed screen-time nudge whose retry falls
+  while busy also waits for a free check in the same session.
+- **Why:** a long game is exactly when a break matters; locking the phone already is the break.
+
+### D31. A held nudge waits for its active hours
+- **Options:** skip it and keep it listed · dismiss it.
+- **Chosen:** a held nudge never comes back outside its reminder's active hours. It stays in the queue
+  and can come back once the window opens again, if it has not expired by then (D7). Another held nudge
+  that is inside its hours may come back instead.
+- **Why:** the user's hours always win, and nothing is thrown away early.
+
 ## Agreements and hand-offs (checkpoint 1)
 - **Assets 2** agreed the pose mapping in `dev2-state-diagram.md` (2026-12-07). The pose keys stay
   `idle, peek, talk, happy, sleepy, shh`.
