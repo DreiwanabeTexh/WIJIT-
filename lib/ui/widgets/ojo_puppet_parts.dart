@@ -237,3 +237,39 @@ const puppetParts = [
   puppetMouthTalk,
   puppetMouthO,
 ];
+
+// --- props ----------------------------------------------------------------
+
+/// Something OJO can hold up in front of his chest (see `OjoPuppet.prop`).
+enum PuppetProp { cup, phone }
+
+/// A prop's picture in `assets/ojo/puppet/props/`, in the parts' own pixels
+/// (the same 0.36 scale of the 1254 px drawing as the parts). [gripX], [gripY]
+/// is the point of the picture OJO's paw closes on.
+class PuppetPropArt {
+  const PuppetPropArt(
+    this.file,
+    this.width,
+    this.height,
+    this.gripX,
+    this.gripY,
+  );
+
+  final String file;
+  final double width, height, gripX, gripY;
+
+  String get asset => 'assets/ojo/puppet/props/$file';
+}
+
+/// The props' pictures. The sizes and grips are the planned ones; when the art
+/// is delivered, `props/props_manifest.json` holds the final numbers to copy
+/// here. A prop whose picture is not bundled is simply not drawn (and OJO keeps
+/// his arm down), see `OjoPuppet`.
+const puppetPropArt = <PuppetProp, PuppetPropArt>{
+  PuppetProp.cup: PuppetPropArt('cup.webp', 56, 70, 28, 46),
+  PuppetProp.phone: PuppetPropArt('phone.webp', 42, 76, 21, 50),
+};
+
+/// The middle of the right paw in [puppetArmRight]'s own pixels (where a prop
+/// is gripped).
+const puppetPawRight = (x: 44.0, y: 30.0);

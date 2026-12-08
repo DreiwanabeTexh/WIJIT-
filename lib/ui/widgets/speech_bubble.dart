@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/wj_theme.dart';
 import 'ojo.dart';
 import 'ojo_puppet.dart';
+import 'ojo_puppet_parts.dart';
 import 'wj_widgets.dart';
 
 /// OJO's speech bubble (the design's `OjoBubble/Overlay`).
@@ -248,11 +249,15 @@ class PeekingOjo extends StatelessWidget {
     this.left = true,
     this.scale = 1,
     this.bounceKey,
+    this.prop,
   });
   final OjoPose pose;
   final bool left;
   final double scale;
   final Object? bounceKey;
+
+  /// What he holds up (a cup of water, a phone), if anything.
+  final PuppetProp? prop;
 
   /// His picture is [designSize] dp at scale 1, [shown] of it above the floor.
   static const designSize = 150.0, shown = .78;
@@ -273,7 +278,12 @@ class PeekingOjo extends StatelessWidget {
       child: Transform.rotate(
         angle: (left ? lean : -lean) * math.pi / 180,
         alignment: Alignment.bottomCenter,
-        child: OjoPuppet(pose: pose, size: size, bounceKey: bounceKey),
+        child: OjoPuppet(
+          pose: pose,
+          size: size,
+          bounceKey: bounceKey,
+          prop: prop,
+        ),
       ),
     );
   }

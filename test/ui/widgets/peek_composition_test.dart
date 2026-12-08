@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/ui/theme/wj_theme.dart';
 import 'package:wijit/ui/widgets/ojo.dart';
 import 'package:wijit/ui/widgets/ojo_puppet.dart';
+import 'package:wijit/ui/widgets/ojo_puppet_parts.dart';
 import 'package:wijit/ui/widgets/peek_composition.dart';
 import 'package:wijit/ui/widgets/speech_bubble.dart';
 
@@ -104,6 +105,26 @@ void main() {
     expect(leftLean, greaterThan(0), reason: 'left corner leans right');
     await tester.pumpWidget(host(left: false, pose: OjoPose.talk));
     expect(lean(false), lessThan(0), reason: 'right corner leans left');
+  });
+
+  testWidgets('the prop to hold reaches the puppet', (tester) async {
+    phone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildWjTheme(WjColors.light),
+        home: const PeekComposition(
+          pose: OjoPose.curious,
+          left: true,
+          text: 'Water time.',
+          actionLabel: 'On it',
+          prop: PuppetProp.cup,
+        ),
+      ),
+    );
+    expect(
+      tester.widget<OjoPuppet>(find.byType(OjoPuppet)).prop,
+      PuppetProp.cup,
+    );
   });
 
   testWidgets('the bubble tail aims at his head, clear of his antenna', (

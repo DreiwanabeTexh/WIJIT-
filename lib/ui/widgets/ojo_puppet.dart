@@ -17,6 +17,10 @@ import 'ojo_puppet_parts.dart';
 /// mood and the gesture (see [puppetFrameAt]); a new [bounceKey] plays one happy
 /// hop; [zzz] floats little z's (sleep mood). With the system's "remove
 /// animations" setting on, nothing ticks: the mood's face on a body at rest.
+/// With a [prop] his right arm comes up and holds it in front of his chest (he
+/// still blinks and talks); if the prop's picture is not bundled, nothing is
+/// held and the arm stays down. Like any ticker he sleeps while his screen is
+/// off stage (a covered route, a hidden tab inside a `TickerMode`).
 /// [frameSeed] fixes the blink timing (tests).
 class OjoPuppet extends StatefulWidget {
   const OjoPuppet({
@@ -25,6 +29,7 @@ class OjoPuppet extends StatefulWidget {
     this.size = 150,
     this.bounceKey,
     this.zzz = false,
+    this.prop,
     this.frameSeed,
   });
 
@@ -32,6 +37,9 @@ class OjoPuppet extends StatefulWidget {
   final double size;
   final Object? bounceKey;
   final bool zzz;
+
+  /// What he holds up, or null for nothing.
+  final PuppetProp? prop;
 
   /// Seeds the random blink gaps; null picks a random one per OJO.
   final int? frameSeed;
@@ -48,6 +56,9 @@ const _blend = Duration(milliseconds: 380);
 const _reaction = Duration(milliseconds: 1300);
 const _hopShare = .55;
 
+/// The right arm takes this long to come up with a prop (and to go down).
+const _holdTime = Duration(milliseconds: 360);
+
 class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
   late final Ticker _clock = createTicker((d) => _elapsed.value = d);
   late final ValueNotifier<Duration> _elapsed = ValueNotifier(Duration.zero);
@@ -55,7 +66,14 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
     vsync: this,
     duration: _reaction,
   );
+  late final AnimationController _hold = AnimationController(
+    vsync: this,
+    duration: _holdTime,
+  );
   late final int _seed = widget.frameSeed ?? math.Random().nextInt(1 << 20);
+
+  /// The props whose pictures loaded; a prop that failed is never drawn.
+  final _propsLoaded = <PuppetProp>{};
 
   /// Each mood runs on its own clock, from the moment it starts.
   OjoPose _from = OjoPose.neutral;
@@ -68,6 +86,21 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
     _from = widget.pose;
   }
 
+  /// OJO has his prop in hand: one is asked for and its picture is there.
+  bool get _holding =>
+      widget.prop != null && _propsLoaded.contains(widget.prop);
+
+  /// Brings the arm up or down to match [_holding] (at once with "remove
+  /// animations").
+  void _syncHold() {
+    final to = _holding ? 1.0 : 0.0;
+    if (_reduce) {
+      _hold.value = to;
+    } else if (_hold.value != to) {
+      _hold.animateTo(to, curve: Curves.easeInOut);
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -75,6 +108,7 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
     if (_reduce) {
       _clock.stop();
       _react.stop();
+      _syncHold();
     } else if (!_clock.isActive) {
       _clock.start();
     }
@@ -82,6 +116,21 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
       _started = true;
       _preload();
     }
+  }
+
+  /// Decodes [prop]'s picture (a no-op when it already is) and learns whether
+  /// it exists at all.
+  Future<void> _loadProp(PuppetProp? prop) async {
+    if (prop == null || _propsLoaded.contains(prop)) return;
+    var found = true;
+    await precacheImage(
+      AssetImage(puppetPropArt[prop]!.asset),
+      context,
+      onError: (_, _) => found = false,
+    );
+    if (!mounted || !found) return;
+    setState(() => _propsLoaded.add(prop));
+    _syncHold();
   }
 
   /// Decodes every part before OJO shows, so no part pops in a frame after the
@@ -92,6 +141,7 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
         precacheImage(AssetImage(p.asset), context, onError: (_, _) {}),
     ]);
     if (mounted) setState(() => _ready = true);
+    await _loadProp(widget.prop);
   }
 
   @override
@@ -103,6 +153,10 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
       _fromStart = _poseStart;
       _poseStart = now;
     }
+    if (widget.prop != old.prop) {
+      _syncHold();
+      if (_started) _loadProp(widget.prop);
+    }
     if (widget.bounceKey != old.bounceKey && widget.bounceKey != null) {
       if (!_reduce) _react.forward(from: 0);
     }
@@ -112,6 +166,7 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
   void dispose() {
     _clock.dispose();
     _react.dispose();
+    _hold.dispose();
     _elapsed.dispose();
     super.dispose();
   }
@@ -147,9 +202,9 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
               children: [
                 Positioned.fill(
                   child: AnimatedBuilder(
-                    animation: Listenable.merge([_elapsed, _react]),
+                    animation: Listenable.merge([_elapsed, _react, _hold]),
                     builder: (context, _) {
-                      var frame = _frame();
+                      var frame = puppetHolding(_frame(), _hold.value);
                       final happy = _react.isAnimating;
                       if (happy) {
                         frame = _happy(frame);
@@ -165,7 +220,12 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
                           hop.dy * s / 160,
                           0,
                         )..scaleByDouble(hop.sx, hop.sy, 1, 1),
-                        child: _Figure(size: s, frame: frame),
+                        child: _Figure(
+                          size: s,
+                          frame: frame,
+                          prop: _holding ? widget.prop : null,
+                          propShown: _hold.value,
+                        ),
                       );
                     },
                   ),
@@ -210,9 +270,18 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
 
 /// The parts, in draw order, placed for one [PuppetFrame].
 class _Figure extends StatelessWidget {
-  const _Figure({required this.size, required this.frame});
+  const _Figure({
+    required this.size,
+    required this.frame,
+    this.prop,
+    this.propShown = 1,
+  });
   final double size;
   final PuppetFrame frame;
+
+  /// The prop in his hand, drawn [propShown] (0 to 1) opaque.
+  final PuppetProp? prop;
+  final double propShown;
 
   // The figure fills the same box as OJO's flat pictures: 408 of 512 high, its
   // feet 34 of 512 above the bottom, centred.
@@ -273,14 +342,48 @@ class _Figure extends StatelessWidget {
     PuppetMouth.o => puppetMouthO,
   };
 
+  // The arms ride up a little with the head as OJO breathes in.
+  double get _lift => frame.headDy * .8;
+
   Widget _arm(bool left) {
     final p = left ? puppetArmLeft : puppetArmRight;
-    final lift = frame.headDy * .8;
     return _part(
       p,
       dx: left ? frame.armLDx : frame.armRDx,
-      dy: (left ? frame.armLDy : frame.armRDy) + lift,
+      dy: (left ? frame.armLDy : frame.armRDy) + _lift,
       deg: left ? frame.armLDeg : frame.armRDeg,
+    );
+  }
+
+  /// [art] upright in his right paw: its grip point on the paw's middle, wherever
+  /// the arm has turned to.
+  Widget _prop(PuppetPropArt art) {
+    final p = puppetArmRight;
+    final pivotX = (p.anchorX + frame.armRDx) * puppetScale;
+    final pivotY = (p.anchorY + frame.armRDy + _lift) * puppetScale;
+    final vx = puppetPawRight.x - p.pivotX, vy = puppetPawRight.y - p.pivotY;
+    final rad = frame.armRDeg * math.pi / 180;
+    final pawX = pivotX + vx * math.cos(rad) - vy * math.sin(rad);
+    final pawY = pivotY + vx * math.sin(rad) + vy * math.cos(rad);
+    final w = art.width * _k, h = art.height * _k;
+    return Positioned(
+      left: _x(pawX - art.gripX),
+      top: _y(pawY - art.gripY),
+      width: w,
+      height: h,
+      child: Opacity(
+        opacity: propShown.clamp(0.0, 1.0),
+        child: Image.asset(
+          art.asset,
+          width: w,
+          height: h,
+          fit: BoxFit.fill,
+          filterQuality: FilterQuality.medium,
+          gaplessPlayback: true,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => SizedBox(width: w, height: h),
+        ),
+      ),
     );
   }
 
@@ -306,6 +409,7 @@ class _Figure extends StatelessWidget {
         ),
         _arm(true),
         _arm(false),
+        if (prop != null) _prop(puppetPropArt[prop]!),
         Positioned.fill(
           child: Transform(
             origin: neck,
