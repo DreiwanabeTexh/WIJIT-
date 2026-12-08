@@ -140,6 +140,14 @@ void main() {
   }
 
   Future<void> openTab(WidgetTester tester, String nav, String sub) async {
+    if (nav == 'Settings') {
+      // Settings sections are drawer links.
+      await tester.tap(find.byTooltip('Open menu'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(ListTile, sub));
+      await settle(tester);
+      return;
+    }
     await tapTab(tester, nav);
     await tapText(tester, sub);
   }
@@ -216,10 +224,9 @@ void main() {
         findsOneWidget,
       );
       await tapText(tester, 'Back to reminders');
-      await tapTab(tester, 'Notes');
-      await tapText(tester, 'Alarms');
-      expect(find.bySemanticsLabel('Alarm alarm'), findsNothing);
-      expect(find.bySemanticsLabel('Alarm'), findsWidgets);
+      await tapText(tester, 'Schedule');
+      expect(find.bySemanticsLabel('Alarm alarm enabled'), findsNothing);
+      expect(find.bySemanticsLabel('Alarm enabled'), findsWidgets);
       await tester.pump(const Duration(seconds: 4));
     });
 

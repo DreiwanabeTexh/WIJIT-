@@ -7,15 +7,11 @@ import '../../data/models/note.dart';
 import '../../data/models/timer_entry.dart';
 import '../app/app_controller.dart';
 import '../app/format.dart';
-import '../app/reminder_drafts.dart';
-import '../app/reminder_types.dart';
 import '../app/ui_prefs.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
 import '../widgets/wj_widgets.dart';
-import 'add_reminder_screen.dart';
 import 'home_shell.dart';
-import 'reminder_editor.dart';
 import 'reminders_screen.dart';
 
 Color noteColor(WjColors c, NoteTint t) => switch (t) {
@@ -50,7 +46,6 @@ class NotesTimersScreen extends StatelessWidget {
               options: const [
                 (NotesSection.notes, 'Notes'),
                 (NotesSection.timers, 'Timers'),
-                (NotesSection.alarms, 'Alarms'),
               ],
               onChanged: app.goNotesSection,
             ),
@@ -64,7 +59,6 @@ class NotesTimersScreen extends StatelessWidget {
                   child: switch (tab) {
                     NotesSection.notes => const _NotesTab(),
                     NotesSection.timers => const _TimersTab(),
-                    NotesSection.alarms => const _AlarmsTab(),
                   },
                 ),
               ),
@@ -556,120 +550,6 @@ class _RunningTimer extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _AlarmsTab extends StatelessWidget {
-  const _AlarmsTab();
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final c = context.wj;
-    final alarms = app.models!.alarms.alarms;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 12),
-          child: Text(
-            "Alarms ring firmly at a set time. They are separate from OJO's soft nudges.",
-            style: WjText.caption.copyWith(color: c.ink2),
-          ),
-        ),
-        if (alarms.isEmpty)
-          const EmptyState(title: 'No alarms', body: 'Sleep in? OJO approves.'),
-        for (final a in alarms)
-          Builder(
-            builder: (context) {
-              final d = EditDraft.fromReminder(a, app.prefs);
-              final parts = fmtTime(d.time).split(' ');
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 200),
-                  opacity: a.enabled ? 1 : .65,
-                  child: WjCard(
-                    onTap: () => showEditSheet(context, d),
-                    padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: parts[0],
-                                      style: TextStyle(
-                                        fontFamily: WjFonts.display,
-                                        fontSize: 40,
-                                        height: 44 / 40,
-                                        color: c.ink,
-                                      ),
-                                    ),
-                                    TextSpan(
-                                      text: ' ${parts[1]}',
-                                      style: WjText.label.copyWith(
-                                        color: c.ink2,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: a.title,
-                                      style: WjText.label.copyWith(
-                                        fontSize: 14.5,
-                                        color: c.ink,
-                                      ),
-                                    ),
-                                    TextSpan(
-                                      text: '  · ${fmtDays(a.repeatDays)}',
-                                      style: WjText.caption.copyWith(
-                                        color: c.ink3,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              DayDots(days: a.repeatDays),
-                            ],
-                          ),
-                        ),
-                        WjToggle(
-                          on: a.enabled,
-                          label: a.title.toLowerCase().contains('alarm')
-                              ? a.title
-                              : '${a.title} alarm',
-                          onChanged: (v) =>
-                              app.models!.alarms.toggleAlarm(a.id, v),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        WjButton(
-          label: 'Add alarm',
-          icon: LucideIcons.alarmClock,
-          full: true,
-          variant: WjButtonVariant.secondary,
-          onPressed: () => Navigator.of(
-            context,
-          ).push(wjRoute(const AddReminderScreen(preset: WjType.alarm))),
-        ),
-      ],
     );
   }
 }

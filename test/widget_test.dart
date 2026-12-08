@@ -316,7 +316,6 @@ void main() {
       ('Reminders', 'Wellness Nudges'),
       ('Notes', 'Little helpers, all local'),
       ('Queue', 'Nothing waiting. Nice and quiet.'),
-      ('Settings', 'Make OJO yours'),
       ('Home', 'Today'),
     ]) {
       await tapTab(tester, tab);
@@ -365,21 +364,58 @@ void main() {
       'the menu button opens the drawer and a ListTile navigates then closes it',
       (tester) async {
         await pumpApp(tester);
-        await tester.tap(find.byTooltip('Open menu'));
+        await tapTab(tester, 'Queue');
+        await tester.tap(find.byTooltip('Open menu').hitTestable());
         await settle(tester);
         expect(find.byType(DrawerHeader), findsOneWidget);
-        await tester.tap(
-          find.descendant(
-            of: find.byType(Drawer),
-            matching: find.widgetWithText(ListTile, 'Queue'),
-          ),
-        );
+        await tester.tap(find.widgetWithText(ListTile, 'Home'));
         await settle(tester);
         expect(find.byType(DrawerHeader), findsNothing);
-        expect(find.text('Nothing waiting. Nice and quiet.'), findsWidgets);
+        expect(
+          tester
+              .widget<BottomNavigationBar>(find.byType(BottomNavigationBar))
+              .currentIndex,
+          0,
+        );
         await finish(tester);
       },
     );
+
+    testWidgets('the drawer opens Settings straight at a section', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(find.byTooltip('Open menu'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(ListTile, 'Permissions'));
+      await settle(tester);
+      expect(find.text('Make OJO yours'), findsOneWidget);
+      expect(find.text('Notifications'), findsOneWidget);
+      await tester.pageBack();
+      await settle(tester);
+      expect(find.text('Make OJO yours'), findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('the drawer does not repeat the bottom bar tabs', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(find.byTooltip('Open menu'));
+      await settle(tester);
+      final drawer = find.byType(Drawer);
+      for (final t in ['Reminders', 'Notes & Timers', 'Queue']) {
+        expect(
+          find.descendant(
+            of: drawer,
+            matching: find.widgetWithText(ListTile, t),
+          ),
+          findsNothing,
+          reason: t,
+        );
+      }
+      await finish(tester);
+    });
 
     testWidgets('the drawer dark mode switch flips the theme', (tester) async {
       final store = await pumpApp(tester);
@@ -418,7 +454,7 @@ void main() {
       await pumpApp(tester);
       tester.view.physicalSize = const Size(360 * 3, 780 * 3);
       await settle(tester);
-      for (final tab in ['Reminders', 'Notes', 'Queue', 'Settings', 'Home']) {
+      for (final tab in ['Reminders', 'Notes', 'Queue', 'Home']) {
         await tapTab(tester, tab);
         expect(tester.takeException(), isNull, reason: tab);
       }
@@ -474,9 +510,12 @@ void main() {
   });
 
   group('settings', () {
+    /// Settings lives in the drawer: open it straight at [tab]'s section.
     Future<void> openSettings(WidgetTester tester, String tab) async {
-      await tapTab(tester, 'Settings');
-      await tapText(tester, tab);
+      await tester.tap(find.byTooltip('Open menu'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(ListTile, tab));
+      await settle(tester);
     }
 
     testWidgets('a permission row explains before opening Android settings', (
@@ -576,7 +615,7 @@ void main() {
       final store = await pumpApp(tester);
       await openSettings(tester, 'General');
       await tapLabel(tester, 'Dark mode');
-      final ctx = tester.element(find.byType(MyHomePage));
+      final ctx = tester.element(find.byType(MyHomePage, skipOffstage: false));
       expect(Theme.of(ctx).extension<WjColors>()!.isDark, isTrue);
       await finish(tester);
       expect(store.data['dark'], isTrue);
