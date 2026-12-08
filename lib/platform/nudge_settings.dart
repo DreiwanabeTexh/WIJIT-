@@ -147,6 +147,8 @@ const _poseKeys = {
   'wave': 'happy',
   'curious': 'peek',
   'sleep': 'sleepy',
+  'talk': 'talk',
+  'shh': 'shh',
 };
 
 /// Parses `ui_prefs.json`. Anything missing or malformed keeps its default.
