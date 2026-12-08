@@ -9,7 +9,7 @@ package com.wijit.wijit.overlay
  */
 object OverlayGeometry {
     const val WIDTH_DP = 272
-    const val HEIGHT_DP = 220
+    const val HEIGHT_DP = 204
 
     data class Size(val widthPx: Int, val heightPx: Int)
 

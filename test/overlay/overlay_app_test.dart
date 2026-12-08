@@ -1,300 +1,343 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/overlay/ojo_frames.dart';
-import 'package:wijit/overlay/overlay_choreography.dart';
 import 'package:wijit/overlay/overlay_entrypoint.dart';
+import 'package:wijit/ui/widgets/ojo.dart';
+import 'package:wijit/ui/widgets/peek_composition.dart';
+import 'package:wijit/ui/widgets/speech_bubble.dart';
 
 void main() {
-  Widget app(String pose, {Alignment alignment = Alignment.bottomLeft}) =>
-      OverlayApp(
-        text: 'Had some water lately?',
-        actionLabel: 'In a bit',
-        alignment: alignment,
-        pose: pose,
-        onAction: () {},
-      );
+  Widget app(
+    String pose, {
+    Alignment alignment = Alignment.bottomLeft,
+    Duration retract = const Duration(seconds: 10),
+    Duration headStart = Duration.zero,
+    VoidCallback? onAction,
+    String text = 'Had some water lately?',
+  }) => OverlayApp(
+    text: text,
+    actionLabel: 'In a bit',
+    alignment: alignment,
+    pose: pose,
+    retract: retract,
+    headStart: headStart,
+    onAction: onAction ?? () {},
+  );
 
-  Finder ojoImage(String pose) => find.byWidgetPredicate((w) {
+  PeekComposition composition(WidgetTester tester) =>
+      tester.widget<PeekComposition>(find.byType(PeekComposition));
+
+  Finder ojoImage(String frame) => find.byWidgetPredicate((w) {
     if (w is! Image) return false;
-    // The overlay decodes OJO at his on-screen size (a ResizeImage).
-    final image = w.image is ResizeImage
-        ? (w.image as ResizeImage).imageProvider
-        : w.image;
-    return image is AssetImage && image.assetName == 'assets/ojo/ojo_$pose.png';
+    final image = w.image;
+    return image is AssetImage && image.assetName == assetForFrame(frame);
   });
 
-  testWidgets('shows OJO in the requested pose next to the bubble', (
-    tester,
-  ) async {
-    await tester.pumpWidget(app('peek'));
-    await tester.pump();
-    expect(ojoImage('peek'), findsOneWidget);
-    expect(find.text('Had some water lately?'), findsOneWidget);
-    expect(find.text('In a bit'), findsOneWidget);
-  });
-
-  testWidgets('an unknown pose does not crash: the bubble still shows', (
-    tester,
-  ) async {
-    await tester.pumpWidget(app('does_not_exist'));
-    await tester.pump();
-    await tester.pump();
-    expect(tester.takeException(), isNull);
-    expect(find.text('Had some water lately?'), findsOneWidget);
-  });
-
-  testWidgets('a pose key that is not a plain name is not loaded as a path', (
-    tester,
-  ) async {
-    await tester.pumpWidget(app('../secret'));
-    await tester.pump();
-    expect(find.byType(Image), findsNothing);
-    expect(find.text('Had some water lately?'), findsOneWidget);
-  });
-
-  testWidgets('the graded bubble hierarchy is untouched by the avatar', (
-    tester,
-  ) async {
-    await tester.pumpWidget(app('idle'));
-    await tester.pump();
-    final bubble = find.byType(PlaceholderBubble);
-    final container = find
-        .descendant(of: bubble, matching: find.byType(Container))
-        .first;
-    final row = find.descendant(of: container, matching: find.byType(Row));
-    expect(row, findsOneWidget);
-    expect(
-      find.descendant(of: row, matching: find.byType(TextButton)),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('OJO sits on the screen-edge side of the bubble', (tester) async {
-    await tester.pumpWidget(app('idle', alignment: Alignment.bottomRight));
-    await tester.pump();
-    final avatar = tester.getCenter(find.byKey(const ValueKey('overlay-ojo')));
-    final bubble = tester.getCenter(find.byType(PlaceholderBubble));
-    expect(avatar.dx, greaterThan(bubble.dx));
-  });
-
-  testWidgets('a long line still fits the 340 x 132 dp overlay window', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(340, 132);
+  void phone(WidgetTester tester, {double w = 360, double h = 640}) {
+    tester.view.physicalSize = Size(w, h);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      OverlayApp(
-        text:
-            'Your pills are due now. Take them with a glass of water, please, then rest.',
-        actionLabel: 'Taken',
-        alignment: Alignment.bottomLeft,
-        pose: 'idle',
-        onAction: () {},
-      ),
-    );
-    await tester.pump(const Duration(seconds: 1));
-    expect(tester.takeException(), isNull);
-    expect(find.text('Taken'), findsOneWidget);
+  }
+
+  Future<void> after(WidgetTester tester, int ms) =>
+      tester.pump(Duration(milliseconds: ms));
+
+  group('what it shows', () {
+    testWidgets('OJO in the requested pose, with the bubble text and button', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(app('peek'));
+      await after(tester, 800);
+      expect(composition(tester).pose, OjoPose.curious);
+      expect(ojoImage('peek'), findsWidgets); // the drop shadow draws it too
+      expect(find.text('Had some water lately?'), findsOneWidget);
+      expect(find.text('In a bit'), findsOneWidget);
+    });
+
+    testWidgets('every pose of the brain maps to its own OJO', (tester) async {
+      phone(tester);
+      const poses = {
+        'idle': OjoPose.neutral,
+        'happy': OjoPose.wave,
+        'peek': OjoPose.curious,
+        'sleepy': OjoPose.sleep,
+        'talk': OjoPose.talk,
+        'shh': OjoPose.shh,
+      };
+      for (final MapEntry(key: name, value: pose) in poses.entries) {
+        await tester.pumpWidget(app(name));
+        expect(composition(tester).pose, pose, reason: name);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('an unknown pose does not crash and the bubble still shows', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(app('does_not_exist'));
+      await after(tester, 800);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Had some water lately?'), findsOneWidget);
+    });
+
+    testWidgets('a pose key that is not a plain name is never used as a path', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(app('../secret'));
+      await after(tester, 800);
+      final paths = tester
+          .widgetList<Image>(find.byType(Image))
+          .map((i) => i.image)
+          .whereType<AssetImage>()
+          .map((a) => a.assetName);
+      expect(paths, isNotEmpty);
+      expect(paths.where((p) => p.contains('secret')), isEmpty);
+    });
+
+    testWidgets('the bubble keeps the graded Container -> Row -> button', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(app('idle'));
+      await after(tester, 800);
+      final bubble = find.byType(SpeechBubble);
+      final row = find.descendant(of: bubble, matching: find.byType(Row));
+      expect(row, findsWidgets);
+      expect(
+        find.descendant(of: row.first, matching: find.byType(TextButton)),
+        findsOneWidget,
+      );
+      final containers = find
+          .descendant(of: bubble, matching: find.byType(Container))
+          .evaluate()
+          .map((e) => e.widget as Container);
+      expect(containers.any((c) => c.child is Row), isTrue);
+      expect(
+        find.descendant(of: row.first, matching: find.byType(Text)),
+        findsWidgets,
+      );
+    });
+
+    testWidgets('OJO plays his frames: float is on', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(app('idle'));
+      await after(tester, 800);
+      expect(composition(tester).float, isTrue);
+    });
+
+    testWidgets('the bubble is above and inward from OJO, per corner', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(app('idle'));
+      await after(tester, 800);
+      var ojo = tester.getCenter(find.byType(Ojo)).dx;
+      var bubble = tester.getCenter(find.byType(SpeechBubble)).dx;
+      expect(ojo, lessThan(bubble));
+      expect(tester.getTopLeft(find.byType(PeekComposition)).dx, 0);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app('idle', alignment: Alignment.bottomRight));
+      await after(tester, 800);
+      ojo = tester.getCenter(find.byType(Ojo)).dx;
+      bubble = tester.getCenter(find.byType(SpeechBubble)).dx;
+      expect(ojo, greaterThan(bubble));
+      expect(tester.getBottomRight(find.byType(PeekComposition)).dx, 360);
+    });
+
+    testWidgets('a long line fits the 272 x 204 dp window', (tester) async {
+      phone(tester, w: 272, h: 204);
+      await tester.pumpWidget(
+        app(
+          'idle',
+          text:
+              'Your pills are due now. Take them with a glass of water, please, then rest.',
+        ),
+      );
+      await after(tester, 1000);
+      expect(tester.takeException(), isNull);
+      expect(find.text('In a bit'), findsOneWidget);
+      expect(
+        tester.getRect(find.byType(SpeechBubble)).top,
+        greaterThanOrEqualTo(0),
+      );
+    });
   });
 
-  group('choreography', () {
-    Widget stage(
-      String pose, {
-      Alignment alignment = Alignment.bottomLeft,
-      Duration retract = const Duration(seconds: 10),
-      VoidCallback? onAction,
-    }) => OverlayApp(
-      text: 'Had some water lately?',
-      actionLabel: 'In a bit',
-      alignment: alignment,
-      pose: pose,
-      retract: retract,
-      frameSeed: 1,
-      onAction: onAction ?? () {},
+  group('timeline', () {
+    testWidgets('OJO slides in first, then the bubble pops in', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(app('idle'));
+      await tester.pump();
+      expect(composition(tester).ojoIn, 0);
+      expect(composition(tester).bubbleIn, 0);
+      await after(tester, 300);
+      expect(composition(tester).ojoIn, greaterThan(.3));
+      expect(composition(tester).bubbleIn, 0, reason: 'not before 400 ms');
+      await after(tester, 500); // 800 ms
+      expect(composition(tester).ojoIn, closeTo(1, 1e-6));
+      expect(composition(tester).bubbleIn, closeTo(1, 1e-6));
+    });
+
+    testWidgets(
+      'timeout: bubble shrinks, OJO leaves, all before the deadline',
+      (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(app('idle', onAction: () => taps++));
+        phone(tester);
+        await after(tester, 9000);
+        expect(composition(tester).ojoIn, 1, reason: 'still there at 9 s');
+        expect(composition(tester).bubbleIn, 1);
+        await after(tester, 400); // 9.4 s: leaving
+        expect(composition(tester).bubbleIn, 0);
+        expect(composition(tester).ojoIn, inExclusiveRange(0, 1));
+        await after(tester, 400); // 9.8 s = deadline - 200 ms
+        expect(composition(tester).ojoIn, closeTo(0, 1e-6));
+        expect(taps, 0, reason: 'a timeout is native\'s to report');
+      },
     );
 
-    String frame(WidgetTester tester) {
-      final img = tester.widget<Image>(
-        find.byKey(const ValueKey('overlay-ojo')),
+    testWidgets('the exit follows the retract time of the request', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(app('peek', retract: const Duration(seconds: 8)));
+      await after(tester, 7000);
+      expect(composition(tester).ojoIn, 1);
+      await after(tester, 900); // 7.9 s
+      expect(composition(tester).ojoIn, closeTo(0, 1e-6));
+    });
+
+    testWidgets('the time already spent starting up counts toward the exit', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(
+        app('idle', headStart: const Duration(milliseconds: 9000)),
       );
-      final provider = (img.image as ResizeImage).imageProvider as AssetImage;
-      return provider.assetName
-          .split('/')
-          .last
-          .replaceFirst('ojo_', '')
-          .replaceAll('.png', '');
-    }
-
-    double bubbleOpacity(WidgetTester tester) => tester
-        .widget<Opacity>(find.byKey(const ValueKey('overlay-bubble')))
-        .opacity;
-    double ojoOpacity(WidgetTester tester) => tester
-        .widget<Opacity>(find.byKey(const ValueKey('overlay-ojo-fade')))
-        .opacity;
-
-    Future<void> to(WidgetTester tester, int ms, [int from = 0]) async {
-      await tester.pump(Duration(milliseconds: ms - from));
-    }
-
-    testWidgets('a walker starts on walk_1 with the bubble still closed', (
-      tester,
-    ) async {
-      await tester.pumpWidget(stage('idle'));
       await tester.pump();
-      expect(frame(tester), 'walk_1');
-      expect(bubbleOpacity(tester), 0);
-      await to(tester, 1200);
-      expect(bubbleOpacity(tester), 1);
-      await to(tester, 1500, 1200);
-      expect(frame(tester), anyOf('wave_1', 'wave_2'));
+      expect(composition(tester).ojoIn, 1);
+      expect(composition(tester).bubbleIn, 1);
+      await after(tester, 300); // 9.3 s: the bubble is already closing
+      expect(composition(tester).bubbleIn, lessThan(1));
     });
 
-    testWidgets('the left corner mirrors the walk, the right does not', (
+    testWidgets('tap: hop, bubble shrinks, OJO leaves, then the action goes', (
       tester,
     ) async {
-      bool flipped() =>
-          tester
-              .widget<Transform>(find.byKey(const ValueKey('overlay-ojo-flip')))
-              .transform
-              .entry(0, 0) <
-          0;
-      await tester.pumpWidget(stage('idle'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(frame(tester), startsWith('walk'));
-      expect(flipped(), isTrue);
-      await to(tester, 2500, 100);
-      expect(frame(tester), isNot(startsWith('walk')));
-      expect(flipped(), isFalse);
-      await tester.pumpWidget(const SizedBox()); // a fresh peek
-      await tester.pumpWidget(stage('idle', alignment: Alignment.bottomRight));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(frame(tester), startsWith('walk'));
-      expect(flipped(), isFalse);
-    });
-
-    testWidgets('a riser keeps its own frames and opens the bubble at once', (
-      tester,
-    ) async {
-      await tester.pumpWidget(stage('shh'));
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(frame(tester), 'shh');
-      expect(bubbleOpacity(tester), 1);
-    });
-
-    testWidgets('tap: OJO hops, leaves, and only then is the action reported', (
-      tester,
-    ) async {
+      phone(tester);
       var taps = 0;
-      await tester.pumpWidget(stage('idle', onAction: () => taps++));
-      await tester.pump(const Duration(milliseconds: 2000));
+      await tester.pumpWidget(app('idle', onAction: () => taps++));
+      await after(tester, 1000);
       await tester.tap(find.text('In a bit'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(frame(tester), 'happy');
+      await after(tester, 100);
+      expect(composition(tester).hop, isNotNull);
+      expect(composition(tester).pose, OjoPose.wave, reason: 'happy reaction');
+      expect(composition(tester).bubbleIn, lessThan(1));
       expect(taps, 0);
       await tester.tap(find.text('In a bit'), warnIfMissed: false);
-      await tester.pump(const Duration(milliseconds: 600));
+      await after(tester, 500); // 600 ms after the tap
       expect(taps, 0, reason: 'still leaving');
-      await tester.pump(const Duration(milliseconds: 600));
+      expect(composition(tester).ojoIn, closeTo(0, .2));
+      await after(tester, 100); // 700 ms
       expect(taps, 1, reason: 'reported once, after the exit');
-      await tester.pump(const Duration(seconds: 3));
+      await after(tester, 3000);
       expect(taps, 1);
-      expect(tester.hasRunningAnimations, isFalse);
-    });
-
-    testWidgets('timeout: everything has left before the deadline', (
-      tester,
-    ) async {
-      var taps = 0;
-      await tester.pumpWidget(stage('idle', onAction: () => taps++));
-      await tester.pump(const Duration(milliseconds: 8000));
-      expect(bubbleOpacity(tester), 1, reason: 'still engaged at 8 s');
-      expect(ojoOpacity(tester), 1);
-      await tester.pump(const Duration(milliseconds: 1200)); // 9.2 s: leaving
-      expect(bubbleOpacity(tester), lessThan(1));
-      await tester.pump(const Duration(milliseconds: 400)); // 9.6 s: gone
-      expect(bubbleOpacity(tester), 0);
-      expect(ojoOpacity(tester), 0);
-      expect(taps, 0);
-      expect(tester.hasRunningAnimations, isFalse, reason: 'clock stopped');
-    });
-
-    testWidgets('the exit follows the retract time from the request', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        stage('peek', retract: const Duration(seconds: 8)),
-      );
-      await tester.pump(const Duration(milliseconds: 6700));
-      expect(bubbleOpacity(tester), 1);
-      await tester.pump(const Duration(milliseconds: 900)); // 7.6 s
-      expect(bubbleOpacity(tester), 0);
     });
 
     testWidgets('a tap during the timeout exit is reported at once', (
       tester,
     ) async {
+      phone(tester);
       var taps = 0;
-      await tester.pumpWidget(stage('peek', onAction: () => taps++));
-      await tester.pump(const Duration(milliseconds: 8900));
+      await tester.pumpWidget(app('peek', onAction: () => taps++));
+      await after(tester, 9200);
+      expect(composition(tester).bubbleIn, greaterThan(.6));
       await tester.tap(find.text('In a bit'));
       expect(taps, 1);
+      expect(composition(tester).hop, isNull);
     });
 
-    testWidgets('the closed bubble cannot be tapped', (tester) async {
+    testWidgets('the bubble cannot be tapped until it has opened', (
+      tester,
+    ) async {
+      phone(tester);
       var taps = 0;
-      await tester.pumpWidget(stage('idle', onAction: () => taps++));
-      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpWidget(app('idle', onAction: () => taps++));
+      await after(tester, 50);
       await tester.tap(find.text('In a bit'), warnIfMissed: false);
       expect(taps, 0);
     });
 
-    testWidgets('reduce motion: key frame, bubble shown, tap reports at once', (
+    testWidgets('a second tap does not report twice', (tester) async {
+      phone(tester);
+      var taps = 0;
+      await tester.pumpWidget(app('idle', onAction: () => taps++));
+      await after(tester, 1000);
+      await tester.tap(find.text('In a bit'));
+      await after(tester, 20);
+      await tester.tap(find.text('In a bit'), warnIfMissed: false);
+      await after(tester, 1500);
+      expect(taps, 1);
+    });
+  });
+
+  group('reduce motion', () {
+    setUp(() {});
+
+    testWidgets('no slide or hop: still key frame, simple fade, tap at once', (
       tester,
     ) async {
+      phone(tester);
       var taps = 0;
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
-      await tester.pumpWidget(stage('idle', onAction: () => taps++));
+      await tester.pumpWidget(app('idle', onAction: () => taps++));
       await tester.pump();
-      expect(frame(tester), 'idle');
-      expect(find.text('In a bit'), findsOneWidget);
-      expect(tester.hasRunningAnimations, isFalse);
+      expect(composition(tester).ojoIn, 1);
+      expect(composition(tester).bubbleIn, 1);
+      expect(composition(tester).float, isFalse);
+      double fade() => tester
+          .widget<Opacity>(find.byKey(const ValueKey('overlay-fade')))
+          .opacity;
+      expect(fade(), 0);
+      await after(tester, 100);
+      expect(fade(), closeTo(.5, 1e-6));
+      await after(tester, 200);
+      expect(fade(), 1);
+      expect(ojoImage('idle'), findsWidgets);
       await tester.tap(find.text('In a bit'));
       expect(taps, 1);
+      await after(tester, 9500);
+      expect(fade(), 0, reason: 'faded out before the deadline');
+      expect(composition(tester).ojoIn, 1, reason: 'never slides');
     });
+  });
 
-    testWidgets('the walk frames are precached for the overlay', (
-      tester,
-    ) async {
-      await tester.pumpWidget(stage('idle'));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+  testWidgets('the happy reaction frames are ready before the tap', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(app('idle'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    final context = tester.element(find.byType(PeekComposition));
+    final config = createLocalImageConfiguration(context);
+    for (final f in ['happy', 'wave_1', 'wave_2']) {
+      final key = await AssetImage(assetForFrame(f)).obtainKey(config);
+      expect(
+        PaintingBinding.instance.imageCache.containsKey(key),
+        isTrue,
+        reason: f,
       );
-      await tester.pump();
-      final context = tester.element(find.byType(PlaceholderBubble));
-      final config = createLocalImageConfiguration(context);
-      final width = (80 * MediaQuery.devicePixelRatioOf(context)).round();
-      for (final f in ['walk_1', 'walk_2', 'idle2', 'blink', 'wave_1']) {
-        final key = await ResizeImage.resizeIfNeeded(
-          width,
-          null,
-          AssetImage(assetForFrame(f)),
-        ).obtainKey(config);
-        expect(
-          PaintingBinding.instance.imageCache.containsKey(key),
-          isTrue,
-          reason: f,
-        );
-      }
-    });
-
-    test('timings used by the app match the choreography constants', () {
-      final c = OverlayChoreography(pose: 'idle');
-      expect(c.exitEnd, const Duration(milliseconds: 9550));
-    });
+    }
   });
 }

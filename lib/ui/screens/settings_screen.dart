@@ -7,7 +7,7 @@ import '../app/reminder_types.dart';
 import '../onboarding/permission_view_model.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
-import '../widgets/speech_bubble.dart';
+import '../widgets/peek_composition.dart';
 import '../widgets/wj_widgets.dart';
 import 'onboarding/profile_screen.dart';
 import 'quiet_apps_screen.dart';
@@ -330,6 +330,9 @@ class _PositionPreview extends StatelessWidget {
   final bool left;
   final OjoTone tone;
 
+  /// The mini phone shows the real peek (see [PeekComposition]) at this scale.
+  static const _scale = .42;
+
   @override
   Widget build(BuildContext context) {
     final c = context.wj;
@@ -379,34 +382,24 @@ class _PositionPreview extends StatelessWidget {
                   ),
                 ),
               ),
-              PeekIn(
-                left: left,
-                duration: const Duration(milliseconds: 600),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    const SizedBox(width: 122, height: 198),
-                    PeekingOjo(pose: OjoPose.curious, left: left, scale: .42),
-                  ],
-                ),
-              ),
+              // The same composition the real overlay draws, scaled down.
               Positioned(
-                bottom: 56,
-                left: left ? 26 : null,
-                right: left ? null : 26,
-                child: Transform.scale(
-                  scale: .42,
+                bottom: 0,
+                left: left ? 0 : null,
+                right: left ? null : 0,
+                width: PeekComposition.width * _scale,
+                height: PeekComposition.height * _scale,
+                child: FittedBox(
                   alignment: left
                       ? Alignment.bottomLeft
                       : Alignment.bottomRight,
                   child: Theme(
                     data: buildWjTheme(WjColors.light),
-                    child: SpeechBubble(
-                      width: 206,
+                    child: PeekPlayer(
+                      pose: OjoPose.curious,
+                      left: left,
                       text: WjType.water.info.lines[tone]!,
                       actionLabel: WjType.water.info.pill,
-                      tailLeft: left,
-                      onAction: () {},
                     ),
                   ),
                 ),
