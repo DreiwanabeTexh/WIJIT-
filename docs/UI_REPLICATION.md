@@ -28,7 +28,7 @@ The graded hierarchies are kept, and tests in `test/widget_test.dart` and `test/
 
 Most of these settings live in `UiPrefs`, a JSON file in the app's private storage. `StoredNudgeSettings` hands them to `BrainRunner`, so the background engine now reads:
 
-- OJO tone (gentle / cheery / quiet) and per-reminder pose
+- OJO tone (Cheerful / Chill / Minimal) and per-reminder pose
 - active hours (start / end) per soft reminder
 - Gaming Gate on/off and "Suppress when" switches (games, video, calls, DND)
 - the user's own "What OJO says" line, mixed into OJO's lines (D32)

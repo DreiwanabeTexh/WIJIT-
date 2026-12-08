@@ -1,6 +1,6 @@
 # Privacy and permissions audit (Dev 1)
 
-Date: 2026-12-09 (re-verified pre-beta; initial audit 2026-11-22). Subject: the signed release APK built from `fix/001-settings-cleanup` (`app-arm64-v8a-release.apk`, build `2010`, `21.81 MB`, signed `CN=WIJIT Beta`). The claim to prove at the defense: **WIJIT is local-only, collects nothing, and asks for only what each feature needs.**
+Date: 2026-12-09 (re-verified pre-beta; initial audit 2026-11-22). Subject: the signed release APK built from `fix/beta-audit-polish` (`app-arm64-v8a-release.apk`, build `2011` / split `versionCode` `4011`, `21.81 MB`, label `WIJIT`, signed `CN=WIJIT Beta`). The claim to prove at the defense: **WIJIT is local-only, collects nothing, and asks for only what each feature needs.**
 
 ## 1. It cannot use the internet
 The release APK declares **no `INTERNET` permission**, so Android blocks all network access for the app.
