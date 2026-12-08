@@ -223,7 +223,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Nothing here yet.',
+                              _emptyHint(type),
                               style: WjText.caption.copyWith(color: c.ink2),
                             ),
                           ),
@@ -250,6 +250,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
       ),
     );
   }
+
+  /// A concrete example instead of a generic "Nothing here yet." on every card.
+  static String _emptyHint(WjType type) => switch (type) {
+    WjType.alarm => 'No alarms. Wake-ups, class bells.',
+    WjType.meds => 'No meds. OJO can ask if you took them.',
+    WjType.birthday => 'No birthdays. Never miss a cake day.',
+    _ => 'No events. Exams, plans, deadlines.',
+  };
 
   Widget _scheduleRow(BuildContext context, AppController app, EditDraft d) {
     final c = context.wj;
