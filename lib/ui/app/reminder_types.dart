@@ -72,19 +72,10 @@ const wjTypes = <WjType, WjTypeInfo>{
     long: 'Water',
     icon: LucideIcons.glassWater,
     soft: true,
-    pose: OjoPose.curious,
+    dialogue: ReminderKind.water,
+    pose: OjoPose.talk,
     pill: 'On it!',
     reply: 'Nice! Hydro buddy.',
-    lines: {
-      OjoTone.cheerful: 'Had some water lately?',
-      OjoTone.chill: 'Sip break? No rush.',
-      OjoTone.minimal: 'Water time.',
-    },
-    presets: [
-      'Had some water lately?',
-      'Sip sip! Grab your bottle?',
-      'Tiny water break?',
-    ],
     blurb: 'Little sips through the day',
   ),
   WjType.stretch: WjTypeInfo(

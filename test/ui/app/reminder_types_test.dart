@@ -60,11 +60,11 @@ void main() {
       expect(WjType.birthday.info.pose, OjoPose.wave);
     });
 
-    test('the water test peek keeps the curious pose', () {
-      expect(WjType.water.info.pose, OjoPose.curious);
+    test('water talks with Dev 2 water lines', () {
+      expect(WjType.water.info.pose, OjoPose.talk);
       expect(
-        WjType.water.info.lines[OjoTone.cheerful],
-        'Had some water lately?',
+        OjoDialogue.dayLines[ReminderKind.water],
+        contains(WjType.water.info.lines[OjoTone.cheerful]),
       );
     });
   });

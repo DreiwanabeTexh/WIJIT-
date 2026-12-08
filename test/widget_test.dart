@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/data/wijit_data.dart';
 import 'package:wijit/domain/clock.dart';
+import 'package:wijit/domain/ojo_dialogue.dart';
 import 'package:wijit/main.dart';
 import 'package:wijit/platform/fake_alarm_scheduler.dart';
 import 'package:wijit/platform/fake_context_gate.dart';
@@ -507,18 +508,22 @@ void main() {
       await finish(tester);
     });
 
-    testWidgets('Test a peek shows one real bubble with the curious pose', (
-      tester,
-    ) async {
-      gate.hasOverlay = true;
-      await pumpApp(tester);
-      await openSettings(tester, 'OJO & peek');
-      await tapText(tester, 'Test a peek');
-      expect(gate.shownRequests, hasLength(1));
-      expect(gate.shownRequests.single.pose, 'peek');
-      expect(gate.shownRequests.single.text, 'Had some water lately?');
-      await finish(tester);
-    });
+    testWidgets(
+      'Test a peek shows one real bubble with a line from Dev 2 dialogue',
+      (tester) async {
+        gate.hasOverlay = true;
+        await pumpApp(tester);
+        await openSettings(tester, 'OJO & peek');
+        await tapText(tester, 'Test a peek');
+        expect(gate.shownRequests, hasLength(1));
+        expect(gate.shownRequests.single.pose, 'talk');
+        expect(
+          OjoDialogue.dayLines[ReminderKind.water],
+          contains(gate.shownRequests.single.text),
+        );
+        await finish(tester);
+      },
+    );
 
     testWidgets(
       'Test a peek without the permission explains instead of failing',
