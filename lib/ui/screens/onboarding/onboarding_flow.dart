@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/app_controller.dart';
+import '../../app/format.dart';
+import '../../app/reminder_drafts.dart';
 import '../../app/reminder_types.dart';
 import '../../onboarding/permission_view_model.dart';
 import '../../theme/wj_theme.dart';
@@ -48,9 +50,35 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           if (r.enabled != want) await hub.toggleQuickReminder(r.id, want);
         }
       }
+      // A picked soft nudge with no reminder yet (screen time is not seeded):
+      // create it with the first preset, so the pick does something.
+      final have = {for (final r in hub.quickReminders) typeForKind(r.kind)};
+      for (final t in app.prefs.picked) {
+        if (!softTypes.contains(t) || have.contains(t)) continue;
+        final first = intervalOptions[t]?.$2.first;
+        await saveDraft(
+          app,
+          EditDraft(
+            type: t,
+            title: t.info.long,
+            intervalMinutes: first == null ? 60 : chipMinutes(first),
+          ),
+        );
+      }
     }
     app.goTab(0);
     app.prefs.update((p) => p.onboarded = true);
+    // Meds and events need a name and a time, so they can't be made for you.
+    final needDetails = app.prefs.picked
+        .where((t) => t == WjType.meds || t == WjType.event)
+        .map((t) => t.info.label.toLowerCase())
+        .toList();
+    if (needDetails.isNotEmpty) {
+      app.showToast(
+        'Add your ${needDetails.join(' and ')} in Reminders when you are ready.',
+        OjoPose.wave,
+      );
+    }
   }
 
   @override

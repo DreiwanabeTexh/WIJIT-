@@ -21,7 +21,10 @@ class TimingFields extends StatelessWidget {
     final c = context.wj;
     if (d.usesInterval) {
       final (prefix, chips) = intervalOptions[d.type]!;
-      final custom = !chips.map(chipMinutes).contains(d.intervalMinutes);
+      // Remembered once picked, so stepping onto a preset value (60) keeps the stepper.
+      final custom =
+          d.customInterval ??
+          !chips.map(chipMinutes).contains(d.intervalMinutes);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -36,6 +39,7 @@ class TimingFields extends StatelessWidget {
                   selected: !custom && chipMinutes(o) == d.intervalMinutes,
                   onTap: () {
                     d.intervalMinutes = chipMinutes(o);
+                    d.customInterval = false;
                     onChanged();
                   },
                 ),
@@ -44,6 +48,7 @@ class TimingFields extends StatelessWidget {
                 selected: custom,
                 onTap: () {
                   if (!custom) d.intervalMinutes = 90;
+                  d.customInterval = true;
                   onChanged();
                 },
               ),
