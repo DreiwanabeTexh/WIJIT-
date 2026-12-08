@@ -1,6 +1,6 @@
 # Project progress
 
-Generated 2026-12-08 by `dart run tool/progress.dart` from the checkpoint ticks in `docs/roles/*.md` and from `ROADMAP.md` **on the current branch** (normally `main`). Work that is not merged yet is listed under "Unmerged branches". Do not edit by hand.
+Generated 2026-12-09 by `dart run tool/progress.dart` from the checkpoint ticks in `docs/roles/*.md` and from `ROADMAP.md` **on the current branch** (normally `main`). Work that is not merged yet is listed under "Unmerged branches". Do not edit by hand.
 
 **All roles: 28 of 30 checkpoints done** ███████████████████░
 
@@ -45,9 +45,9 @@ Generated 2026-12-08 by `dart run tool/progress.dart` from the checkpoint ticks 
 - ✅ 009 progressive permission onboarding (`SYSTEM_ALERT_WINDOW`, `PACKAGE_USAGE_ST…
 - ✅ Quick-reminder bar (`Container → Row → Columns → (Icon, Container → Text)`) (#3…
 
-### Milestone 4: Closed Campus Beta (PDF Phase 3): 0/3
+### Milestone 4: Closed Campus Beta (PDF Phase 3): 1/3
 
-- ⬜ Release APK build
+- ✅ Release APK build: signed arm64 beta APK, audited in `docs/PRIVACY_AUDIT.md` an…
 - ⬜ Feedback form: pop-up timing, interaction rate, non-intrusiveness
 - ⬜ Fixes from beta
 
@@ -80,15 +80,10 @@ Generated 2026-12-08 by `dart run tool/progress.dart` from the checkpoint ticks 
 Work pushed to GitHub that is not in `main` yet (waiting for a pull request or a merge):
 
 - `origin/docs/dev2-next-tasks`: 1 commit, last on 2026-12-08
-- `origin/docs/milestone2-exit`: 1 commit, last on 2026-12-08
+- `origin/docs/handoff-dev3`: 1 commit, last on 2026-12-08
 - `origin/docs/suppression-verified`: 1 commit, last on 2026-12-08
 - `origin/feat/002-screen-time`: 6 commits, last on 2026-12-08
-- `origin/feat/005-ojo-peeks-from-edge`: 1 commit, last on 2026-12-08
-- `origin/feat/006-milestone-exit`: 2 commits, last on 2026-12-08
 - `origin/feat/006-user-line`: 2 commits, last on 2026-12-08
 - `origin/feat/006-user-settings`: 6 commits, last on 2026-12-08
 - `origin/feat/006-wire-user-settings`: 1 commit, last on 2026-12-08
-- `origin/feat/011-autostart-note`: 1 commit, last on 2026-12-08
-- `origin/feat/011-onboarding-keep-running`: 1 commit, last on 2026-12-08
-- `origin/fix/editor-custom-interval-and-onboarding-picks`: 1 commit, last on 2026-12-08
-- `origin/test/patrol-game-gate`: 1 commit, last on 2026-12-08
+- `origin/fix/001-settings-cleanup`: 1 commit, last on 2026-12-09

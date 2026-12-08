@@ -289,8 +289,9 @@ class _TimersTabState extends State<_TimersTab> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: WjChip(
-                    label: '${p.$1} min${p.$1 == 25 ? ' · Pomo' : ''}',
+                    label: '${p.$1}m${p.$1 == 25 ? ' · Pomo' : ''}',
                     selected: _pick == p.$1,
+                    compact: true,
                     onTap: () => setState(() => _pick = p.$1),
                   ),
                 ),
@@ -386,7 +387,7 @@ class _TimersTabState extends State<_TimersTab> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'While a timer runs, soft nudges wait in the queue so you can focus.',
+                  'Stay locked in for a short sprint — OJO will cheer you on when the timer ends.',
                   style: WjText.caption.copyWith(color: c.ink2),
                 ),
               ),
@@ -492,7 +493,7 @@ class _RunningTimer extends StatelessWidget {
               done
                   ? "Time's up! Nice focus. Stretch a little?"
                   : running
-                  ? 'Head down, I will keep watch. Nudges will wait.'
+                  ? 'Head down, I will keep watch until the timer finishes.'
                   : 'Taking a breather. Resume when you are ready.',
               textAlign: TextAlign.center,
               style: WjText.body.copyWith(color: c.ink2),
@@ -671,7 +672,9 @@ class _AlarmsTab extends StatelessWidget {
                         ),
                         WjToggle(
                           on: a.enabled,
-                          label: '${a.title} alarm',
+                          label: a.title.toLowerCase().contains('alarm')
+                              ? a.title
+                              : '${a.title} alarm',
                           onChanged: (v) =>
                               app.models!.alarms.toggleAlarm(a.id, v),
                         ),
