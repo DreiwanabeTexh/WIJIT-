@@ -30,6 +30,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
       : EditDraft.blank(widget.preset!);
   final _label = TextEditingController();
   bool _saving = false;
+  String? _syncWarning;
 
   @override
   void dispose() {
@@ -60,8 +61,19 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
       app.showToast(err, OjoPose.curious);
       return;
     }
-    setState(() => _step = 3);
-    app.showToast('New reminder saved!', OjoPose.wave);
+    final warning = switch (d.type) {
+      WjType.alarm => app.models?.alarms.syncWarning,
+      WjType.meds => app.models?.meds.syncWarning,
+      _ => null,
+    };
+    setState(() {
+      _syncWarning = warning;
+      _step = 3;
+    });
+    app.showToast(
+      warning ?? 'New reminder saved!',
+      warning == null ? OjoPose.wave : OjoPose.curious,
+    );
   }
 
   @override
@@ -304,9 +316,11 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                             ),
                           ),
                         ),
-                        const Confetti(),
-                        const Ojo(
-                          pose: OjoPose.wave,
+                        if (_syncWarning == null) const Confetti(),
+                        Ojo(
+                          pose: _syncWarning == null
+                              ? OjoPose.wave
+                              : OjoPose.curious,
                           size: 200,
                           bounceKey: 'ok',
                         ),
@@ -315,18 +329,21 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'Yay, all set!',
+                    _syncWarning == null
+                        ? 'Yay, all set!'
+                        : 'Saved, with a heads-up',
                     style: WjText.display.copyWith(color: c.ink),
                   ),
                   const SizedBox(height: 8),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 300),
                     child: Text(
-                      d.soft
-                          ? 'I will peek in gently, only during your active hours.'
-                          : d.type == WjType.alarm
-                          ? 'Your alarm is set for ${fmtTime(d.time)} and will ring firmly.'
-                          : 'I will remind you at ${fmtTime(d.time)}.',
+                      _syncWarning ??
+                          (d.soft
+                              ? 'I will peek in gently, only during your active hours.'
+                              : d.type == WjType.alarm
+                              ? 'Your alarm is set for ${fmtTime(d.time)} and will ring firmly.'
+                              : 'I will remind you at ${fmtTime(d.time)}.'),
                       textAlign: TextAlign.center,
                       style: WjText.body.copyWith(color: c.ink2),
                     ),

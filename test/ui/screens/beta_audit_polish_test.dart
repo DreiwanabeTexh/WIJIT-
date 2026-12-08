@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/data/wijit_data.dart';
 import 'package:wijit/domain/clock.dart';
 import 'package:wijit/main.dart';
+import 'package:wijit/platform/alarm_request.dart';
+import 'package:wijit/platform/alarm_scheduler.dart';
 import 'package:wijit/platform/fake_alarm_scheduler.dart';
 import 'package:wijit/platform/fake_context_gate.dart';
 import 'package:wijit/platform/fake_installed_apps.dart';
@@ -21,6 +23,15 @@ class _MemStore implements PrefsStore {
   Future<Map<String, Object?>> read() async => Map.of(data);
   @override
   Future<void> write(Map<String, Object?> json) async => data = Map.of(json);
+}
+
+class _RefusingAlarmScheduler extends FakeAlarmScheduler {
+  _RefusingAlarmScheduler(super.clock);
+
+  @override
+  Future<void> schedule(AlarmRequest request) async {
+    throw const AlarmRefused('exact_alarm_not_allowed');
+  }
 }
 
 class _FixedClock implements Clock {
@@ -74,7 +85,11 @@ void main() {
   setUp(() => data = WijitData.inMemory());
 
   /// The beta test phone: 360 x 802 dp.
-  Future<void> pumpApp(WidgetTester tester, {bool onboarded = true}) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    bool onboarded = true,
+    AlarmScheduler? alarmScheduler,
+  }) async {
     tester.view.physicalSize = const Size(360, 802);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -84,7 +99,7 @@ void main() {
         gate: FakeContextGate(const []),
         prefsStore: _MemStore({'onboarded': onboarded}),
         openData: () async => data,
-        alarmScheduler: FakeAlarmScheduler(clock),
+        alarmScheduler: alarmScheduler ?? FakeAlarmScheduler(clock),
         installedApps: FakeInstalledApps(const [
           InstalledApp(
             packageName: 'com.example.game',
@@ -197,6 +212,26 @@ void main() {
       expect(find.bySemanticsLabel('Alarm'), findsWidgets);
       await tester.pump(const Duration(seconds: 4));
     });
+
+    testWidgets(
+      'refused alarm shows scheduling warning instead of will ring firmly',
+      (tester) async {
+        await pumpApp(tester, alarmScheduler: _RefusingAlarmScheduler(clock));
+        await tester.tap(find.bySemanticsLabel('Reminders').last);
+        await settle(tester);
+        await tapText(tester, 'Add reminder');
+        await tapText(tester, 'Alarm');
+        await tapText(tester, 'Next');
+        await tapText(tester, 'Save reminder');
+        expect(find.textContaining('will ring firmly'), findsNothing);
+        expect(find.text('Saved, with a heads-up'), findsOneWidget);
+        expect(
+          find.textContaining('exact alarm permission is disabled'),
+          findsWidgets,
+        );
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
   });
 
   group('360 dp layouts', () {
