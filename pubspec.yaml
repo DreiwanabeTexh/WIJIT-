@@ -71,9 +71,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # OJO's poses (provisional placeholders, replaced by Assets 2 under the same file names).
+  # OJO's six pose pictures (assets/ojo/) and his animation frames (assets/ojo/frames/).
   assets:
     - assets/ojo/
+    - assets/ojo/frames/
     - assets/brand/
 
   # Concert One for display and Barlow Semi Condensed for body text (OFL).
