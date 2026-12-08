@@ -154,6 +154,23 @@ void main() {
   });
 
   group('hero puppet', () {
+    testWidgets('does not tick while another tab is showing', (tester) async {
+      await pumpHome(tester, DateTime(2026, 12, 8, 14, 5));
+      expect(TickerMode.of(tester.element(heroOjo().first)), isTrue);
+      await tester.tap(find.text('Reminders'));
+      await _settle(tester, 4);
+      expect(
+        TickerMode.of(
+          tester.element(find.byType(OjoPuppet, skipOffstage: false).first),
+        ),
+        isFalse,
+        reason: 'hidden tab',
+      );
+      await tester.tap(find.text('Home'));
+      await _settle(tester, 4);
+      expect(TickerMode.of(tester.element(heroOjo().first)), isTrue);
+    });
+
     testWidgets('the big OJO is the front-facing puppet, not a flat picture', (
       tester,
     ) async {
