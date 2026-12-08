@@ -223,16 +223,13 @@ void frameTests() {
       expect(a, isNot(c));
     });
 
-    testWidgets('wave alternates wave_1 / wave_2, then rests on happy', (
-      tester,
-    ) async {
+    testWidgets('wave holds happy (no body swaps)', (tester) async {
       final f = await _frames(
         tester,
         OjoPose.wave,
         total: const Duration(seconds: 3),
       );
-      expect(f.toSet(), {'happy', 'wave_1', 'wave_2'});
-      expect(f.last, 'happy');
+      expect(f.toSet(), {'happy'});
     });
 
     testWidgets('curious peeks and blinks', (tester) async {
@@ -240,23 +237,23 @@ void frameTests() {
       expect(f.toSet(), {'peek', 'peek_blink'});
     });
 
-    testWidgets('sleep cycles sleepy -> sleepy2 -> sleepy3', (tester) async {
+    testWidgets('sleep holds sleepy (no body swaps)', (tester) async {
       final f = await _frames(
         tester,
         OjoPose.sleep,
         total: const Duration(seconds: 10),
         step: const Duration(milliseconds: 100),
       );
-      expect(f.toSet(), {'sleepy', 'sleepy2', 'sleepy3'});
+      expect(f.toSet(), {'sleepy'});
     });
 
-    testWidgets('talk speaks in bursts of talk / idle2', (tester) async {
+    testWidgets('talk holds talk (no body swaps)', (tester) async {
       final f = await _frames(
         tester,
         OjoPose.talk,
         total: const Duration(seconds: 4),
       );
-      expect(f.toSet(), {'talk', 'idle2'});
+      expect(f.toSet(), {'talk'});
     });
 
     testWidgets('shh holds shh', (tester) async {
@@ -296,7 +293,7 @@ void frameTests() {
         _host(const Ojo(pose: OjoPose.sleep, float: true, frameSeed: 1)),
       );
       await tester.pump(const Duration(milliseconds: 3500));
-      expect(_frame(tester), 'sleepy2');
+      expect(_frame(tester), 'sleepy');
       await tester.pumpWidget(
         _host(const Ojo(pose: OjoPose.shh, float: true, frameSeed: 1)),
       );
@@ -336,19 +333,15 @@ void frameTests() {
       );
     });
 
-    testWidgets('sleep keeps the zzz on its own frame, not over drawn ones', (
-      tester,
-    ) async {
+    testWidgets('sleep keeps its zzz the whole time', (tester) async {
       await tester.pumpWidget(
         _host(
           const Ojo(pose: OjoPose.sleep, float: true, zzz: true, frameSeed: 1),
         ),
       );
       expect(find.text('z'), findsWidgets);
-      await tester.pump(
-        const Duration(milliseconds: 3500),
-      ); // sleepy2: z's baked in
-      expect(find.text('z'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 3500));
+      expect(find.text('z'), findsWidgets);
     });
   });
 }

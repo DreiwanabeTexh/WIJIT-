@@ -92,9 +92,6 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
   late final Ticker _frameClock = createTicker(_onFrameTick);
   late int _seed = widget.frameSeed ?? math.Random().nextInt(1 << 20);
 
-  /// Frames with the z's already drawn in, so the code-drawn z's step aside.
-  static const _bakedZ = {'sleepy2', 'sleepy3'};
-
   bool _reduce = false, _started = false;
 
   void _onFrameTick(Duration elapsed) {
@@ -269,18 +266,13 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
                 top: s * .12,
                 child: AnimatedBuilder(
                   animation: _zzz,
-                  builder: (context, _) => ValueListenableBuilder<String>(
-                    valueListenable: _frame,
-                    builder: (context, frame, _) => _bakedZ.contains(frame)
-                        ? const SizedBox.shrink()
-                        : SizedBox(
-                            width: s * .3,
-                            height: s * .3,
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [for (var i = 0; i < 3; i++) _z(i)],
-                            ),
-                          ),
+                  builder: (context, _) => SizedBox(
+                    width: s * .3,
+                    height: s * .3,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [for (var i = 0; i < 3; i++) _z(i)],
+                    ),
                   ),
                 ),
               ),

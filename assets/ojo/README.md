@@ -13,17 +13,16 @@ Final 3D poses from Assets 2 (2026-12-07), resized to 512x512 with a small trans
 
 ## Animation frames (`assets/ojo/frames/`)
 
-Nine extra 512x512 frames, aligned on the same baseline as the key frames. They only exist for animation; the schedule (which frame when) is `ojoFrameAt` in `lib/overlay/ojo_frames.dart`, the overlay's peek timeline is `lib/overlay/overlay_choreography.dart`.
+Three extra 512x512 blink frames, aligned on the same baseline as the key frames. The schedule (which frame when) is `ojoFrameAt` in `lib/overlay/ojo_frames.dart`; the overlay's peek timeline is `lib/overlay/peek_timeline.dart`.
 
 | Frame | Used by |
 |---|---|
-| `idle2`, `blink` | idle (standing, blinks every 2.5-5 s), talk bursts, the overlay's welcome |
-| `peek_blink` | peek |
-| `sleepy2`, `sleepy3` | sleepy cycle (the z's are drawn into these) |
-| `walk_1`, `walk_2` | OJO walking in and out of the overlay (they face left; mirrored for the left corner) |
-| `wave_1`, `wave_2` | waving (happy, the overlay's welcome) |
+| `idle2`, `blink` | idle (standing, blinks every 2.5-5 s) |
+| `peek_blink` | peek (blinks every 2.5-5 s) |
 
-`ojo_peek2` from the pack is not bundled (nothing uses it). The animation only plays where `Ojo(float: true)` is used and the phone's "remove animations" setting is off; otherwise the key frame shows.
+Only blinks swap pictures, because they change the eyes alone. Swapping between different full drawings (the pack's wave, walk and dozing frames) looked like OJO glitching on a real phone, so those were dropped; happy, talk, sleepy and shh hold their key frame and move with smooth transforms instead.
+
+`ojo_peek2` from the pack is not bundled either. The animation only plays where `Ojo(float: true)` is used and the phone's "remove animations" setting is off; otherwise the key frame shows.
 
 Format for replacements: PNG, 512x512, transparent background, OJO centred with a small margin, readable at 56 dp (it is shown that small next to the overlay bubble) and over light and dark apps. Keep each file small (the overlay engine already costs about +38 MB while a bubble shows).
 
