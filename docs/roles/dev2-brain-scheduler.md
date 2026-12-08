@@ -51,7 +51,7 @@ Spec writing is allowed with AI (it is not code). Run these in order as you reac
 - [x] **4. Dialogue selection.** Pick a short line by reminder type and state. *Done when:* tests prove a line is chosen for every reminder type.
 - [x] **5. Reminder scheduler.** Decide when a reminder is due and whether it is soft or hard (needs Dev 3's repository interface). Decide whether hard reminders bypass Do Not Disturb and record it in the spec. *Done when:* tests cover due, not due, soft and hard.
 - [x] **6. Deferred queue.** Suppressed soft nudges are queued and resurface later. *Done when:* tests show a nudge suppressed during a game appears after the game ends.
-- [ ] **7. Milestone 2 exit.** A Patrol test (and a manual check) proving zero soft nudges during a game session, with the queue showing them afterwards. *Done when:* the test passes and `ROADMAP.md` Milestone 2 is ticked.
+- [x] **7. Milestone 2 exit.** A Patrol test (and a manual check) proving zero soft nudges during a game session, with the queue showing them afterwards. *Done when:* the test passes and `ROADMAP.md` Milestone 2 is ticked.
 
 ## Hand-offs
 - To Assets 2 and Dev 1: the state list and pose keys (checkpoint 1).

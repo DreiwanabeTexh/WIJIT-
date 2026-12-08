@@ -22,8 +22,8 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - [x] 002 reminder scheduler (soft vs hard)
 - [x] 003 OJO FSM + dialogue selection (pure Dart)
 - [x] 006 deferred queue (suppressed soft nudges resurface later)
-- [ ] Suppression verified for: game, fullscreen video, call, DND
-- **Exit:** zero soft nudges during a game session in manual + Patrol test; queue shows them afterwards.
+- [ ] Suppression verified for: game, fullscreen video, call, DND *(game ✅ on the test phone 2026-12-08; video, call and DND covered by unit tests, device check still to do)*
+- [x] **Exit:** zero soft nudges during a game session in manual + Patrol test; queue shows them afterwards. *(Passed 2026-12-08: Patrol on the Pixel 8 emulator, manual on the test phone. See `specs/006-deferred-queue/verification.md`.)*
 
 ## Milestone 3: Feature completeness
 - [x] 008 notes / alarm / timer / meds / events (birthdays) — Dev 3 feature logic + Spec 012 alarm sync; screens from the Figma design (#35)
