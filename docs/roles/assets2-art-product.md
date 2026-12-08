@@ -37,10 +37,11 @@ Art and the demo need no spec. For the speech bubble, write one:
 **Spec numbers must match `ROADMAP.md`.** Spec Kit auto-numbers specs, and parallel branches would all become `001`. Always tell it the number explicitly (for example "use feature number 004 and short name context-gate"; the script supports `-Number`).
 
 ## Checkpoints
-- [ ] **1. Pose list + names.** Agree the pose keys and file names with Dev 2. Commit placeholder images under those names and the `assets:` entry. *Done when:* the placeholders are in the repo and Dev 1 and Assets 1 can use them.
-- [ ] **2. Speech bubble widget.** `Container -> Row -> (Text, Button)` taking text, button label and callback. *Done when:* a widget test checks the hierarchy and the callback, and Dev 1 can embed it.
-- [ ] **3. First art set.** OJO poses and the app icon in the agreed sizes. *Done when:* the real files replace the placeholders and the app still builds.
-- [ ] **4. Final art.** Polish, consistent style, translucent-friendly. *Done when:* the team signs off.
+*Status 2026-12-08: checkpoints 1–4 are done (pose keys agreed with Dev 2, speech bubble in #35, final OJO art in #37). Still open: 5 (beta feedback form) and 6 (demo script + slides).*
+- [x] **1. Pose list + names.** Agree the pose keys and file names with Dev 2. Commit placeholder images under those names and the `assets:` entry. *Done when:* the placeholders are in the repo and Dev 1 and Assets 1 can use them.
+- [x] **2. Speech bubble widget.** `Container -> Row -> (Text, Button)` taking text, button label and callback. *Done when:* a widget test checks the hierarchy and the callback, and Dev 1 can embed it.
+- [x] **3. First art set.** OJO poses and the app icon in the agreed sizes. *Done when:* the real files replace the placeholders and the app still builds.
+- [x] **4. Final art.** Polish, consistent style, translucent-friendly. *Done when:* the team signs off.
 - [ ] **5. Beta feedback form.** Form for the closed campus beta, plus a plan for APK distribution and collecting responses. *Done when:* the form is ready and linked in `docs/`.
 - [ ] **6. Demo script + slides.** A rehearsed flow and slides tying to the class schemas, SDG 3 and privacy. *Done when:* a full run-through has been rehearsed with the team.
 

@@ -1,5 +1,7 @@
 # Dev 1: Native + Overlay
 
+> **2026-12-08: Dev 1's work is handed over to Dev 3.** Start with [`docs/HANDOFF.md`](../HANDOFF.md).
+
 **Assigned to:** Dev 1
 
 ## What this role is
