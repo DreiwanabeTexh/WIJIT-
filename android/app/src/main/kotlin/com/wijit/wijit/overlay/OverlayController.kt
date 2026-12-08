@@ -58,7 +58,7 @@ class OverlayController private constructor(private val context: Context) {
     fun show(request: Map<String, Any?>) {
         this.request = request
         try {
-            lifecycle.show()
+            lifecycle.show(OverlayLifecycle.retractMsFrom(request))
         } catch (e: Exception) {
             lifecycle.hide() // never leave a half-built window or engine behind
             throw e
@@ -97,21 +97,22 @@ class OverlayController private constructor(private val context: Context) {
         flutterView.attachToFlutterEngine(engine)
 
         val d = context.resources.displayMetrics
-        val margin = (16 * d.density).toInt()
-        val width = minOf((340 * d.density).toInt(), d.widthPixels - 2 * margin)
+        val size = OverlayGeometry.windowSize(d.density, d.widthPixels)
         val corner = if (request["corner"] == "bottomRight") Gravity.END else Gravity.START
         val params = WindowManager.LayoutParams(
-            width,
-            // Tall enough for OJO to peek over the top of the bubble.
-            (132 * d.density).toInt(),
+            size.widthPx,
+            size.heightPx,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            // Never focusable (constitution V); touches outside the bubble go to the app underneath.
+            // Never focusable (constitution V); touches outside the window go to the app underneath.
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
         ).apply {
+            // Flush to the screen corner so OJO is cropped by the real screen edges. We do not ask to draw
+            // over the system bars (no LAYOUT_IN_SCREEN / NO_LIMITS), so with the 3-button bar OJO peeks
+            // from just above it instead of hiding behind it.
             gravity = Gravity.BOTTOM or corner
-            x = margin
-            y = (64 * d.density).toInt()
+            x = 0
+            y = 0
         }
 
         this.engine = engine
