@@ -62,7 +62,7 @@ class WijitDatabase extends _$WijitDatabase {
   final bool enableWal;
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   Future<void> _createV2Indexes() async {
     await customStatement(
@@ -94,6 +94,14 @@ class WijitDatabase extends _$WijitDatabase {
         await m.createTable(medDoseLogs);
         await m.addColumn(events, events.acknowledgedOccurrenceMicros);
         await _createV2Indexes();
+      }
+      if (from < 3) {
+        // v3: background mode lives natively (ContextGate) and hard reminders
+        // always bypass DND (D9), so these two stored settings are dead.
+        await customStatement(
+          "DELETE FROM settings WHERE key IN "
+          "('background_mode_enabled', 'hard_reminders_bypass_dnd')",
+        );
       }
     },
     beforeOpen: (details) async {

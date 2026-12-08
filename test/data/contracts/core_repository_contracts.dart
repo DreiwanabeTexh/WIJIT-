@@ -358,8 +358,6 @@ void runSettingsRepositoryContractTests(
           overlayCorner: OverlayCorner.bottomLeft,
           retractSeconds: 12,
           defaultSnoozeMinutes: 15,
-          hardRemindersBypassDnd: true,
-          backgroundModeEnabled: true,
         );
         await repo.saveSettings(updated);
         expect(await repo.getSettings(), updated);

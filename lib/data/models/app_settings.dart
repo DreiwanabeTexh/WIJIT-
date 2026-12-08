@@ -2,6 +2,12 @@ import '../../platform/overlay_request.dart';
 
 /// Typed local app preferences (maps to the key-value `settings` table).
 /// Pure Dart (constitution II).
+///
+/// Every field has a known consumer (Dev 2's brain): [overlayCorner] and
+/// [retractSeconds] feed the `OverlayRequest`; [defaultSnoozeMinutes] feeds the
+/// soft-nudge "In a bit" action. Background mode lives natively
+/// (`ContextGate.startBackground()`), and hard reminders always bypass DND
+/// (D9), so neither is stored here (schema v3).
 class AppSettings {
   static const int minRetractSeconds = 8;
   static const int maxRetractSeconds = 12;
@@ -10,25 +16,18 @@ class AppSettings {
     required this.overlayCorner,
     required this.retractSeconds,
     required this.defaultSnoozeMinutes,
-    required this.hardRemindersBypassDnd,
-    required this.backgroundModeEnabled,
   });
 
-  /// Safe default preferences obeying constitution V (8-12 s retract) and
-  /// spec 011 FR-008 (background mode opt-in).
+  /// Safe default preferences obeying constitution V (8-12 s retract).
   const AppSettings.defaults()
     : overlayCorner = OverlayCorner.bottomRight,
       retractSeconds = 10,
-      defaultSnoozeMinutes = 10,
-      hardRemindersBypassDnd = false,
-      backgroundModeEnabled = false;
+      defaultSnoozeMinutes = 10;
 
   factory AppSettings({
     OverlayCorner overlayCorner = OverlayCorner.bottomRight,
     int retractSeconds = 10,
     int defaultSnoozeMinutes = 10,
-    bool hardRemindersBypassDnd = false,
-    bool backgroundModeEnabled = false,
   }) {
     if (retractSeconds < minRetractSeconds ||
         retractSeconds > maxRetractSeconds) {
@@ -49,32 +48,22 @@ class AppSettings {
       overlayCorner: overlayCorner,
       retractSeconds: retractSeconds,
       defaultSnoozeMinutes: defaultSnoozeMinutes,
-      hardRemindersBypassDnd: hardRemindersBypassDnd,
-      backgroundModeEnabled: backgroundModeEnabled,
     );
   }
 
   final OverlayCorner overlayCorner;
   final int retractSeconds;
   final int defaultSnoozeMinutes;
-  final bool hardRemindersBypassDnd;
-  final bool backgroundModeEnabled;
 
   AppSettings copyWith({
     OverlayCorner? overlayCorner,
     int? retractSeconds,
     int? defaultSnoozeMinutes,
-    bool? hardRemindersBypassDnd,
-    bool? backgroundModeEnabled,
   }) {
     return AppSettings(
       overlayCorner: overlayCorner ?? this.overlayCorner,
       retractSeconds: retractSeconds ?? this.retractSeconds,
       defaultSnoozeMinutes: defaultSnoozeMinutes ?? this.defaultSnoozeMinutes,
-      hardRemindersBypassDnd:
-          hardRemindersBypassDnd ?? this.hardRemindersBypassDnd,
-      backgroundModeEnabled:
-          backgroundModeEnabled ?? this.backgroundModeEnabled,
     );
   }
 
@@ -83,22 +72,14 @@ class AppSettings {
       other is AppSettings &&
       other.overlayCorner == overlayCorner &&
       other.retractSeconds == retractSeconds &&
-      other.defaultSnoozeMinutes == defaultSnoozeMinutes &&
-      other.hardRemindersBypassDnd == hardRemindersBypassDnd &&
-      other.backgroundModeEnabled == backgroundModeEnabled;
+      other.defaultSnoozeMinutes == defaultSnoozeMinutes;
 
   @override
-  int get hashCode => Object.hash(
-    overlayCorner,
-    retractSeconds,
-    defaultSnoozeMinutes,
-    hardRemindersBypassDnd,
-    backgroundModeEnabled,
-  );
+  int get hashCode =>
+      Object.hash(overlayCorner, retractSeconds, defaultSnoozeMinutes);
 
   @override
   String toString() =>
       'AppSettings(corner: ${overlayCorner.name}, retract: ${retractSeconds}s, '
-      'snooze: ${defaultSnoozeMinutes}m, bypassDnd: $hardRemindersBypassDnd, '
-      'background: $backgroundModeEnabled)';
+      'snooze: ${defaultSnoozeMinutes}m)';
 }

@@ -82,8 +82,10 @@ Backed by a key-value `settings` table (`key TEXT PRIMARY KEY`, `value TEXT NOT 
 | `overlayCorner` | `OverlayCorner` | `bottomLeft` or `bottomRight` (from `lib/platform/overlay_request.dart`) | `OverlayCorner.bottomRight` |
 | `retractSeconds` | `int` | `8 <= value <= 12` (Constitution V; constructor validates) | `10` |
 | `defaultSnoozeMinutes` | `int` | `> 0` | `10` |
-| `hardRemindersBypassDnd` | `bool` | boolean | `false` |
-| `backgroundModeEnabled` | `bool` | boolean (opt-in, Spec 011 FR-008) | `false` |
+
+Consumers: `overlayCorner` and `retractSeconds` feed Dev 2's `OverlayRequest`; `defaultSnoozeMinutes` feeds the soft-nudge "In a bit" action.
+
+**Schema v3** removed `hardRemindersBypassDnd` (hard reminders always bypass DND, D9, natively) and `backgroundModeEnabled` (the real switch is native, `ContextGate.startBackground()` / `stopBackground()` / `isBackgroundRunning()`). The v2 → v3 migration deletes the `hard_reminders_bypass_dnd` and `background_mode_enabled` keys from `settings`; the other keys and all other tables are untouched.
 
 ## 6. `Note` (`notes`)
 

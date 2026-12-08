@@ -43,7 +43,7 @@ Deliver WIJIT's 100% local data layer and screen view-model contracts in staged 
 | III. Thin native bridge | Pass: no Android/Kotlin code touched |
 | IV. Local and private | Pass: 100% local storage; `deferred_queue` stores only `SuppressionReason` enum, never `foregroundPackage` |
 | V. Non-intrusive overlay | Pass: `AppSettings` validates `retractSeconds` within 8–12 s |
-| VI. Progressive permissions | Pass: no permission requests; `backgroundModeEnabled` defaults to `false` |
+| VI. Progressive permissions | Pass: no permission requests; background mode is opt-in and tracked natively by `ContextGate` (removed from SQLite in schema v3) |
 | VII. Simplicity and reuse | Pass: zero new dependencies; reuses `Clock` (`lib/domain/clock.dart`) and `OverlayCorner` (`lib/platform/overlay_request.dart`) |
 | VIII. Course widgets | Pass: Dev 3 touches only `*_view_model.dart`; `HubViewModel.quickReminders` feeds Assets 1's graded quick-reminder bar cleanly |
 

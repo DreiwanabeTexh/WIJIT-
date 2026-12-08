@@ -81,8 +81,6 @@ void main() {
             overlayCorner: OverlayCorner.bottomLeft,
             retractSeconds: 9,
             defaultSnoozeMinutes: 15,
-            hardRemindersBypassDnd: true,
-            backgroundModeEnabled: true,
           ),
         );
         final note = await uiData.notes.create(
