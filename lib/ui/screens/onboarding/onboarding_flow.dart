@@ -35,8 +35,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
 
   void _to(int s) => setState(() => _step = s);
 
-  Future<void> _finish() async {
+  Future<void> _finish({required bool keepRunning}) async {
     final app = AppScope.read(context);
+    // Spec 011: opt-in, chosen on the last step after the overlay is allowed.
+    if (keepRunning) await app.setBackground(true);
     final hub = app.models?.hub;
     if (hub != null) {
       for (final r in hub.quickReminders) {
@@ -1108,14 +1110,26 @@ class _Privacy extends StatelessWidget {
   }
 }
 
-class _Ready extends StatelessWidget {
+class _Ready extends StatefulWidget {
   const _Ready({required this.finish, required this.back});
-  final VoidCallback finish, back;
+  final Future<void> Function({required bool keepRunning}) finish;
+  final VoidCallback back;
+
+  @override
+  State<_Ready> createState() => _ReadyState();
+}
+
+class _ReadyState extends State<_Ready> {
+  /// "Keep OJO running" (spec 011), on by default here because without it OJO
+  /// can only peek while the app is open. Offered only once peeking is allowed.
+  bool _keep = true;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final c = context.wj;
+    final canPeek = app.permissions.overlayGranted;
+    final back = widget.back;
     return Scaffold(
       backgroundColor: c.bg,
       body: SafeArea(
@@ -1217,6 +1231,23 @@ class _Ready extends StatelessWidget {
                             ),
                         ],
                       ),
+                      if (canPeek) ...[
+                        const SizedBox(height: 20),
+                        WjListTile(
+                          leading: const IconBadge(
+                            icon: LucideIcons.shieldCheck,
+                            size: 40,
+                          ),
+                          title: 'Keep OJO running',
+                          subtitle:
+                              'So I can peek in after you close the app. A small notice shows while it is on.',
+                          trailing: WjToggle(
+                            on: _keep,
+                            label: 'Keep OJO running after setup',
+                            onChanged: (v) => setState(() => _keep = v),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -1229,7 +1260,7 @@ class _Ready extends StatelessWidget {
                 icon: LucideIcons.sparkles,
                 full: true,
                 size: WjButtonSize.lg,
-                onPressed: finish,
+                onPressed: () => widget.finish(keepRunning: canPeek && _keep),
               ),
             ),
           ],
