@@ -12,6 +12,7 @@ import 'package:wijit/platform/fake_context_gate.dart';
 import 'package:wijit/platform/fake_installed_apps.dart';
 import 'package:wijit/ui/app/ui_prefs.dart';
 import 'package:wijit/ui/widgets/ojo.dart';
+import 'package:wijit/ui/widgets/ojo_puppet.dart';
 
 class _MemStore implements PrefsStore {
   _MemStore(this.data);
@@ -111,11 +112,11 @@ void main() {
     of: find.byWidgetPredicate(
       (w) => w is Semantics && w.properties.label == 'Tap OJO',
     ),
-    matching: find.byType(Ojo),
+    matching: find.byType(OjoPuppet),
   );
 
   OjoPose heroPose(WidgetTester tester) =>
-      tester.widget<Ojo>(heroOjo().first).pose;
+      tester.widget<OjoPuppet>(heroOjo().first).pose;
 
   group('hero pose follows the time of day', () {
     for (final (hour, pose) in [
@@ -141,6 +142,50 @@ void main() {
         seen.add(heroPose(tester));
       }
       expect(seen, containsAll([OjoPose.talk, OjoPose.shh]));
+    });
+  });
+
+  group('hero puppet', () {
+    testWidgets('the big OJO is the front-facing puppet, not a flat picture', (
+      tester,
+    ) async {
+      await pumpHome(tester, DateTime(2026, 12, 8, 8, 5));
+      expect(heroOjo(), findsOneWidget);
+      final tapTarget = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Tap OJO',
+      );
+      expect(
+        find.descendant(of: tapTarget, matching: find.byType(Ojo)),
+        findsNothing,
+      );
+    });
+
+    testWidgets('the evening puppet is sleepy and floats little zs', (
+      tester,
+    ) async {
+      await pumpHome(tester, DateTime(2026, 12, 8, 21, 5));
+      final p = tester.widget<OjoPuppet>(heroOjo().first);
+      expect(p.pose, OjoPose.sleep);
+      expect(p.zzz, isTrue);
+    });
+
+    testWidgets('a tap makes OJO hop and smile', (tester) async {
+      await pumpHome(tester, DateTime(2026, 12, 8, 14, 5));
+      final before = tester.widget<OjoPuppet>(heroOjo().first).bounceKey;
+      await tester.tap(heroOjo().first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 280));
+      expect(
+        tester.widget<OjoPuppet>(heroOjo().first).bounceKey,
+        isNot(before),
+      );
+      final happyEye = find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName.contains('eye_happy_l'),
+      );
+      expect(happyEye, findsOneWidget);
     });
   });
 
