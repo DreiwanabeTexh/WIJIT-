@@ -18,6 +18,7 @@ import 'platform/method_channel_context_gate.dart';
 import 'platform/method_channel_installed_apps.dart';
 import 'ui/app/app_controller.dart';
 import 'ui/app/ui_prefs.dart';
+import 'ui/screens/app_drawer.dart';
 import 'ui/screens/home_shell.dart';
 import 'ui/screens/onboarding/onboarding_flow.dart';
 import 'ui/theme/wj_theme.dart';
@@ -170,16 +171,23 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
       );
     }
     final app = AppScope.of(context);
+    final home = app.prefs.onboarded;
+    // The lecture's Scaffold slots: drawer, body, floatingActionButton and
+    // bottomNavigationBar (each screen draws its own title row as the app bar).
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: c.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: c.bg,
+        drawer: home ? const WjDrawer() : null,
+        drawerScrimColor: WjColors.night.withValues(alpha: .35),
         body: AnimatedSwitcher(
           duration: const Duration(milliseconds: 350),
-          child: app.prefs.onboarded
+          child: home
               ? const HomeShell(key: ValueKey('home'))
               : const OnboardingFlow(key: ValueKey('onboarding')),
         ),
+        floatingActionButton: home ? homeFab(context, app) : null,
+        bottomNavigationBar: home ? const WjBottomNav() : null,
       ),
     );
   }

@@ -128,9 +128,19 @@ void main() {
     await settle(tester);
   }
 
-  Future<void> openTab(WidgetTester tester, String nav, String sub) async {
-    await tester.tap(find.bySemanticsLabel(nav).last);
+  /// Taps a tab in the Material [BottomNavigationBar] by its label.
+  Future<void> tapTab(WidgetTester tester, String label) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomNavigationBar),
+        matching: find.text(label),
+      ),
+    );
     await settle(tester);
+  }
+
+  Future<void> openTab(WidgetTester tester, String nav, String sub) async {
+    await tapTab(tester, nav);
     await tapText(tester, sub);
   }
 
@@ -172,7 +182,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await openTab(tester, 'Notes & Timers', 'Timers');
+      await openTab(tester, 'Notes', 'Timers');
       expect(find.textContaining('wait in the queue'), findsNothing);
       expect(find.textContaining('cheer you on'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
@@ -182,7 +192,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await openTab(tester, 'Notes & Timers', 'Timers');
+      await openTab(tester, 'Notes', 'Timers');
       await tapText(tester, 'Start');
       expect(find.textContaining('Nudges will wait'), findsNothing);
       expect(
@@ -196,8 +206,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await tester.tap(find.bySemanticsLabel('Reminders').last);
-      await settle(tester);
+      await tapTab(tester, 'Reminders');
       await tapText(tester, 'Add reminder');
       await tapText(tester, 'Alarm');
       await tapText(tester, 'Next');
@@ -205,8 +214,7 @@ void main() {
       expect(find.textContaining('Your alarm is set for'), findsOneWidget);
       expect(find.textContaining('will ring firmly'), findsOneWidget);
       await tapText(tester, 'Back to reminders');
-      await tester.tap(find.bySemanticsLabel('Notes & Timers').last);
-      await settle(tester);
+      await tapTab(tester, 'Notes');
       await tapText(tester, 'Alarms');
       expect(find.bySemanticsLabel('Alarm alarm'), findsNothing);
       expect(find.bySemanticsLabel('Alarm'), findsWidgets);
@@ -217,8 +225,7 @@ void main() {
       'refused alarm shows scheduling warning instead of will ring firmly',
       (tester) async {
         await pumpApp(tester, alarmScheduler: _RefusingAlarmScheduler(clock));
-        await tester.tap(find.bySemanticsLabel('Reminders').last);
-        await settle(tester);
+        await tapTab(tester, 'Reminders');
         await tapText(tester, 'Add reminder');
         await tapText(tester, 'Alarm');
         await tapText(tester, 'Next');
@@ -281,7 +288,7 @@ void main() {
       tester.view.viewPadding = const FakeViewPadding(top: 36);
       await openTab(tester, 'Reminders', 'Schedule');
       final fabRect = tester.getRect(
-        find.widgetWithText(WjButton, 'Add reminder'),
+        find.widgetWithText(FloatingActionButton, 'Add reminder'),
       );
       final adds = find.widgetWithText(WjButton, 'Add');
       expect(adds, findsNWidgets(4), reason: 'every empty card offers Add');
@@ -300,7 +307,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await openTab(tester, 'Notes & Timers', 'Timers');
+      await openTab(tester, 'Notes', 'Timers');
       expect(find.text('25m · Pomo'), findsOneWidget);
       await tapText(tester, '25m · Pomo');
       final chip = tester.getRect(

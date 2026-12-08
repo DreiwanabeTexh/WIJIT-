@@ -1387,6 +1387,9 @@ class WjAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.wj;
+    // Top-level tabs sit in a Scaffold with a drawer: show the menu button.
+    final menu =
+        onBack == null && (Scaffold.maybeOf(context)?.hasDrawer ?? false);
     return SizedBox(
       height: 64,
       child: Padding(
@@ -1398,10 +1401,21 @@ class WjAppBar extends StatelessWidget {
                 icon: LucideIcons.chevronLeft,
                 label: 'Back',
                 onPressed: onBack,
+              )
+            else if (menu)
+              // Builder gives a context below the Scaffold for Scaffold.of.
+              Builder(
+                builder: (context) => WjIconButton(
+                  icon: LucideIcons.menu,
+                  label: 'Open menu',
+                  onPressed: () => Scaffold.of(context).openDrawer(),
+                ),
               ),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(left: onBack == null ? 12 : 0),
+                padding: EdgeInsets.only(
+                  left: onBack == null && !menu ? 12 : 4,
+                ),
                 child: logo
                     ? const Align(
                         alignment: Alignment.centerLeft,

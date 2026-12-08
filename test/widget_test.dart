@@ -102,6 +102,17 @@ void main() {
     await settle(tester);
   }
 
+  /// Taps a tab in the Material [BottomNavigationBar] by its label.
+  Future<void> tapTab(WidgetTester tester, String label) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomNavigationBar),
+        matching: find.text(label),
+      ),
+    );
+    await settle(tester);
+  }
+
   Future<void> tapText(WidgetTester tester, String text) async {
     await tester.ensureVisible(find.text(text).first);
     await tester.pump();
@@ -302,24 +313,126 @@ void main() {
     await pumpApp(tester);
     for (final (tab, marker) in [
       ('Reminders', 'Wellness Nudges'),
-      ('Notes & Timers', 'Little helpers, all local'),
+      ('Notes', 'Little helpers, all local'),
       ('Queue', 'Nothing waiting. Nice and quiet.'),
       ('Settings', 'Make OJO yours'),
       ('Home', 'Today'),
     ]) {
-      await tester.tap(find.bySemanticsLabel(tab).last);
-      await settle(tester);
+      await tapTab(tester, tab);
       expect(find.text(marker), findsWidgets, reason: tab);
     }
     await finish(tester);
+  });
+
+  group('app shell (course widgets)', () {
+    Scaffold homeScaffold(WidgetTester tester) => tester.widget<Scaffold>(
+      find
+          .ancestor(
+            of: find.byType(BottomNavigationBar),
+            matching: find.byType(Scaffold),
+          )
+          .first,
+    );
+
+    testWidgets(
+      'MyHomePage Scaffold carries drawer, FAB and bottomNavigationBar',
+      (tester) async {
+        await pumpApp(tester);
+        final s = homeScaffold(tester);
+        expect(s.drawer, isNotNull);
+        expect(s.bottomNavigationBar, isNotNull);
+        expect(find.byType(BottomNavigationBar), findsOneWidget);
+        expect(s.floatingActionButton, isNotNull);
+        expect(find.byType(FloatingActionButton), findsOneWidget);
+        await finish(tester);
+      },
+    );
+
+    testWidgets('the bottom bar highlights the tapped tab via currentIndex', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      BottomNavigationBar bar() =>
+          tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar));
+      expect(bar().currentIndex, 0);
+      await tapTab(tester, 'Queue');
+      expect(bar().currentIndex, 3);
+      await finish(tester);
+    });
+
+    testWidgets(
+      'the menu button opens the drawer and a ListTile navigates then closes it',
+      (tester) async {
+        await pumpApp(tester);
+        await tester.tap(find.byTooltip('Open menu'));
+        await settle(tester);
+        expect(find.byType(DrawerHeader), findsOneWidget);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(Drawer),
+            matching: find.widgetWithText(ListTile, 'Queue'),
+          ),
+        );
+        await settle(tester);
+        expect(find.byType(DrawerHeader), findsNothing);
+        expect(find.text('Nothing waiting. Nice and quiet.'), findsWidgets);
+        await finish(tester);
+      },
+    );
+
+    testWidgets('the drawer dark mode switch flips the theme', (tester) async {
+      final store = await pumpApp(tester);
+      await tester.tap(find.byTooltip('Open menu'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(SwitchListTile, 'Dark mode'));
+      await settle(tester);
+      expect(
+        Theme.of(tester.element(find.byType(BottomNavigationBar))).brightness,
+        Brightness.dark,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(store.data['dark'], isTrue);
+      await finish(tester);
+    });
+
+    testWidgets('the FAB follows the tab: add reminder, new note, none', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      expect(
+        find.widgetWithText(FloatingActionButton, 'Add reminder'),
+        findsOneWidget,
+      );
+      await tapTab(tester, 'Queue');
+      expect(find.byType(FloatingActionButton), findsNothing);
+      await tapTab(tester, 'Reminders');
+      await tester.tap(
+        find.widgetWithText(FloatingActionButton, 'Add reminder'),
+      );
+      await settle(tester);
+      expect(find.text('What should OJO remind you about?'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('a 360 dp phone lays out the shell without overflow', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      tester.view.physicalSize = const Size(360 * 3, 780 * 3);
+      await settle(tester);
+      for (final tab in ['Reminders', 'Notes', 'Queue', 'Settings', 'Home']) {
+        await tapTab(tester, tab);
+        expect(tester.takeException(), isNull, reason: tab);
+      }
+      await finish(tester);
+    });
   });
 
   testWidgets('seeded wellness nudges are listed and can be paused', (
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.bySemanticsLabel('Reminders').last);
-    await settle(tester);
+    await tapTab(tester, 'Reminders');
     expect(find.text('Water'), findsWidgets);
     final water = (await data.reminders.getAll()).firstWhere(
       (r) => r.title == 'Water',
@@ -334,8 +447,7 @@ void main() {
     'adding an alarm saves it and arms it with the native scheduler',
     (tester) async {
       await pumpApp(tester);
-      await tester.tap(find.bySemanticsLabel('Reminders').last);
-      await settle(tester);
+      await tapTab(tester, 'Reminders');
       await tapText(tester, 'Add reminder');
       await tapText(tester, 'Alarm');
       await tapText(tester, 'Next');
@@ -352,8 +464,7 @@ void main() {
 
   testWidgets('notes can be written and are stored locally', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.bySemanticsLabel('Notes & Timers').last);
-    await settle(tester);
+    await tapTab(tester, 'Notes');
     await tapText(tester, 'Write a note');
     await tester.enterText(find.byType(TextField).first, 'Groceries');
     await tester.enterText(find.byType(TextField).last, 'Oat milk');
@@ -366,8 +477,7 @@ void main() {
 
   group('settings', () {
     Future<void> openSettings(WidgetTester tester, String tab) async {
-      await tester.tap(find.bySemanticsLabel('Settings').last);
-      await settle(tester);
+      await tapTab(tester, 'Settings');
       await tapText(tester, tab);
     }
 
