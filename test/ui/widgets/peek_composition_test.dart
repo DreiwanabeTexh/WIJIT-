@@ -127,6 +127,37 @@ void main() {
     );
   });
 
+  testWidgets('holding a prop he shows more chest, antenna no higher', (
+    tester,
+  ) async {
+    phone(tester);
+    Widget peek(PuppetProp? prop) => MaterialApp(
+      theme: buildWjTheme(WjColors.light),
+      home: Align(
+        alignment: Alignment.bottomLeft,
+        child: PeekComposition(
+          pose: OjoPose.curious,
+          left: true,
+          text: 'Water time.',
+          actionLabel: 'On it',
+          prop: prop,
+        ),
+      ),
+    );
+    Finder antenna() => find.byWidgetPredicate(
+      (w) =>
+          w is Image &&
+          w.image is AssetImage &&
+          (w.image as AssetImage).assetName.contains('antenna'),
+    );
+    await tester.pumpWidget(peek(null));
+    final plain = tester.getTopLeft(antenna()).dy;
+    final plainSize = tester.getSize(find.byType(OjoPuppet)).height;
+    await tester.pumpWidget(peek(PuppetProp.cup));
+    expect(tester.getTopLeft(antenna()).dy, closeTo(plain, 3));
+    expect(tester.getSize(find.byType(OjoPuppet)).height, lessThan(plainSize));
+  });
+
   testWidgets('the bubble tail aims at his head, clear of his antenna', (
     tester,
   ) async {
