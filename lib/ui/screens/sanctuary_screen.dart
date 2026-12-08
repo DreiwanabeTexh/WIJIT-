@@ -127,7 +127,6 @@ class _HeroState extends State<_Hero> {
       TimeOfDayPart.night => LucideIcons.moon,
     };
     return Container(
-      height: 208,
       margin: const EdgeInsets.symmetric(horizontal: 16),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -140,87 +139,134 @@ class _HeroState extends State<_Hero> {
       ),
       child: LayoutBuilder(
         builder: (context, box) {
-          // OJO peeks up from the bottom-right corner, 150 dp wide with 10 dp
-          // cropped by the right edge. Everything on the left stays clear of
-          // OJO's box: 360 dp -> 160, 412 dp -> 200 wide.
-          final leftWidth = (box.maxWidth - 168).clamp(136.0, 200.0);
-          return Stack(
-            children: [
-              Positioned(
-                right: 8,
-                bottom: -70,
-                child: Blob(
-                  color: WjColors.lavender.withValues(alpha: .3),
-                  size: 176,
-                  width: 216,
+          // OJO is the star: waist-up, his legs hidden behind the card's bottom
+          // edge, as big as the width allows (320 dp -> 190, 412 dp -> 244).
+          // The words get what is left beside his figure.
+          final size = (box.maxWidth * .66).clamp(190.0, 244.0);
+          final figure = size * _figureShare;
+          final leftWidth = (box.maxWidth - figure - 40).clamp(120.0, 260.0);
+          final fontSize = leftWidth < 140 ? 22.0 : 24.0;
+          // A longer reaction line makes the card grow; it eases instead of
+          // jumping.
+          return AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            alignment: Alignment.topCenter,
+            child: Stack(
+              children: [
+                Positioned(
+                  right: -20,
+                  bottom: -size * .3,
+                  child: Blob(
+                    color: WjColors.lavender.withValues(alpha: .3),
+                    size: size * .9,
+                    width: size * 1.1,
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+                // Its height follows the words; never shorter than OJO's visible
+                // part, so he is never squeezed. Short words sit in the middle.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+                  child: Container(
+                    constraints: BoxConstraints(
+                      minHeight: size * _visibleShare - 34,
+                    ),
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(icon, size: 14, color: c.primary),
-                        const SizedBox(width: 6),
-                        Text(
-                          label.toUpperCase(),
-                          style: WjText.overline.copyWith(color: c.primary),
+                        Row(
+                          children: [
+                            Icon(icon, size: 14, color: c.primary),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                label.toUpperCase(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: WjText.overline.copyWith(
+                                  color: c.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: leftWidth),
+                          // A headline: it grows with the text size setting, but
+                          // not so far that a name no longer fits beside OJO.
+                          child: MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: 1.15,
+                            child: Text(
+                              hello,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: WjText.title.copyWith(
+                                fontSize: fontSize,
+                                height: 28 / 24,
+                                color: c.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Appear(
+                          key: ValueKey(line),
+                          pop: true,
+                          child: _HeroBubble(text: line, maxWidth: leftWidth),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: leftWidth),
-                      child: Text(
-                        hello,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: WjText.title.copyWith(
-                          fontSize: 24,
-                          height: 28 / 24,
-                          color: c.ink,
+                  ),
+                ),
+                // Only OJO's figure is the tap target, not the empty corners of
+                // his picture, which reach over the words.
+                Positioned(
+                  right: 12 - (size - figure) / 2,
+                  bottom: -size * (1 - _visibleShare),
+                  width: size,
+                  height: size,
+                  child: Align(
+                    child: Semantics(
+                      button: true,
+                      label: 'Tap OJO',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(() => _taps++),
+                        child: SizedBox(
+                          width: figure + 8,
+                          height: size,
+                          child: OverflowBox(
+                            maxWidth: size,
+                            // The front-facing puppet: it blinks, breathes and
+                            // gestures without ever swapping whole drawings; a
+                            // tap makes it hop and smile.
+                            child: OjoPuppet(
+                              pose: pose,
+                              size: size,
+                              bounceKey: _taps,
+                              zzz: pose == OjoPose.sleep,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Appear(
-                      key: ValueKey(line),
-                      pop: true,
-                      child: _HeroBubble(text: line, maxWidth: leftWidth),
-                    ),
-                  ],
-                ),
-              ),
-              Positioned(
-                right: -10,
-                bottom: -22,
-                child: Semantics(
-                  button: true,
-                  label: 'Tap OJO',
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => setState(() => _taps++),
-                    // The front-facing puppet: it blinks, breathes and gestures
-                    // without ever swapping whole drawings; a tap makes it hop
-                    // and smile.
-                    child: OjoPuppet(
-                      pose: pose,
-                      size: 150,
-                      bounceKey: _taps,
-                      zzz: pose == OjoPose.sleep,
-                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           );
         },
       ),
     );
   }
 }
+
+/// OJO's figure is this share of his picture's width, and the card shows this
+/// share of its height (the legs stay behind the card's bottom edge).
+const _figureShare = .615, _visibleShare = .86;
 
 /// The greeting bubble. Its tail points right, at OJO.
 class _HeroBubble extends StatelessWidget {
@@ -253,7 +299,7 @@ class _HeroBubble extends StatelessWidget {
         ),
         Positioned(
           right: -4,
-          bottom: 16,
+          top: 18, // level with OJO's face
           child: Transform.rotate(
             angle: math.pi / 4,
             child: Container(

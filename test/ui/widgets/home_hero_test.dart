@@ -78,10 +78,14 @@ void main() {
     double width = 360,
     String? name,
     bool queued = false,
+    bool dark = false,
+    double textScale = 1,
   }) async {
     tester.view.physicalSize = Size(width, 802);
     tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await data.seedDefaultsIfFirstRun(now);
     if (queued) {
       await data.deferredQueue.enqueue(
@@ -97,7 +101,11 @@ void main() {
     await tester.pumpWidget(
       MyApp(
         gate: FakeContextGate(const []),
-        prefsStore: _MemStore({'onboarded': true, 'profileName': ?name}),
+        prefsStore: _MemStore({
+          'onboarded': true,
+          'dark': dark,
+          'profileName': ?name,
+        }),
         openData: () async => data,
         alarmScheduler: FakeAlarmScheduler(clock),
         installedApps: FakeInstalledApps(const []),
@@ -189,41 +197,101 @@ void main() {
     });
   });
 
+  /// What OJO can be tapped on: his figure, not the empty corners of his
+  /// picture.
+  Finder tapTarget() => find.byWidgetPredicate(
+    (w) => w is Semantics && w.properties.label == 'Tap OJO',
+  );
+
   group('hero layout', () {
-    for (final width in [360.0, 412.0]) {
-      testWidgets('${width.toInt()} dp: bubble and OJO do not overlap', (
-        tester,
-      ) async {
-        // Longest greeting and a long name, in the busiest part of the day.
-        await pumpHome(
-          tester,
-          DateTime(2026, 12, 8, 8, 5),
-          width: width,
-          name: 'Alexandria',
-        );
-        expect(tester.takeException(), isNull);
-        final bubble = find
-            .ancestor(
-              of: find.textContaining('Fresh start'),
-              matching: find.byType(Container),
-            )
-            .first;
-        final title = find.textContaining('Good morning');
-        final card = tester.getRect(
-          find.ancestor(of: title, matching: find.byType(DecoratedBox)).first,
-        );
-        final ojo = tester.getRect(heroOjo().first);
-        final b = tester.getRect(bubble);
-        expect(b.right, lessThanOrEqualTo(ojo.left), reason: 'bubble vs OJO');
-        expect(b.left, greaterThanOrEqualTo(card.left));
-        expect(
-          tester.getRect(title).overlaps(ojo),
-          isFalse,
-          reason: 'greeting clears OJO',
-        );
-        expect(b.overlaps(ojo), isFalse);
-      });
+    for (final width in [320.0, 360.0, 412.0]) {
+      for (final scale in [1.0, 1.3]) {
+        for (final dark in [false, true]) {
+          testWidgets(
+            '${width.toInt()} dp, text x$scale, ${dark ? 'dark' : 'light'}: '
+            'fits, bubble and OJO do not overlap',
+            (tester) async {
+              // Longest greeting and a long name, in the busiest part of the day.
+              await pumpHome(
+                tester,
+                DateTime(2026, 12, 8, 8, 5),
+                width: width,
+                name: 'Alexandria',
+                textScale: scale,
+                dark: dark,
+              );
+              expect(tester.takeException(), isNull);
+              final bubble = find
+                  .ancestor(
+                    of: find.textContaining('Fresh start'),
+                    matching: find.byType(Container),
+                  )
+                  .first;
+              final title = find.textContaining('Good morning');
+              final card = tester.getRect(
+                find
+                    .ancestor(of: title, matching: find.byType(DecoratedBox))
+                    .first,
+              );
+              final ojo = tester.getRect(tapTarget().first);
+              final b = tester.getRect(bubble);
+              expect(
+                b.right,
+                lessThanOrEqualTo(ojo.left + 8),
+                reason: 'bubble vs OJO',
+              );
+              expect(b.left, greaterThanOrEqualTo(card.left));
+              expect(
+                tester.getRect(title).right,
+                lessThanOrEqualTo(ojo.left + 8),
+              );
+              expect(
+                card.height,
+                lessThan(scale > 1 ? 340 : 240),
+                reason: 'no giant empty block',
+              );
+            },
+          );
+        }
+      }
     }
+
+    testWidgets('OJO is big: at least 200 dp tall at 360 dp', (tester) async {
+      await pumpHome(tester, DateTime(2026, 12, 8, 14, 5));
+      expect(tester.getSize(heroOjo().first).height, greaterThanOrEqualTo(200));
+    });
+
+    testWidgets('the card keeps about the same height across moods and taps', (
+      tester,
+    ) async {
+      double cardHeight() => tester
+          .getSize(
+            find
+                .ancestor(
+                  of: tapTarget().first,
+                  matching: find.byType(DecoratedBox),
+                )
+                .first,
+          )
+          .height;
+      await pumpHome(tester, DateTime(2026, 12, 8, 20, 5), name: 'Sam');
+      final evening = cardHeight();
+      expect(evening, inInclusiveRange(176, 200), reason: 'one-line greeting');
+      for (var i = 0; i < 6; i++) {
+        await tester.tap(tapTarget().first);
+        await _settle(tester, 6);
+        expect(cardHeight(), inInclusiveRange(176, 215), reason: 'tap $i');
+      }
+    });
+
+    testWidgets('only his figure is the tap target', (tester) async {
+      await pumpHome(tester, DateTime(2026, 12, 8, 14, 5));
+      final target = tester.getRect(tapTarget().first);
+      final puppet = tester.getRect(heroOjo().first);
+      expect(target.width, lessThan(puppet.width * .75));
+      expect(target.height, puppet.height);
+      expect(target.center.dx, closeTo(puppet.center.dx, 1));
+    });
 
     testWidgets('OJO peeks in: cropped by the card\'s bottom edge', (
       tester,
