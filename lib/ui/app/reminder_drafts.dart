@@ -44,6 +44,10 @@ class EditDraft {
   DateTime date;
   String dosage;
 
+  /// The user picked "Custom" for the interval. Null = not chosen yet, so it
+  /// follows whether the value matches a preset chip.
+  bool? customInterval;
+
   bool get isNew => id == null;
   bool get soft => type.info.soft;
   DraftSource get source => switch (type) {

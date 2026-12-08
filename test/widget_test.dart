@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/data/wijit_data.dart';
 import 'package:wijit/domain/clock.dart';
 import 'package:wijit/main.dart';
@@ -239,6 +240,36 @@ void main() {
     expect(gate.backgroundRunning, isFalse);
     await finish(tester);
   });
+
+  testWidgets(
+    'picking Screen time in onboarding creates it; Meds gets a tip to add it',
+    (tester) async {
+      await pumpApp(tester, onboarded: false);
+      expect(
+        (await data.reminders.getAll()).where(
+          (r) => r.kind == ReminderKind.screenTime,
+        ),
+        isEmpty,
+        reason: 'not seeded',
+      );
+      await tapText(tester, 'Get started');
+      await tapText(tester, 'Continue as guest');
+      await tapText(tester, 'Nice to meet you, OJO');
+      await tapText(tester, 'Continue with 4'); // water, stretch, screen, meds
+      await tapText(tester, 'Not now');
+      await tapText(tester, 'Not now');
+      await tapText(tester, 'Sounds good');
+      await tapText(tester, "Let's go");
+      final screen = (await data.reminders.getAll())
+          .where((r) => r.kind == ReminderKind.screenTime)
+          .toList();
+      expect(screen, hasLength(1));
+      expect(screen.single.intervalMinutes, 30);
+      expect(screen.single.enabled, isTrue);
+      expect(find.textContaining('Add your meds'), findsOneWidget);
+      await finish(tester);
+    },
+  );
 
   testWidgets('a local profile name is greeted on the home screen', (
     tester,
