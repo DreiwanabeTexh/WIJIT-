@@ -127,12 +127,11 @@ class WjColors extends ThemeExtension<WjColors> {
 /// Font families bundled in `assets/fonts/`.
 abstract final class WjFonts {
   static const display = 'Concert One';
-  static const sans = 'Sinar Grotesk';
+  // The OFL family covers body text and punctuation in the same face.
+  static const sans = 'Barlow Semi Condensed';
 
-  /// The Sinar Grotesk files we have (a trial, personal use only) carry just 74
-  /// characters, so missing ones such as `:` `'` `·` `–` come from Barlow Semi
-  /// Condensed (OFL), a close match, instead of Android's default font.
-  static const sansFallback = ['Barlow Semi Condensed'];
+  /// Existing callers can rely on the platform's default glyph fallback.
+  static const sansFallback = <String>[];
 }
 
 /// Type scale (`t-*` classes in the design).

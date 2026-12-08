@@ -50,7 +50,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
     final app = AppScope.read(context);
     final d = _d!;
     if (!d.soft && d.title.trim().isEmpty) {
-      app.showToast('Give it a label first.', OjoPose.curious);
+      app.showToast('Give your reminder a name.', OjoPose.curious);
       return;
     }
     setState(() => _saving = true);
@@ -71,7 +71,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
       _step = 3;
     });
     app.showToast(
-      warning ?? 'New reminder saved!',
+      warning ?? 'Reminder saved.',
       warning == null ? OjoPose.wave : OjoPose.curious,
     );
   }
@@ -99,10 +99,13 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
     final c = context.wj;
     final titles = [
       'What should OJO remind you about?',
-      d != null && d.soft
-          ? 'How often should I peek?'
-          : 'When should I remind you?',
-      "Pick OJO's line",
+      switch (d?.type) {
+        WjType.water || WjType.stretch => 'How often should I remind you?',
+        WjType.screen => 'When should I suggest a screen break?',
+        WjType.birthday => 'When is the birthday?',
+        _ => 'When is the reminder due?',
+      },
+      'What should OJO say?',
     ];
     final total = d != null && !d.hasMessage ? 2 : 3;
     return Column(
@@ -173,10 +176,12 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                       ),
                     ),
                     if (_step == 0) ...[
-                      const SectionLabel('Wellness nudges · soft'),
-                      _tiles(softTypes),
-                      const SectionLabel('Schedule · firm'),
-                      _tiles(hardTypes),
+                      const SectionLabel('Soft nudges wait if you’re busy'),
+                      _typeChoices(softTypes),
+                      const SectionLabel(
+                        'Firm reminders are tied to a schedule',
+                      ),
+                      _typeChoices(hardTypes),
                     ],
                     if (_step == 1 && d != null) ...[
                       const SizedBox(height: 16),
@@ -188,7 +193,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                               ? 'Medicine name'
                               : (d.type == WjType.birthday
                                     ? 'Whose birthday?'
-                                    : 'Label'),
+                                    : 'Reminder name'),
                           controller: _label,
                           hint: d.type == WjType.meds
                               ? 'Iron supplement'
@@ -227,7 +232,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                     onPressed: _saving ? null : _save,
                   )
                 : WjButton(
-                    label: 'Next',
+                    label: 'Next: choose a message',
                     full: true,
                     size: WjButtonSize.lg,
                     onPressed: () => setState(() => _step = 2),
@@ -237,51 +242,83 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
     );
   }
 
-  Widget _tiles(List<WjType> types) {
+  Widget _typeChoices(List<WjType> types) {
     final c = context.wj;
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 1.3,
+    return Column(
       children: [
         for (final t in types)
-          PressScale(
-            onTap: () => _pick(t),
-            semanticLabel: t.info.long,
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: c.soft,
-                border: Border.all(color: c.line),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  IconBadge(icon: t.info.icon, size: 44),
-                  const Spacer(),
-                  Text(
-                    t.info.long,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: WjText.label.copyWith(fontSize: 16, color: c.ink),
-                  ),
-                  Text(
-                    t.info.blurb,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: WjText.caption.copyWith(color: c.ink2),
-                  ),
-                ],
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: PressScale(
+              onTap: () => _pick(t),
+              semanticLabel: t.info.long,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: c.soft,
+                  border: Border.all(color: c.line),
+                ),
+                child: Row(
+                  children: [
+                    IconBadge(icon: t.info.icon, size: 44),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t.info.long,
+                            style: WjText.label.copyWith(
+                              fontSize: 16,
+                              color: c.ink,
+                            ),
+                          ),
+                          Text(switch (t) {
+                            WjType.meds => 'A reminder for your dose',
+                            WjType.birthday => 'A yearly birthday reminder',
+                            _ => t.info.blurb,
+                          }, style: WjText.caption.copyWith(color: c.ink2)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
       ],
     );
+  }
+
+  String _confirmation(EditDraft d) {
+    final time = fmtTime(d.time);
+    final hours = 'between ${fmtTime(d.start)} and ${fmtTime(d.end)}';
+    final date = '${fmtDate(d.date)}, ${d.date.year}';
+    return switch (d.type) {
+      WjType.water || WjType.stretch =>
+        'I’ll peek in every ${d.intervalMinutes} min $hours if you’re free.',
+      WjType.screen =>
+        'I’ll suggest a break after ${d.intervalMinutes} min of screen time '
+            '$hours if you’re free.',
+      WjType.bedtime => 'I’ll peek in at $time each night if you’re free.',
+      WjType.alarm =>
+        d.days.isEmpty
+            ? 'Your alarm will ring once at $time.'
+            : 'Your alarm will ring at $time (${fmtDays(d.days)}).',
+      WjType.meds =>
+        d.days.isEmpty
+            ? 'Your medication reminder will ring at $time every day.'
+            : 'Your medication reminder will ring at $time (${fmtDays(d.days)}).',
+      WjType.event => 'Your event will show in Today on $date at $time.',
+      WjType.birthday =>
+        'Your birthday reminder will show in Today every year '
+            'on ${fmtDate(d.date)}.',
+    };
   }
 
   Widget _done(BuildContext context, EditDraft d) {
@@ -330,7 +367,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                   const SizedBox(height: 24),
                   Text(
                     _syncWarning == null
-                        ? 'Yay, all set!'
+                        ? 'Reminder saved'
                         : 'Saved, with a heads-up',
                     style: WjText.display.copyWith(color: c.ink),
                   ),
@@ -338,12 +375,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 300),
                     child: Text(
-                      _syncWarning ??
-                          (d.soft
-                              ? 'I will peek in gently, only during your active hours.'
-                              : d.type == WjType.alarm
-                              ? 'Your alarm is set for ${fmtTime(d.time)} and will ring firmly.'
-                              : 'I will remind you at ${fmtTime(d.time)}.'),
+                      _syncWarning ?? _confirmation(d),
                       textAlign: TextAlign.center,
                       style: WjText.body.copyWith(color: c.ink2),
                     ),
@@ -368,10 +400,13 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                                   color: c.ink,
                                 ),
                               ),
-                              Text(
-                                d.summary,
-                                style: WjText.caption.copyWith(color: c.ink2),
-                              ),
+                              if (_syncWarning != null)
+                                Text(
+                                  d.type == WjType.meds && d.days.isEmpty
+                                      ? '${fmtTime(d.time)} · Every day'
+                                      : d.summary,
+                                  style: WjText.caption.copyWith(color: c.ink2),
+                                ),
                             ],
                           ),
                         ),
