@@ -138,104 +138,109 @@ class _HeroState extends State<_Hero> {
           colors: [c.tint2, c.tint, c.surface],
         ),
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -40,
-            top: -48,
-            child: Blob(
-              color: Colors.white.withValues(alpha: c.isDark ? .05 : .5),
-              size: 208,
+      child: LayoutBuilder(
+        builder: (context, box) => Stack(
+          children: [
+            Positioned(
+              right: -40,
+              top: -48,
+              child: Blob(
+                color: Colors.white.withValues(alpha: c.isDark ? .05 : .5),
+                size: 208,
+              ),
             ),
-          ),
-          Positioned(
-            right: 16,
-            bottom: -80,
-            child: Blob(
-              color: WjColors.lavender.withValues(alpha: .35),
-              size: 176,
-              width: 256,
+            Positioned(
+              right: 16,
+              bottom: -80,
+              child: Blob(
+                color: WjColors.lavender.withValues(alpha: .35),
+                size: 176,
+                width: 256,
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, size: 14, color: c.primary),
-                    const SizedBox(width: 6),
-                    Text(
-                      label.toUpperCase(),
-                      style: WjText.overline.copyWith(color: c.primary),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 220),
-                  child: Text(
-                    hello,
-                    style: WjText.title.copyWith(
-                      fontSize: 24,
-                      height: 28 / 24,
-                      color: c.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Appear(
-                  key: ValueKey(line),
-                  pop: true,
-                  child: Container(
-                    constraints: const BoxConstraints(maxWidth: 200),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(18),
-                        topRight: Radius.circular(18),
-                        bottomLeft: Radius.circular(18),
-                        bottomRight: Radius.circular(6),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(icon, size: 14, color: c.primary),
+                      const SizedBox(width: 6),
+                      Text(
+                        label.toUpperCase(),
+                        style: WjText.overline.copyWith(color: c.primary),
                       ),
-                      boxShadow: c.soft,
-                    ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 220),
                     child: Text(
-                      line,
-                      style: WjText.label.copyWith(
-                        fontSize: 15,
-                        height: 20 / 15,
+                      hello,
+                      style: WjText.title.copyWith(
+                        fontSize: 24,
+                        height: 28 / 24,
                         color: c.ink,
                       ),
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  Appear(
+                    key: ValueKey(line),
+                    pop: true,
+                    child: Container(
+                      constraints: BoxConstraints(
+                        // Stop left of OJO's headphone: 360 dp -> 140, 412 dp -> 192.
+                        maxWidth: (box.maxWidth - 188).clamp(136.0, 200.0),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.surface,
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(18),
+                          topRight: Radius.circular(18),
+                          bottomLeft: Radius.circular(18),
+                          bottomRight: Radius.circular(6),
+                        ),
+                        boxShadow: c.soft,
+                      ),
+                      child: Text(
+                        line,
+                        style: WjText.label.copyWith(
+                          fontSize: 15,
+                          height: 20 / 15,
+                          color: c.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Positioned(
-            right: 4,
-            bottom: 0,
-            child: Semantics(
-              button: true,
-              label: 'Tap OJO',
-              child: GestureDetector(
-                onTap: () => setState(() => _taps++),
-                child: Ojo(
-                  pose: pose,
-                  size: pose == OjoPose.sleep ? 150 : 164,
-                  bounceKey: _taps,
-                  float: true,
-                  zzz: pose == OjoPose.sleep,
+            Positioned(
+              right: 4,
+              bottom: 0,
+              child: Semantics(
+                button: true,
+                label: 'Tap OJO',
+                child: GestureDetector(
+                  onTap: () => setState(() => _taps++),
+                  child: Ojo(
+                    pose: pose,
+                    size: pose == OjoPose.sleep ? 150 : 164,
+                    bounceKey: _taps,
+                    float: true,
+                    zzz: pose == OjoPose.sleep,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

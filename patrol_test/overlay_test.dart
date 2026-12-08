@@ -22,7 +22,7 @@ import 'package:wijit/ui/app/ui_prefs.dart';
 const _overlayToggleText = 'Allow display over other apps';
 
 /// The app's name in Android's lists (android:label).
-const _appLabel = 'wijit';
+const _appLabel = 'WIJIT';
 
 /// Fresh preferences every run, so the onboarding flow always shows.
 class _MemStore implements PrefsStore {

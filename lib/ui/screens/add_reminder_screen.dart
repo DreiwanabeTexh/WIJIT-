@@ -233,7 +233,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 10,
       crossAxisSpacing: 10,
-      childAspectRatio: 1.45,
+      childAspectRatio: 1.3,
       children: [
         for (final t in types)
           PressScale(
@@ -324,7 +324,9 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                     child: Text(
                       d.soft
                           ? 'I will peek in gently, only during your active hours.'
-                          : 'I will remind you at ${fmtTime(d.time)}. Promise I will be gentle.',
+                          : d.type == WjType.alarm
+                          ? 'Your alarm is set for ${fmtTime(d.time)} and will ring firmly.'
+                          : 'I will remind you at ${fmtTime(d.time)}.',
                       textAlign: TextAlign.center,
                       style: WjText.body.copyWith(color: c.ink2),
                     ),
