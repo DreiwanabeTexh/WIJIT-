@@ -14,6 +14,7 @@ import 'package:wijit/platform/fake_installed_apps.dart';
 import 'package:wijit/platform/installed_app.dart';
 import 'package:wijit/ui/app/ui_prefs.dart';
 import 'package:wijit/ui/widgets/ojo.dart';
+import 'package:wijit/ui/widgets/ojo_puppet.dart';
 import 'package:wijit/ui/widgets/wj_widgets.dart';
 
 class _MemStore implements PrefsStore {
@@ -271,13 +272,13 @@ void main() {
             w is Text && w.style?.fontSize == 15 && w.style?.height == 20 / 15,
       );
       for (var i = 0; i < 8; i++) {
-        final ojo = tester.getRect(find.byType(Ojo).first);
+        final ojo = tester.getRect(find.byType(OjoPuppet).first);
         final bubbleRight = tester.getRect(bubbleText.first).right + 14;
         expect(bubbleRight, lessThanOrEqualTo(ojo.left));
         await tester.tap(
           find
               .ancestor(
-                of: find.byType(Ojo).first,
+                of: find.byType(OjoPuppet).first,
                 matching: find.byType(GestureDetector),
               )
               .first,

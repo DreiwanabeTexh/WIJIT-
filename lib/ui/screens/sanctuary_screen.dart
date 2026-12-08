@@ -11,6 +11,7 @@ import '../app/reminder_types.dart';
 import '../app/today.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
+import '../widgets/ojo_puppet.dart';
 import '../widgets/quick_reminder_bar.dart';
 import '../widgets/wj_widgets.dart';
 import 'home_shell.dart';
@@ -199,12 +200,15 @@ class _HeroState extends State<_Hero> {
                   button: true,
                   label: 'Tap OJO',
                   child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => setState(() => _taps++),
-                    child: Ojo(
+                    // The front-facing puppet: it blinks, breathes and gestures
+                    // without ever swapping whole drawings; a tap makes it hop
+                    // and smile.
+                    child: OjoPuppet(
                       pose: pose,
                       size: 150,
                       bounceKey: _taps,
-                      float: true,
                       zzz: pose == OjoPose.sleep,
                     ),
                   ),
