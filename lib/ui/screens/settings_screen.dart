@@ -59,11 +59,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         SizedBox(height: 24),
                         _PersonalitySection(),
                       ],
-                      _Tab.permissions => const [
-                        _PermissionsSection(),
-                        SizedBox(height: 24),
-                        _NotificationsSection(),
-                      ],
+                      _Tab.permissions => const [_PermissionsSection()],
                       _Tab.general => const [_GeneralSection()],
                     },
                   ),
@@ -623,63 +619,8 @@ class _PermissionsSection extends StatelessWidget {
                 child: Text(
                   'Some phones (like TECNO, Infinix, Xiaomi, Oppo or Vivo) stop apps after a restart. '
                   'If OJO goes quiet after one, open WIJIT once, or allow Auto-start and no battery '
-                  'limits for wijit in your phone settings.',
+                  'limits for WIJIT in your phone settings.',
                   style: WjText.caption.copyWith(color: context.wj.ink3),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NotificationsSection extends StatelessWidget {
-  const _NotificationsSection();
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    const rows = [
-      (
-        'notifyHard',
-        LucideIcons.bell,
-        'Firm reminders as notifications',
-        'Meds, alarms and events, as a backup',
-      ),
-      (
-        'vibrate',
-        LucideIcons.vibrate,
-        'Gentle vibration',
-        'A soft buzz when OJO peeks',
-      ),
-      (
-        'chime',
-        LucideIcons.volume2,
-        'Peek chime',
-        'A tiny sound, off by default',
-      ),
-      (
-        'summary',
-        LucideIcons.sunrise,
-        'Morning summary',
-        "Today's plan at 8:00 AM",
-      ),
-    ];
-    return _Section(
-      'Notifications',
-      WjCard(
-        child: CardRows(
-          children: [
-            for (final (key, icon, title, sub) in rows)
-              WjListTile(
-                leading: IconBadge(icon: icon, size: 40),
-                title: title,
-                subtitle: sub,
-                trailing: WjToggle(
-                  on: app.prefs.notify[key]!,
-                  label: title,
-                  onChanged: (v) => app.prefs.setNotify(key, v),
                 ),
               ),
           ],
@@ -697,7 +638,10 @@ class _GeneralSection extends StatelessWidget {
     final app = AppScope.of(context);
     final c = context.wj;
     final name = app.prefs.profileName;
-    final quiet = app.models?.hub.quietApps.length ?? 0;
+    final vm = app.models?.quietApps;
+    final quiet = (vm != null && vm.allApps.isNotEmpty)
+        ? vm.selectedCount
+        : (app.models?.hub.quietApps.length ?? 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -795,9 +739,12 @@ class _GeneralSection extends StatelessWidget {
                   title: 'Quiet Apps',
                   subtitle:
                       'Gaming Gate ${app.prefs.gate ? 'on' : 'off'} · $quiet quiet app${quiet == 1 ? '' : 's'}',
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(wjRoute(const QuietAppsScreen())),
+                  onTap: () async {
+                    await Navigator.of(
+                      context,
+                    ).push(wjRoute(const QuietAppsScreen()));
+                    await app.models?.hub.refresh();
+                  },
                   trailing: Icon(
                     LucideIcons.chevronRight,
                     size: 20,

@@ -119,7 +119,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Positioned(
                       left: 28,
                       top: 64,
-                      width: 230,
+                      width: (box.maxWidth - 190).clamp(140.0, 230.0),
                       child: Appear(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

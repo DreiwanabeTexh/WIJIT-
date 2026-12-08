@@ -21,6 +21,11 @@
 - **Real app on the real repositories:** `lib/main.dart` and `backgroundMain()` both call `openAppData()` (`lib/app_data.dart`): open the shared WAL database, seed defaults on first run, re-arm stored hard alarms and medication doses with the native scheduler, and keep them armed when one rings. On the phone the real app created `wijit.sqlite` (+ `-wal`, `-shm`) in its private folder with no data error logged; with background mode on, the headless engine opened the same database (`BG_DATA ready`) and did so again after a force-stop and relaunch (the service restarts itself). No crashes.
 - **Automated:** `test/app_data_test.dart` (3 tests): defaults seeded once even when started twice, a database failure returns null instead of throwing, a lost future alarm is re-armed on startup.
 
+## Addendum: schema v3 (pre-beta, 2026-12-09)
+
+- The database now has **10 tables**, including `med_dose_logs` (added in schema v2). The "all 9 tables" checks above predate it.
+- Schema v3 purges two dead legacy settings rows, `background_mode_enabled` and `hard_reminders_bypass_dnd`, on upgrade (background mode lives natively in ContextGate; hard reminders always bypass DND).
+
 ## Not verified
 
 - A repeating alarm or medication dose actually re-arming after it rings on the phone (covered by unit tests with the fake scheduler; no screen creates alarms yet).

@@ -364,9 +364,13 @@ class WjChip extends StatelessWidget {
     this.onTap,
     this.icon,
     this.quiet = false,
+    this.compact = false,
   });
   final String label;
-  final bool selected, quiet;
+
+  /// [compact] is for chips that share a row three ways on a 360 dp phone:
+  /// tighter padding, and the label scales down instead of overflowing.
+  final bool selected, quiet, compact;
   final VoidCallback? onTap;
   final IconData? icon;
 
@@ -374,12 +378,25 @@ class WjChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.wj;
     final fg = selected ? c.onPrimary : c.ink2;
+    final iconSize = compact ? 14.0 : 16.0;
+    final gap = SizedBox(width: compact ? 4 : 6);
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (selected && icon == null) ...[
+          Icon(LucideIcons.check, size: iconSize, color: fg),
+          gap,
+        ],
+        if (icon != null) ...[Icon(icon, size: iconSize, color: fg), gap],
+        Text(label, style: WjText.label.copyWith(fontSize: 14.5, color: fg)),
+      ],
+    );
     return PressScale(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 16),
         decoration: BoxDecoration(
           color: selected ? c.primary : (quiet ? c.surface2 : c.surface),
           borderRadius: BorderRadius.circular(20),
@@ -395,23 +412,9 @@ class WjChip extends StatelessWidget {
                 ]
               : null,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (selected && icon == null) ...[
-              Icon(LucideIcons.check, size: 16, color: fg),
-              const SizedBox(width: 6),
-            ],
-            if (icon != null) ...[
-              Icon(icon, size: 16, color: fg),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              label,
-              style: WjText.label.copyWith(fontSize: 14.5, color: fg),
-            ),
-          ],
-        ),
+        child: compact
+            ? FittedBox(fit: BoxFit.scaleDown, child: content)
+            : content,
       ),
     );
   }
