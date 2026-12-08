@@ -135,7 +135,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              'Gentle nudges from the corner. No guilt, ever.',
+                              'Tell me what to call you, or continue as a guest.',
                               style: TextStyle(
                                 fontFamily: WjFonts.sans,
                                 fontFamilyFallback: WjFonts.sansFallback,
@@ -364,7 +364,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
-                                    'Your name stays on this phone. No account, no email.',
+                                    'Your name stays on this phone.',
                                     textAlign: TextAlign.center,
                                     style: WjText.caption.copyWith(
                                       color: c.ink2,

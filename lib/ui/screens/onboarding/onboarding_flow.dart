@@ -266,7 +266,7 @@ class _Splash extends StatelessWidget {
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 280),
                         child: Text(
-                          'Your corner-peeking companion pet reminder app.',
+                          'A little companion for your reminders.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontFamily: WjFonts.sans,
@@ -374,23 +374,6 @@ class _Meet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.wj;
-    const feats = [
-      (
-        LucideIcons.cornerRightDown,
-        'Peeks from the corner',
-        'A tiny hello over any app, then I scoot away.',
-      ),
-      (
-        LucideIcons.mousePointerClick,
-        'Never steals your focus',
-        'No full-screen popups. One tap, or just ignore me.',
-      ),
-      (
-        LucideIcons.gamepad2,
-        'Waits while you game',
-        'I save soft nudges for after your match.',
-      ),
-    ];
     return _Frame(
       step: 1,
       onBack: back,
@@ -418,43 +401,13 @@ class _Meet extends StatelessWidget {
           child: const Ojo(pose: OjoPose.wave, size: 196, float: true),
         ),
         const SizedBox(height: 20),
-        Text("Hi, I'm OJO!", style: WjText.display.copyWith(color: c.ink)),
+        Text("Hi, I'm OJO.", style: WjText.display.copyWith(color: c.ink)),
         const SizedBox(height: 8),
         Text(
-          "I'm your corner-peeking buddy. I pop in with tiny, friendly reminders so you can take care of yourself without breaking your flow.",
+          "I peek in from a corner with a little reminder.",
           textAlign: TextAlign.center,
           style: WjText.body.copyWith(color: c.ink2),
         ),
-        const SizedBox(height: 24),
-        for (final (icon, t, d) in feats)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: WjCard(
-              radius: 20,
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  IconBadge(icon: icon),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          t,
-                          style: WjText.label.copyWith(
-                            fontSize: 16,
-                            color: c.ink,
-                          ),
-                        ),
-                        Text(d, style: WjText.caption.copyWith(color: c.ink2)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
       ],
     );
   }
@@ -493,7 +446,7 @@ class _Choose extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Pick as many as you like. You can change these anytime.',
+                    'Pick what you want help with, or start without any. You can add reminders later.',
                     style: WjText.body.copyWith(color: c.ink2),
                   ),
                 ],
@@ -654,17 +607,6 @@ class _PermScreen extends StatelessWidget {
     final granted = overlay
         ? app.permissions.overlayGranted
         : app.permissions.usageGranted;
-    final bullets = overlay
-        ? const [
-            (LucideIcons.cornerRightDown, 'A tiny window, only in the corner'),
-            (LucideIcons.mousePointerClick, 'Your taps always go to your app'),
-            (LucideIcons.timer, 'I scoot away after 8 to 12 seconds'),
-          ]
-        : const [
-            (LucideIcons.eyeOff, 'I see app names, never what is inside'),
-            (LucideIcons.gamepad2, 'Soft nudges wait until you are done'),
-            (LucideIcons.handHeart, 'Meds and alarms still get through'),
-          ];
     Future<void> allow() async {
       app.permissions.explain(kind);
       await app.permissions.confirm();
@@ -859,7 +801,7 @@ class _PermScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Ojo(pose: OjoPose.sleep, size: 92, zzz: true),
+                      const Ojo(pose: OjoPose.sleep, size: 92),
                     ],
                   ),
                 ),
@@ -892,7 +834,7 @@ class _PermScreen extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                overlay ? 'Can I peek in?' : "Tell me when you're gaming",
+                overlay ? 'Can I peek in?' : "Can I tell when you're gaming?",
                 style: WjText.titleLg.copyWith(color: c.ink),
               ),
               const SizedBox(height: 8),
@@ -900,7 +842,6 @@ class _PermScreen extends StatelessWidget {
                 overlay
                     ? TextSpan(
                         children: [
-                          const TextSpan(text: 'Android calls this '),
                           TextSpan(
                             text: 'Display over other apps',
                             style: TextStyle(
@@ -910,7 +851,7 @@ class _PermScreen extends StatelessWidget {
                           ),
                           const TextSpan(
                             text:
-                                '. It lets me pop up in the corner of your screen. I never read what is on screen.',
+                                " lets me peek while you use other apps. Without it, I can't peek over other apps.",
                           ),
                         ],
                       )
@@ -925,7 +866,7 @@ class _PermScreen extends StatelessWidget {
                           ),
                           const TextSpan(
                             text:
-                                ' shows me which app is open, so I can stay quiet during games, fullscreen videos and calls.',
+                                ' tells me which app is open so I can wait while you play. Without it, I might peek during a game.',
                           ),
                         ],
                       ),
@@ -934,36 +875,6 @@ class _PermScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 20),
-        for (final (icon, t) in bullets)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: c.soft,
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: c.tint,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(icon, size: 18, color: c.primary),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(t, style: WjText.label.copyWith(color: c.ink)),
-                  ),
-                ],
-              ),
-            ),
-          ),
       ],
     );
   }
@@ -1088,49 +999,9 @@ class _Privacy extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'I live right here on your device. Your reminders, notes and app checks never leave it.',
+          'Your reminders and notes stay here. Uninstalling WIJIT removes its local data.',
           textAlign: TextAlign.center,
           style: WjText.body.copyWith(color: c.ink2),
-        ),
-        const SizedBox(height: 24),
-        Row(
-          children: [
-            for (final (icon, t) in const [
-              (LucideIcons.hardDrive, '100% local'),
-              (LucideIcons.lock, 'Zero data leaves'),
-              (LucideIcons.trash, 'Delete anytime'),
-            ])
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: c.soft,
-                    ),
-                    child: Column(
-                      children: [
-                        IconBadge(icon: icon, size: 44),
-                        const SizedBox(height: 8),
-                        Text(
-                          t,
-                          textAlign: TextAlign.center,
-                          style: WjText.label.copyWith(
-                            fontSize: 14.5,
-                            color: c.ink,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
         ),
         const SizedBox(height: 8),
       ],
@@ -1216,12 +1087,14 @@ class _ReadyState extends State<_Ready> {
                       ),
                       const SizedBox(height: 24),
                       Text(
-                        "You're all set!",
+                        "You're all set.",
                         style: WjText.display.copyWith(color: c.ink),
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'I will peek in from the corner when it is time. See you there!',
+                        canPeek
+                            ? 'You can adjust your reminders anytime.'
+                            : 'You can turn on peeks later in Settings.',
                         textAlign: TextAlign.center,
                         style: WjText.body.copyWith(color: c.ink2),
                       ),
@@ -1268,7 +1141,7 @@ class _ReadyState extends State<_Ready> {
                           ),
                           title: 'Keep OJO running',
                           subtitle:
-                              'So I can peek in after you close the app. A small notice shows while it is on.',
+                              'Leave this on for peeks after you close WIJIT. Turn it off to pause peeks outside the app.',
                           trailing: WjToggle(
                             on: _keep,
                             label: 'Keep OJO running after setup',

@@ -209,10 +209,12 @@ void main() {
       await tapTab(tester, 'Reminders');
       await tapText(tester, 'Add reminder');
       await tapText(tester, 'Alarm');
-      await tapText(tester, 'Next');
+      await tapText(tester, 'Next: choose a message');
       await tapText(tester, 'Save reminder');
-      expect(find.textContaining('Your alarm is set for'), findsOneWidget);
-      expect(find.textContaining('will ring firmly'), findsOneWidget);
+      expect(
+        find.text('Your alarm will ring at 7:00 AM (Weekdays).'),
+        findsOneWidget,
+      );
       await tapText(tester, 'Back to reminders');
       await tapTab(tester, 'Notes');
       await tapText(tester, 'Alarms');
@@ -222,15 +224,15 @@ void main() {
     });
 
     testWidgets(
-      'refused alarm shows scheduling warning instead of will ring firmly',
+      'refused alarm shows the scheduling warning instead of promising a ring',
       (tester) async {
         await pumpApp(tester, alarmScheduler: _RefusingAlarmScheduler(clock));
         await tapTab(tester, 'Reminders');
         await tapText(tester, 'Add reminder');
         await tapText(tester, 'Alarm');
-        await tapText(tester, 'Next');
+        await tapText(tester, 'Next: choose a message');
         await tapText(tester, 'Save reminder');
-        expect(find.textContaining('will ring firmly'), findsNothing);
+        expect(find.textContaining('Your alarm will ring'), findsNothing);
         expect(find.text('Saved, with a heads-up'), findsOneWidget);
         expect(
           find.textContaining('exact alarm permission is disabled'),
