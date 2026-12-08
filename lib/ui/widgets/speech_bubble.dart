@@ -216,6 +216,8 @@ const peekPlacement =
       OjoPose.neutral: (size: 160, x: -50, y: -46, rot: 18),
       OjoPose.wave: (size: 150, x: -40, y: -30, rot: 14),
       OjoPose.sleep: (size: 150, x: -34, y: -38, rot: 8),
+      OjoPose.talk: (size: 150, x: -42, y: -32, rot: 16),
+      OjoPose.shh: (size: 150, x: -40, y: -34, rot: 12),
     };
 
 /// OJO cropped by the bottom corner of its parent (place inside a clipped Stack).
