@@ -617,6 +617,16 @@ class _PermissionsSection extends StatelessWidget {
                 },
               ),
             ),
+            if (app.background)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text(
+                  'Some phones (like TECNO, Infinix, Xiaomi, Oppo or Vivo) stop apps after a restart. '
+                  'If OJO goes quiet after one, open WIJIT once, or allow Auto-start and no battery '
+                  'limits for wijit in your phone settings.',
+                  style: WjText.caption.copyWith(color: context.wj.ink3),
+                ),
+              ),
           ],
         ),
       ),

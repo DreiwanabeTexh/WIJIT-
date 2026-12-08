@@ -150,6 +150,7 @@ class OjoService : Service() {
             } else {
                 context.startService(intent)
             }
+            running = true // the app's switch reads this right away, before onStartCommand runs
         }
 
         fun stop(context: Context) {

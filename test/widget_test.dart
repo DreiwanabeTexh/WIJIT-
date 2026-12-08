@@ -413,10 +413,17 @@ void main() {
     ) async {
       await pumpApp(tester);
       await openSettings(tester, 'Permissions');
+      expect(find.textContaining('stop apps after a restart'), findsNothing);
       await tapLabel(tester, 'Keep OJO running in the background');
       expect(gate.backgroundStarts, 1);
+      expect(
+        find.textContaining('stop apps after a restart'),
+        findsOneWidget,
+        reason: 'the Auto-start tip shows while it is on',
+      );
       await tapLabel(tester, 'Keep OJO running in the background');
       expect(gate.backgroundStops, 1);
+      expect(find.textContaining('stop apps after a restart'), findsNothing);
       await finish(tester);
     });
 
