@@ -26,6 +26,13 @@ class _ConfettiState extends State<Confetti>
   ];
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduce motion: jump to the end, where every bit is invisible.
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) _c.value = 1;
+  }
+
+  @override
   void dispose() {
     _c.dispose();
     super.dispose();
