@@ -4,10 +4,10 @@ import '../../overlay/peek_timeline.dart';
 import 'ojo.dart';
 import 'speech_bubble.dart';
 
-/// One peek, drawn once: OJO coming in from the very screen corner (tilted and
-/// cropped by the bottom and side edges, as [PeekingOjo]) with his
-/// [SpeechBubble] floating above and inward from him, the tail pointing down at
-/// him. The real overlay window and the Settings preview both draw this, so
+/// One peek, drawn once: OJO coming in from the very screen corner (his puppet
+/// facing the screen, leaning in and cropped at the chest by the bottom edge,
+/// as [PeekingOjo]) with his [SpeechBubble] floating above and inward from him,
+/// the tail pointing down at his head. The real overlay window and the Settings preview both draw this, so
 /// they cannot drift apart; the preview just scales it down.
 ///
 /// It is [width] x [height] dp and clips at its own edges, so put it flush in
@@ -28,29 +28,29 @@ class PeekComposition extends StatelessWidget {
     this.ojoIn = 1,
     this.bubbleIn = 1,
     this.hop,
-    this.float = false,
   });
 
-  /// The window size in dp: OJO's visible part (about 120 x 100) plus the
+  /// The window size in dp: OJO's visible part (about 101 x 106) plus the
   /// bubble above him (224 wide, up to three lines), as small as it can be.
   static const width = 272.0, height = 204.0;
 
   static const _bubbleWidth = 224.0;
 
   /// [PeekingOjo]'s design size is 150 dp; at this scale his visible part is
-  /// about 122 dp wide and 100 dp tall.
-  static const _ojoScale = 1.15;
+  /// about 101 dp wide and 106 dp tall.
+  static const _ojoScale = 1.1;
 
   /// The bubble's inset from the corner's side and its bottom edge's distance
   /// from the floor (OJO's head ends just under the tail).
   static const _bubbleInset = 40.0, _bubbleBottom = 112.0;
 
-  /// The tail sits past OJO's antenna (pointing at his face, not on it); the
-  /// bubble grows from, and shrinks into, the tail's tip [_tailTip] dp in.
-  static const _tailInset = 72.0, _tailTip = _tailInset + 8;
+  /// The tail sits over OJO's inner ear (pointing at his head, not at his
+  /// antenna); the bubble grows from, and shrinks into, the tail's tip
+  /// [_tailTip] dp in.
+  static const _tailInset = 52.0, _tailTip = _tailInset + 8;
 
   final OjoPose pose;
-  final bool left, float;
+  final bool left;
   final String text, actionLabel;
   final VoidCallback? onAction;
   final double ojoIn, bubbleIn;
@@ -80,12 +80,7 @@ class PeekComposition extends StatelessWidget {
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      PeekingOjo(
-                        pose: pose,
-                        left: left,
-                        float: float,
-                        scale: _ojoScale,
-                      ),
+                      PeekingOjo(pose: pose, left: left, scale: _ojoScale),
                     ],
                   ),
                 ),

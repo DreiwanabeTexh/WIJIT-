@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wijit/overlay/ojo_frames.dart';
 import 'package:wijit/overlay/overlay_entrypoint.dart';
 import 'package:wijit/ui/widgets/ojo.dart';
+import 'package:wijit/ui/widgets/ojo_puppet.dart';
+import 'package:wijit/ui/widgets/ojo_puppet_parts.dart';
 import 'package:wijit/ui/widgets/peek_composition.dart';
 import 'package:wijit/ui/widgets/speech_bubble.dart';
 
@@ -27,10 +28,11 @@ void main() {
   PeekComposition composition(WidgetTester tester) =>
       tester.widget<PeekComposition>(find.byType(PeekComposition));
 
-  Finder ojoImage(String frame) => find.byWidgetPredicate((w) {
+  /// A part picture of the puppet OJO, by file name.
+  Finder part(String name) => find.byWidgetPredicate((w) {
     if (w is! Image) return false;
     final image = w.image;
-    return image is AssetImage && image.assetName == assetForFrame(frame);
+    return image is AssetImage && image.assetName.contains(name);
   });
 
   void phone(WidgetTester tester, {double w = 360, double h = 640}) {
@@ -50,7 +52,11 @@ void main() {
       await tester.pumpWidget(app('peek'));
       await after(tester, 800);
       expect(composition(tester).pose, OjoPose.curious);
-      expect(ojoImage('peek'), findsWidgets); // the drop shadow draws it too
+      // The front-facing puppet, not a side-on picture: both eyes, open.
+      expect(find.byType(OjoPuppet), findsOneWidget);
+      expect(find.byType(Ojo), findsNothing);
+      expect(part('eye_open_l'), findsOneWidget);
+      expect(part('eye_open_r'), findsOneWidget);
       expect(find.text('Had some water lately?'), findsOneWidget);
       expect(find.text('In a bit'), findsOneWidget);
     });
@@ -121,11 +127,37 @@ void main() {
       );
     });
 
-    testWidgets('OJO plays his frames: float is on', (tester) async {
+    testWidgets('OJO faces the screen and blinks while the peek is up', (
+      tester,
+    ) async {
       phone(tester);
       await tester.pumpWidget(app('idle'));
       await after(tester, 800);
-      expect(composition(tester).float, isTrue);
+      var blinks = 0;
+      var wasOpen = true;
+      // Four seconds is at least one blink (gaps are 2.5 to 5 s apart), and
+      // the longest gap fits in the 10 s the peek stays.
+      for (var i = 0; i < 100; i++) {
+        await after(tester, 100);
+        final open = part('eye_open_l').evaluate().isNotEmpty;
+        if (wasOpen && !open) blinks++;
+        wasOpen = open;
+      }
+      expect(blinks, greaterThanOrEqualTo(1), reason: 'he blinks');
+    });
+
+    testWidgets('a talking request makes OJO move his mouth', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(app('talk'));
+      await after(tester, 800);
+      final seen = <String>{};
+      for (var i = 0; i < 40; i++) {
+        for (final m in ['mouth_talk', 'mouth_w', 'mouth_o']) {
+          if (part(m).evaluate().isNotEmpty) seen.add(m);
+        }
+        await after(tester, 50);
+      }
+      expect(seen.length, greaterThanOrEqualTo(2));
     });
 
     testWidgets('the bubble is above and inward from OJO, per corner', (
@@ -134,7 +166,7 @@ void main() {
       phone(tester);
       await tester.pumpWidget(app('idle'));
       await after(tester, 800);
-      var ojo = tester.getCenter(find.byType(Ojo)).dx;
+      var ojo = tester.getCenter(find.byType(OjoPuppet)).dx;
       var bubble = tester.getCenter(find.byType(SpeechBubble)).dx;
       expect(ojo, lessThan(bubble));
       expect(tester.getTopLeft(find.byType(PeekComposition)).dx, 0);
@@ -142,7 +174,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(app('idle', alignment: Alignment.bottomRight));
       await after(tester, 800);
-      ojo = tester.getCenter(find.byType(Ojo)).dx;
+      ojo = tester.getCenter(find.byType(OjoPuppet)).dx;
       bubble = tester.getCenter(find.byType(SpeechBubble)).dx;
       expect(ojo, greaterThan(bubble));
       expect(tester.getBottomRight(find.byType(PeekComposition)).dx, 360);
@@ -288,7 +320,7 @@ void main() {
   group('reduce motion', () {
     setUp(() {});
 
-    testWidgets('no slide or hop: still key frame, simple fade, tap at once', (
+    testWidgets('no slide or hop: resting puppet, simple fade, tap at once', (
       tester,
     ) async {
       phone(tester);
@@ -302,7 +334,6 @@ void main() {
       await tester.pump();
       expect(composition(tester).ojoIn, 1);
       expect(composition(tester).bubbleIn, 1);
-      expect(composition(tester).float, isFalse);
       double fade() => tester
           .widget<Opacity>(find.byKey(const ValueKey('overlay-fade')))
           .opacity;
@@ -311,7 +342,7 @@ void main() {
       expect(fade(), closeTo(.5, 1e-6));
       await after(tester, 200);
       expect(fade(), 1);
-      expect(ojoImage('idle'), findsWidgets);
+      expect(part('eye_open_l'), findsOneWidget, reason: 'resting, no blinks');
       await tester.tap(find.text('In a bit'));
       expect(taps, 1);
       await after(tester, 9500);
@@ -320,23 +351,22 @@ void main() {
     });
   });
 
-  testWidgets('the happy reaction frames are ready before the tap', (
-    tester,
-  ) async {
+  testWidgets('all of OJO\'s parts are decoded before the tap', (tester) async {
     phone(tester);
     await tester.pumpWidget(app('idle'));
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
     );
     await tester.pump();
     final context = tester.element(find.byType(PeekComposition));
     final config = createLocalImageConfiguration(context);
-    for (final f in ojoFramesOf('happy')) {
-      final key = await AssetImage(assetForFrame(f)).obtainKey(config);
+    // The happy eyes and mouth of the tap's reaction among them.
+    for (final p in puppetParts) {
+      final key = await AssetImage(p.asset).obtainKey(config);
       expect(
         PaintingBinding.instance.imageCache.containsKey(key),
         isTrue,
-        reason: f,
+        reason: p.file,
       );
     }
   });

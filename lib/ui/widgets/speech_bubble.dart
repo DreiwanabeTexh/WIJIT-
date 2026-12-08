@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/wj_theme.dart';
 import 'ojo.dart';
+import 'ojo_puppet.dart';
 import 'wj_widgets.dart';
 
 /// OJO's speech bubble (the design's `OjoBubble/Overlay`).
@@ -233,18 +235,12 @@ class SpeechBubble extends StatelessWidget {
   }
 }
 
-/// Per-pose placement so OJO peeks in from a corner, cropped by the edge (the design's `PEEK`).
-const peekPlacement =
-    <OjoPose, ({double size, double x, double y, double rot})>{
-      OjoPose.curious: (size: 150, x: -44, y: -34, rot: 20),
-      OjoPose.neutral: (size: 160, x: -50, y: -46, rot: 18),
-      OjoPose.wave: (size: 150, x: -40, y: -30, rot: 14),
-      OjoPose.sleep: (size: 150, x: -34, y: -38, rot: 8),
-      OjoPose.talk: (size: 150, x: -42, y: -32, rot: 16),
-      OjoPose.shh: (size: 150, x: -40, y: -34, rot: 12),
-    };
-
-/// OJO cropped by the bottom corner of its parent (place inside a clipped Stack).
+/// OJO's puppet peeking in from the bottom corner of its parent, facing the
+/// screen: waist-up, the floor cropping him at the chest, leaning a little
+/// towards the middle of the screen (place inside a clipped Stack). Being the
+/// puppet, he blinks, breathes and sways his antenna; the pose picks his mood
+/// (talking moves his mouth, waving his arm). [scale] 1 is a 150 dp puppet, of
+/// which the top 78% shows: about 96 dp tall and 92 wide at the corner.
 class PeekingOjo extends StatelessWidget {
   const PeekingOjo({
     super.key,
@@ -252,29 +248,32 @@ class PeekingOjo extends StatelessWidget {
     this.left = true,
     this.scale = 1,
     this.bounceKey,
-    this.float = false,
   });
   final OjoPose pose;
-  final bool left, float;
+  final bool left;
   final double scale;
   final Object? bounceKey;
 
+  /// His picture is [designSize] dp at scale 1, [shown] of it above the floor.
+  static const designSize = 150.0, shown = .78;
+
+  /// His figure's centre sits this share of his picture from the corner's side
+  /// (so his shoulder is nearly at the edge), and he leans this many degrees
+  /// in.
+  static const centre = .36, lean = 7.0;
+
   @override
   Widget build(BuildContext context) {
-    final p = peekPlacement[pose]!;
+    final size = designSize * scale;
+    final side = (centre - .5) * size; // negative: past the corner's side
     return Positioned(
-      bottom: p.y * scale,
-      left: left ? p.x * scale : null,
-      right: left ? null : p.x * scale,
+      bottom: -(1 - shown) * size,
+      left: left ? side : null,
+      right: left ? null : side,
       child: Transform.rotate(
-        angle: (left ? p.rot : -p.rot) * 3.14159 / 180,
+        angle: (left ? lean : -lean) * math.pi / 180,
         alignment: Alignment.bottomCenter,
-        child: Ojo(
-          pose: pose,
-          size: p.size * scale,
-          bounceKey: bounceKey,
-          float: float,
-        ),
+        child: OjoPuppet(pose: pose, size: size, bounceKey: bounceKey),
       ),
     );
   }
