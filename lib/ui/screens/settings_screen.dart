@@ -11,20 +11,24 @@ import '../widgets/speech_bubble.dart';
 import '../widgets/wj_widgets.dart';
 import 'onboarding/profile_screen.dart';
 import 'quiet_apps_screen.dart';
+import 'home_shell.dart';
 import 'reminders_screen.dart';
 
-enum _Tab { peek, permissions, general }
+/// The three Settings sections (also the drawer's Settings links).
+enum SettingsSection { peek, permissions, general }
 
-/// Settings: make OJO yours.
+/// Settings: make OJO yours. Opened from the drawer as its own page.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.initial = SettingsSection.peek});
+
+  final SettingsSection initial;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  _Tab _tab = _Tab.peek;
+  late SettingsSection _tab = widget.initial;
 
   @override
   Widget build(BuildContext context) {
@@ -32,15 +36,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       bottom: false,
       child: Column(
         children: [
-          const WjAppBar(title: 'Settings', subtitle: 'Make OJO yours'),
+          WjAppBar(
+            title: 'Settings',
+            subtitle: 'Make OJO yours',
+            onBack: () => Navigator.of(context).maybePop(),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: WjSegmented<_Tab>(
+            child: WjSegmented<SettingsSection>(
               value: _tab,
               options: const [
-                (_Tab.peek, 'OJO & peek'),
-                (_Tab.permissions, 'Permissions'),
-                (_Tab.general, 'General'),
+                (SettingsSection.peek, 'OJO & peek'),
+                (SettingsSection.permissions, 'Permissions'),
+                (SettingsSection.general, 'General'),
               ],
               onChanged: (v) => setState(() => _tab = v),
             ),
@@ -54,13 +62,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: switch (_tab) {
-                      _Tab.peek => const [
+                      SettingsSection.peek => const [
                         _PeekSection(),
                         SizedBox(height: 24),
                         _PersonalitySection(),
                       ],
-                      _Tab.permissions => const [_PermissionsSection()],
-                      _Tab.general => const [_GeneralSection()],
+                      SettingsSection.permissions => const [
+                        _PermissionsSection(),
+                      ],
+                      SettingsSection.general => const [_GeneralSection()],
                     },
                   ),
                 ),
@@ -71,6 +81,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+}
+
+/// Settings as a pushed page: its own Scaffold, plus the toast layer so
+/// "Test a peek" and friends can still answer.
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key, this.initial = SettingsSection.peek});
+  final SettingsSection initial;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: context.wj.bg,
+    body: Stack(
+      children: [
+        SettingsScreen(initial: initial),
+        const ToastLayer(bottom: 24),
+      ],
+    ),
+  );
 }
 
 class _Section extends StatelessWidget {

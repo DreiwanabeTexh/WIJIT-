@@ -93,7 +93,7 @@ class AppModels {
 }
 
 /// Sub-tabs of the Notes & Timers screen.
-enum NotesSection { notes, timers, alarms }
+enum NotesSection { notes, timers }
 
 /// One toast at a time (the design's `ToastLayer`).
 typedef Toast = ({String text, OjoPose pose, int id});

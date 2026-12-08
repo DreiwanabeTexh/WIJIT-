@@ -10,17 +10,16 @@ import 'notes_timers_screen.dart';
 import 'queue_screen.dart';
 import 'reminders_screen.dart';
 import 'sanctuary_screen.dart';
-import 'settings_screen.dart';
 
 const _nav = [
   (LucideIcons.house, 'Home'),
   (LucideIcons.bellRing, 'Reminders'),
   (LucideIcons.notebookPen, 'Notes'),
   (LucideIcons.inbox, 'Queue'),
-  (LucideIcons.settings, 'Settings'),
 ];
 
-/// The body of [MyHomePage]'s Scaffold once onboarded: the five tabs.
+/// The body of [MyHomePage]'s Scaffold once onboarded: the four main tabs.
+/// Settings, Quiet apps and the rest live in the drawer.
 ///
 /// The tab bar, side menu and floating action button are the Scaffold's own
 /// `bottomNavigationBar`, `drawer` and `floatingActionButton` (see main.dart).
@@ -39,7 +38,6 @@ class HomeShell extends StatelessWidget {
             RemindersScreen(),
             NotesTimersScreen(),
             QueueScreen(),
-            SettingsScreen(),
           ],
         ),
         const ToastLayer(bottom: 96),
