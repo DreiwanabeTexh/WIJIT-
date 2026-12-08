@@ -94,8 +94,6 @@ void _runHubContractTests(
         overlayCorner: OverlayCorner.bottomLeft,
         retractSeconds: 9,
         defaultSnoozeMinutes: 5,
-        hardRemindersBypassDnd: true,
-        backgroundModeEnabled: true,
       );
       await vm.updateSettings(updated);
       expect(vm.settings, updated);
@@ -132,8 +130,6 @@ void _runHubContractTests(
           overlayCorner: OverlayCorner.bottomLeft,
           retractSeconds: 8,
           defaultSnoozeMinutes: 5,
-          hardRemindersBypassDnd: false,
-          backgroundModeEnabled: true,
         ),
       );
       expect(vm.settings, isNot(const AppSettings.defaults()));
@@ -209,8 +205,6 @@ void main() {
           overlayCorner: OverlayCorner.bottomLeft,
           retractSeconds: 8,
           defaultSnoozeMinutes: 5,
-          hardRemindersBypassDnd: false,
-          backgroundModeEnabled: true,
         ),
       );
       await data.reminders.create(

@@ -18,7 +18,9 @@ Written by Dev 1 on 2026-12-07 from what is on `main` (`d19cc57`, after PR #31).
 
 ## Tasks, in order
 
-### 1. Remove the duplicate background-mode flag
+### 1. Remove the duplicate background-mode flag (done, branch `fix/001-settings-cleanup`)
+
+> Done: `backgroundModeEnabled` is removed from `AppSettings`, and schema v3 deletes its `background_mode_enabled` key (v1 → v3 and v2 → v3 migration tests). No view-model needed background state yet; when one does, inject `ContextGate`.
 
 **Problem:** `AppSettings.backgroundModeEnabled` is stored in the database, but nothing reads it. The real switch lives on the native side, `ContextGate.startBackground()`, `stopBackground()` and `isBackgroundRunning()`, which survives reboots. Two copies will drift apart, and a screen built on the database copy would show the wrong state.
 
@@ -31,7 +33,9 @@ Written by Dev 1 on 2026-12-07 from what is on `main` (`d19cc57`, after PR #31).
 - No stored copy remains.
 - The view-model tests show that toggling calls the gate.
 
-### 2. Settle the settings nobody reads yet
+### 2. Settle the settings nobody reads yet (done, branch `fix/001-settings-cleanup`)
+
+> Done: Dev 2 decided hard reminders always bypass DND (D9, `specs/002-reminder-scheduler/spec.md`), so `hardRemindersBypassDnd` was removed in the same v3 migration. `AppSettings` now has three fields, each with a consumer (table below). Carry that table into `docs/DATA_API.md` (task 3).
 
 Each field in `AppSettings` needs a known consumer, or it should be removed.
 
@@ -40,7 +44,7 @@ Each field in `AppSettings` needs a known consumer, or it should be removed.
 | `overlayCorner` | Dev 2's brain, when it builds an `OverlayRequest` | keep |
 | `retractSeconds` | Dev 2's brain, for the overlay's auto-retract (constitution: 8–12 s, already validated) | keep |
 | `defaultSnoozeMinutes` | soft-nudge "In a bit" (Dev 2) | keep. Note: alarm snooze is fixed at 5 min natively. |
-| `hardRemindersBypassDnd` | nobody. Alarms already bypass Do Not Disturb natively (alarm audio stream, full-screen intent). | propose removing it in the same v3 migration, unless Dev 2 wants it as a rule input. **Ask Dev 2 first.** |
+| `hardRemindersBypassDnd` | nobody. Alarms already bypass Do Not Disturb natively (alarm audio stream, full-screen intent). | **removed** in schema v3 (Dev 2 confirmed D9: hard reminders always bypass DND). |
 
 **Done when:** every remaining field appears in the table in task 3 with its consumer.
 

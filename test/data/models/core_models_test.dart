@@ -226,17 +226,12 @@ void main() {
   });
 
   group('AppSettings', () {
-    test(
-      'defaults obey constitution V (8-12s retract) and spec 011 (opt-in bg)',
-      () {
-        const defaults = AppSettings.defaults();
-        expect(defaults.overlayCorner, OverlayCorner.bottomRight);
-        expect(defaults.retractSeconds, inInclusiveRange(8, 12));
-        expect(defaults.defaultSnoozeMinutes, greaterThan(0));
-        expect(defaults.hardRemindersBypassDnd, isFalse);
-        expect(defaults.backgroundModeEnabled, isFalse);
-      },
-    );
+    test('defaults obey constitution V (8-12s retract)', () {
+      const defaults = AppSettings.defaults();
+      expect(defaults.overlayCorner, OverlayCorner.bottomRight);
+      expect(defaults.retractSeconds, inInclusiveRange(8, 12));
+      expect(defaults.defaultSnoozeMinutes, greaterThan(0));
+    });
 
     test('rejects retractSeconds outside 8..12 and non-positive snooze', () {
       expect(() => AppSettings(retractSeconds: 7), throwsArgumentError);
@@ -247,8 +242,6 @@ void main() {
         overlayCorner: OverlayCorner.bottomLeft,
         retractSeconds: 8,
         defaultSnoozeMinutes: 15,
-        hardRemindersBypassDnd: true,
-        backgroundModeEnabled: true,
       );
       expect(
         ok,
@@ -257,8 +250,6 @@ void main() {
             overlayCorner: OverlayCorner.bottomLeft,
             retractSeconds: 8,
             defaultSnoozeMinutes: 15,
-            hardRemindersBypassDnd: true,
-            backgroundModeEnabled: true,
           ),
         ),
       );

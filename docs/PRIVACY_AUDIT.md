@@ -1,13 +1,13 @@
 # Privacy and permissions audit (Dev 1)
 
-Date: 2026-11-22. Subject: the signed release APK built from `main` (`app-arm64-v8a-release.apk`, 17.2 MB). The claim to prove at the defense: **WIJIT is local-only, collects nothing, and asks for only what each feature needs.**
+Date: 2026-12-09 (re-verified pre-beta; initial audit 2026-11-22). Subject: the signed release APK built from `fix/001-settings-cleanup` (`app-arm64-v8a-release.apk`, build `2010`, `21.81 MB`, signed `CN=WIJIT Beta`). The claim to prove at the defense: **WIJIT is local-only, collects nothing, and asks for only what each feature needs.**
 
 ## 1. It cannot use the internet
 The release APK declares **no `INTERNET` permission**, so Android blocks all network access for the app.
 ```bash
 %LOCALAPPDATA%\Android\Sdk\build-tools\36.1.0\aapt2.exe dump permissions build\app\outputs\flutter-apk\app-arm64-v8a-release.apk
 ```
-Result: 0 lines with `android.permission.INTERNET`. (The debug manifest declares it only so Flutter's development tools can connect; it is not in the release build.) `pubspec.yaml` has no network, analytics, crash-reporting or advertising libraries (drift, sqlite3_flutter_libs, path_provider, path; patrol is a dev dependency).
+Result: 0 lines with `android.permission.INTERNET` (re-verified 2026-12-09 with `build-tools\36.0.0\aapt2.exe` and `apksigner.bat verify --print-certs` → `CN=WIJIT Beta`, SHA-256 `875bdd8d...c879`). (The debug manifest declares it only so Flutter's development tools can connect; it is not in the release build.) `pubspec.yaml` has no network, analytics, crash-reporting or advertising libraries (`drift`, `sqlite3_flutter_libs`, `path_provider`, `path`, `lucide_icons_flutter`; `patrol` is a dev dependency).
 
 ## 2. Every permission and why (release APK)
 | Permission | Why | When it is asked |
@@ -38,7 +38,7 @@ Code check: the only `SharedPreferences` in app code are the two above (`AlarmSc
 Only the launcher `MainActivity` and the boot receiver are intentionally exported (the system must reach them); everything else (services, the alarm screen, the alarm receiver) is not exported. Android's own libraries add one more exported receiver (profile installer) that WIJIT does not use for data.
 
 ## 6. Local data layer verification (Dev 3, 2026-11-25)
-- **Schema check (`test/data/data_privacy_test.dart`):** inspects live `sqlite_master` and `PRAGMA table_info` across all 10 schema v2 tables (`reminders`, `reminder_instances`, `deferred_queue`, `notes`, `timers`, `meds`, `med_dose_logs`, `events`, `quiet_apps`, `settings`) to prove zero foreground-app observation columns (`foreground_package`, `is_game_likely`, `usage_stats`, `is_in_call`, `is_fullscreen`) exist anywhere in SQLite, and that `PRAGMA foreign_keys = 1`.
+- **Schema check (`test/data/data_privacy_test.dart`):** inspects live `sqlite_master` and `PRAGMA table_info` across all 10 schema v3 tables (`reminders`, `reminder_instances`, `deferred_queue`, `notes`, `timers`, `meds`, `med_dose_logs`, `events`, `quiet_apps`, `settings`; v3 also purges legacy unused settings keys `background_mode_enabled` and `hard_reminders_bypass_dnd`) to prove zero foreground-app observation columns (`foreground_package`, `is_game_likely`, `usage_stats`, `is_in_call`, `is_fullscreen`) exist anywhere in SQLite, and that `PRAGMA foreign_keys = 1`.
 - **Deferred queue privacy:** `deferred_queue` stores only a coarse `SuppressionReason` enum (`game`, `fullscreenVideo`, `call`, `dnd`, `quietApp`), never the foreground package name. `quiet_apps` stores only packages explicitly picked by the user; the full launchable-app list from Spec 013 is never persisted.
 - **No network/analytics in data & view-models (`test/data/data_privacy_test.dart` + `test/data/data_purity_test.dart`):** scans every Dart file in `lib/data/` and every `lib/ui/**/*_view_model.dart` for zero network/HTTP/analytics imports, and enforces pure Dart (no Flutter/`dart:ui`) across all pure-Dart contract, model, repository, fake, feature, and DB files (`local_database_opener.dart` is the sole file using `path_provider` for the app documents path).
 - **No sensitive logging (`lib/app_data.dart`):** startup errors log only the Dart exception type (`APP_DATA_UNAVAILABLE <Type>`), never reminder, note, or medication contents.
