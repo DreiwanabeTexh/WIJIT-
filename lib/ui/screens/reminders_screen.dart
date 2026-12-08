@@ -155,7 +155,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                                     ),
                                     Text(
                                       r.enabled ? d.summary : 'Paused',
-                                      maxLines: 1,
+                                      maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: WjText.caption.copyWith(
                                         color: c.ink2,
@@ -333,7 +333,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                           ),
                           Text(
                             sub,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: WjText.caption.copyWith(color: c.ink2),
                           ),
