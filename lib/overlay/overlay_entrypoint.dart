@@ -31,7 +31,7 @@ Future<void> overlayMain() async {
 }
 
 /// Transparent app that hosts the bubble inside the overlay window
-/// (340 x 96 dp, never focusable; see OverlayController.kt).
+/// (340 x 132 dp, never focusable; see OverlayController.kt).
 class OverlayApp extends StatelessWidget {
   const OverlayApp({
     super.key,
@@ -61,32 +61,17 @@ class OverlayApp extends StatelessWidget {
         type: MaterialType.transparency,
         child: Align(
           alignment: alignment,
-          // OJO sits on the screen-edge side of the bubble and peeks in from there.
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            textDirection: right ? TextDirection.rtl : TextDirection.ltr,
-            children: [
-              _PeekIn(
-                fromRight: right,
-                child: _OjoAvatar(pose: pose),
+          child: _PeekIn(
+            fromRight: right,
+            child: _PeekOverBubble(
+              fromRight: right,
+              pose: pose,
+              bubble: PlaceholderBubble(
+                text: text,
+                actionLabel: actionLabel,
+                onAction: onAction,
               ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: _PeekIn(
-                  fromRight: right,
-                  delay: const Duration(milliseconds: 120),
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: PlaceholderBubble(
-                      text: text,
-                      actionLabel: actionLabel,
-                      onAction: onAction,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -94,30 +79,104 @@ class OverlayApp extends StatelessWidget {
   }
 }
 
+/// OJO peeks over the top of the bubble, at its screen-edge end: he stands
+/// behind it, so only his head and shoulders show. The `peek` pose is just his
+/// head and paws, so it goes in front instead, paws resting on the bubble.
+class _PeekOverBubble extends StatelessWidget {
+  const _PeekOverBubble({
+    required this.fromRight,
+    required this.pose,
+    required this.bubble,
+  });
+  final bool fromRight;
+  final String pose;
+  final Widget bubble;
+
+  static const _ojo = 80.0;
+
+  /// How far the bubble's top sits below OJO's top.
+  static const _behindTop = 46.0, _frontTop = 62.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final front = pose == 'peek';
+    final top = front ? _frontTop : _behindTop;
+    final ojo = Positioned(
+      top: 0,
+      left: fromRight ? null : 10,
+      right: fromRight ? 10 : null,
+      width: _ojo,
+      height: _ojo,
+      child: _PeekUp(
+        child: _OjoAvatar(pose: pose, size: _ojo),
+      ),
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        if (!front) ojo,
+        Padding(
+          padding: EdgeInsets.only(top: top, bottom: 6),
+          child: bubble,
+        ),
+        if (front) ojo,
+      ],
+    );
+  }
+}
+
+/// OJO rises from behind the bubble a moment after it lands.
+class _PeekUp extends StatefulWidget {
+  const _PeekUp({required this.child});
+  final Widget child;
+
+  @override
+  State<_PeekUp> createState() => _PeekUpState();
+}
+
+class _PeekUpState extends State<_PeekUp> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 820),
+  )..forward();
+  late final Animation<double> _t = CurvedAnimation(
+    parent: _c,
+    curve: const Interval(.35, 1, curve: WjCurves.springy),
+  );
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _t,
+    builder: (context, child) => Transform.translate(
+      offset: Offset(0, (1 - _t.value) * 40),
+      child: child,
+    ),
+    child: widget.child,
+  );
+}
+
 /// Slides and fades in from the screen edge (the design's `wj-peek-in`).
 class _PeekIn extends StatefulWidget {
-  const _PeekIn({
-    required this.child,
-    required this.fromRight,
-    this.delay = Duration.zero,
-  });
+  const _PeekIn({required this.child, required this.fromRight});
   final Widget child;
   final bool fromRight;
-  final Duration delay;
 
   @override
   State<_PeekIn> createState() => _PeekInState();
 }
 
 class _PeekInState extends State<_PeekIn> with SingleTickerProviderStateMixin {
-  // The delay is part of the animation (an Interval), so no timer outlives the widget.
-  late final _total = widget.delay + const Duration(milliseconds: 520);
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: _total,
+    duration: const Duration(milliseconds: 520),
   )..forward();
-  late final double _start =
-      widget.delay.inMicroseconds / _total.inMicroseconds;
+  static const double _start = 0;
   late final Animation<double> _fade = CurvedAnimation(
     parent: _c,
     curve: Interval(_start, 1),
@@ -154,9 +213,10 @@ class _PeekInState extends State<_PeekIn> with SingleTickerProviderStateMixin {
 
 /// OJO's picture. A missing or oddly named pose shows nothing instead of crashing.
 class _OjoAvatar extends StatelessWidget {
-  const _OjoAvatar({required this.pose});
+  const _OjoAvatar({required this.pose, this.size = 76});
 
   final String pose;
+  final double size;
 
   static final _plainName = RegExp(r'^[a-z][a-z0-9_]*$');
 
@@ -165,8 +225,8 @@ class _OjoAvatar extends StatelessWidget {
     if (!_plainName.hasMatch(pose)) return const SizedBox.shrink();
     return Image.asset(
       'assets/ojo/ojo_$pose.png',
-      width: 76,
-      height: 76,
+      width: size,
+      height: size,
       errorBuilder: (context, error, stack) => const SizedBox.shrink(),
     );
   }
@@ -194,7 +254,7 @@ class PlaceholderBubble extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .97),
+        color: Colors.white, // solid: OJO can stand behind it
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: c.lav.withValues(alpha: .7)),
         boxShadow: [

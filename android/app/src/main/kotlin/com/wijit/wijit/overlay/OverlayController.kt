@@ -102,7 +102,8 @@ class OverlayController private constructor(private val context: Context) {
         val corner = if (request["corner"] == "bottomRight") Gravity.END else Gravity.START
         val params = WindowManager.LayoutParams(
             width,
-            (96 * d.density).toInt(),
+            // Tall enough for OJO to peek over the top of the bubble.
+            (132 * d.density).toInt(),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             // Never focusable (constitution V); touches outside the bubble go to the app underneath.
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
