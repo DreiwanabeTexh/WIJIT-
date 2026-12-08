@@ -33,11 +33,16 @@ class HomeShell extends StatelessWidget {
       children: [
         IndexedStack(
           index: app.tab,
-          children: const [
-            SanctuaryScreen(),
-            RemindersScreen(),
-            NotesTimersScreen(),
-            QueueScreen(),
+          // IndexedStack keeps the hidden tabs alive; their tickers (OJO's
+          // breathing and blinking, the entrance animations) must not run.
+          children: [
+            for (final (i, tab) in const [
+              SanctuaryScreen(),
+              RemindersScreen(),
+              NotesTimersScreen(),
+              QueueScreen(),
+            ].indexed)
+              TickerMode(enabled: app.tab == i, child: tab),
           ],
         ),
         const ToastLayer(bottom: 96),
