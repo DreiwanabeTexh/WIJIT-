@@ -100,6 +100,34 @@ void main() {
   );
 
   test(
+    "buildOjoBrain's bubbles carry the saved auto-retract seconds",
+    () async {
+      final clock = FakeClock(DateTime(2026, 12, 8, 10));
+      final gate = FakeContextGate(const [_free], hasOverlay: true);
+      final data = WijitData.inMemory();
+      await data.settings.saveSettings(
+        (await data.settings.getSettings()).copyWith(retractSeconds: 12),
+      );
+      await data.reminders.create(
+        ReminderDraft(
+          title: 'Water',
+          kind: ReminderKind.water,
+          priority: ReminderPriority.soft,
+          scheduleType: ReminderScheduleType.interval,
+          intervalMinutes: 60,
+          createdAt: clock.now(),
+        ),
+      );
+      final brain = buildOjoBrain(data: data, gate: gate, clock: clock);
+      await brain.start();
+      clock.advance(const Duration(minutes: 61));
+      await brain.tick();
+      expect(gate.shownRequests.single.retractSeconds, 12);
+      await brain.dispose();
+    },
+  );
+
+  test(
     "buildOjoBrain passes the user's settings: Gaming Gate off shows while gaming",
     () async {
       final clock = FakeClock(DateTime(2026, 12, 8, 10));
