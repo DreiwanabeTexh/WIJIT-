@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 import '../ui/theme/wj_theme.dart';
 import '../ui/widgets/ojo.dart';
 import '../ui/widgets/peek_composition.dart';
-import 'ojo_frames.dart';
 import 'peek_timeline.dart';
 
 /// Private channel between the overlay engine and native; it only exists in the
@@ -67,7 +66,7 @@ class OverlayApp extends StatelessWidget {
   final String actionLabel;
   final Alignment alignment;
 
-  /// Which OJO peeks in (an `ojoPoses` name; see `ojoFrameAt` for his frames).
+  /// Which mood OJO peeks in with (an `ojoPoses` name, see [OjoPose]).
   final String pose;
 
   /// When native removes the window (8-12 s after it was shown).
@@ -150,16 +149,7 @@ class _OverlayStageState extends State<_OverlayStage>
     _reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (_started) return;
     _started = true;
-    if (!_reduce) _precacheReaction();
     _ticker.start();
-  }
-
-  /// Decode the happy reaction now, so the swap on a tap never waits for it
-  /// (OJO's own pose frames are decoded by [Ojo]).
-  void _precacheReaction() {
-    for (final f in ojoFramesOf('happy')) {
-      precacheImage(AssetImage(assetForFrame(f)), context, onError: (_, _) {});
-    }
   }
 
   void _onTick(Duration elapsed) {
@@ -212,7 +202,6 @@ class _OverlayStageState extends State<_OverlayStage>
           ojoIn: _reduce ? 1 : plan.ojoIn(t),
           bubbleIn: _reduce ? 1 : plan.bubbleIn(t),
           hop: _reduce ? null : plan.hop(t),
-          float: !_reduce,
         );
         if (!_reduce) return peek;
         // Reduce motion: nothing slides or hops, the peek just fades.

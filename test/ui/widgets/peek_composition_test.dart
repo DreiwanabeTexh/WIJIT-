@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/ui/theme/wj_theme.dart';
 import 'package:wijit/ui/widgets/ojo.dart';
+import 'package:wijit/ui/widgets/ojo_puppet.dart';
 import 'package:wijit/ui/widgets/peek_composition.dart';
 import 'package:wijit/ui/widgets/speech_bubble.dart';
 
@@ -79,6 +80,60 @@ void main() {
     );
   });
 
+  testWidgets('OJO is the front-facing puppet, leaning in', (tester) async {
+    phone(tester);
+    await tester.pumpWidget(host(pose: OjoPose.talk));
+    expect(find.byType(OjoPuppet), findsOneWidget);
+    expect(find.byType(Ojo), findsNothing, reason: 'no side-on pictures');
+    expect(tester.widget<OjoPuppet>(find.byType(OjoPuppet)).pose, OjoPose.talk);
+    double lean(bool left) {
+      final t = tester
+          .widgetList<Transform>(
+            find.ancestor(
+              of: find.byType(OjoPuppet),
+              matching: find.byType(Transform),
+            ),
+          )
+          .map((t) => t.transform)
+          // The lean is a pure turn: no squash, no slide.
+          .firstWhere((m) => m.storage[1] != 0 && m.getTranslation().y == 0);
+      return t.storage[1]; // sin of the turn: + is clockwise
+    }
+
+    final leftLean = lean(true);
+    expect(leftLean, greaterThan(0), reason: 'left corner leans right');
+    await tester.pumpWidget(host(left: false, pose: OjoPose.talk));
+    expect(lean(false), lessThan(0), reason: 'right corner leans left');
+  });
+
+  testWidgets('the bubble tail aims at his head, clear of his antenna', (
+    tester,
+  ) async {
+    phone(tester);
+    for (final left in [true, false]) {
+      await tester.pumpWidget(host(left: left));
+      await tester.pump();
+      final antenna = tester.getCenter(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName.contains('antenna'),
+        ),
+      );
+      final bubble = box(tester, find.byType(SpeechBubble));
+      // The tail's centre: 52 dp in from the bubble's corner side, plus half
+      // its width (see PeekComposition._tailInset).
+      final tailX = left ? bubble.left + 60 : bubble.right - 60;
+      expect((tailX - antenna.dx).abs(), greaterThan(15), reason: 'left=$left');
+      expect(
+        (left ? tailX - antenna.dx : antenna.dx - tailX),
+        greaterThan(0),
+        reason: 'inward of the antenna, towards the screen',
+      );
+    }
+  });
+
   testWidgets('left corner: OJO is cropped by the left and bottom edges', (
     tester,
   ) async {
@@ -86,7 +141,7 @@ void main() {
     await tester.pumpWidget(host());
     final comp = box(tester, find.byType(PeekComposition));
     // His box is tilted, so look at its bottom corners (the tilt pivots on them).
-    final corner = tester.getBottomLeft(find.byType(Ojo));
+    final corner = tester.getBottomLeft(find.byType(OjoPuppet));
     expect(corner.dx, lessThan(comp.left), reason: 'cropped by the side');
     expect(corner.dy, greaterThan(comp.bottom), reason: 'cropped by the floor');
   });
@@ -95,7 +150,7 @@ void main() {
     phone(tester);
     await tester.pumpWidget(host(left: false));
     final comp = box(tester, find.byType(PeekComposition));
-    final corner = tester.getBottomRight(find.byType(Ojo));
+    final corner = tester.getBottomRight(find.byType(OjoPuppet));
     expect(corner.dx, greaterThan(comp.right));
     expect(corner.dy, greaterThan(comp.bottom));
     final bubble = box(tester, find.byType(SpeechBubble));
@@ -136,9 +191,9 @@ void main() {
   ) async {
     phone(tester);
     await tester.pumpWidget(host());
-    final home = tester.getBottomLeft(find.byType(Ojo));
+    final home = tester.getBottomLeft(find.byType(OjoPuppet));
     await tester.pumpWidget(host(ojoIn: 0));
-    final away = tester.getBottomLeft(find.byType(Ojo));
+    final away = tester.getBottomLeft(find.byType(OjoPuppet));
     expect(away.dy, greaterThan(home.dy + 60), reason: 'slid down');
     expect(away.dx, lessThan(home.dx), reason: 'and out sideways');
   });
@@ -164,9 +219,9 @@ void main() {
   testWidgets('a hop lifts OJO', (tester) async {
     phone(tester);
     await tester.pumpWidget(host());
-    final still = tester.getBottomLeft(find.byType(Ojo));
+    final still = tester.getBottomLeft(find.byType(OjoPuppet));
     await tester.pumpWidget(host(hop: .5));
-    final up = tester.getBottomLeft(find.byType(Ojo));
+    final up = tester.getBottomLeft(find.byType(OjoPuppet));
     expect(up.dy, lessThan(still.dy - 5));
   });
 }
@@ -198,7 +253,13 @@ void _playerTests() {
       await tester.pump(const Duration(milliseconds: 600));
       expect(comp(tester).ojoIn, closeTo(1, 1e-6));
       expect(comp(tester).bubbleIn, closeTo(1, 1e-6));
-      expect(tester.hasRunningAnimations, isFalse, reason: 'it settles');
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        comp(tester).ojoIn,
+        1,
+        reason: 'the enter plays once, he then stays',
+      );
+      expect(comp(tester).bubbleIn, 1);
     });
 
     testWidgets('reduce motion shows it in place at once', (tester) async {
