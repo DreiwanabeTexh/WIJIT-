@@ -20,7 +20,7 @@ class TimingFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.wj;
     if (d.usesInterval) {
-      final (prefix, chips) = intervalOptions[d.type]!;
+      final (_, chips) = intervalOptions[d.type]!;
       // Remembered once picked, so stepping onto a preset value (60) keeps the stepper.
       final custom =
           d.customInterval ??
@@ -28,7 +28,9 @@ class TimingFields extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionLabel(prefix),
+          SectionLabel(
+            d.type == WjType.screen ? 'After screen time' : 'Repeat every',
+          ),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -69,7 +71,7 @@ class TimingFields extends StatelessWidget {
                 },
               ),
             ),
-          const SectionLabel('Active hours'),
+          const SectionLabel('Hours OJO can nudge you'),
           Row(
             children: [
               Expanded(
@@ -103,8 +105,8 @@ class TimingFields extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionLabel(d.type == WjType.bedtime ? 'Bedtime' : 'Time'),
-        if (d.type != WjType.birthday)
+        if (d.type != WjType.birthday) ...[
+          SectionLabel(d.type == WjType.bedtime ? 'Bedtime' : 'Time'),
           TimeStepper(
             label: d.type == WjType.bedtime ? 'Wind down at' : 'Remind me at',
             value: d.time,
@@ -114,8 +116,9 @@ class TimingFields extends StatelessWidget {
               onChanged();
             },
           ),
+        ],
         if (d.hasDays) ...[
-          const SectionLabel('Repeat'),
+          const SectionLabel('Days to repeat'),
           DayPicker(
             days: d.days,
             onChanged: (v) {
@@ -123,11 +126,13 @@ class TimingFields extends StatelessWidget {
               onChanged();
             },
           ),
-          if (d.type == WjType.meds && d.days.isEmpty)
+          if (d.days.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8, left: 4),
               child: Text(
-                'No days picked means every day.',
+                d.type == WjType.meds
+                    ? 'No days picked. This reminder repeats daily.'
+                    : 'No days picked. This alarm rings once.',
                 style: WjText.caption.copyWith(color: c.ink3),
               ),
             ),
@@ -180,7 +185,7 @@ class TimingFields extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8, left: 4),
               child: Text(
-                'OJO reminds you every year.',
+                'This birthday appears in Today every year.',
                 style: WjText.caption.copyWith(color: c.ink3),
               ),
             ),
@@ -219,7 +224,7 @@ class MessageFields extends StatelessWidget {
               },
             ),
           ),
-        const SectionLabel('OJO pose'),
+        const SectionLabel('How OJO peeks in'),
         Row(
           children: [
             for (final p in [
@@ -530,7 +535,11 @@ class _EditBodyState extends State<_EditBody> {
         if (!d.soft) ...[
           const SizedBox(height: 16),
           WjTextField(
-            label: 'Label',
+            label: switch (d.type) {
+              WjType.meds => 'Medicine name',
+              WjType.birthday => 'Whose birthday?',
+              _ => 'Reminder name',
+            },
             controller: _label,
             hint: 'What is it for?',
             onChanged: (v) => d.title = v,
@@ -548,7 +557,7 @@ class _EditBodyState extends State<_EditBody> {
             if (!context.mounted) return;
             Navigator.pop(context);
             widget.app.showToast(
-              err ?? 'Saved! I will remember.',
+              err ?? 'Changes saved.',
               err == null ? OjoPose.wave : OjoPose.curious,
             );
           },
