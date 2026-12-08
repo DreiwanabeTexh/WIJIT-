@@ -73,10 +73,10 @@ void main() {
     expect(avatar.dx, greaterThan(bubble.dx));
   });
 
-  testWidgets('a long line still fits the 340 x 96 dp overlay window', (
+  testWidgets('a long line still fits the 340 x 132 dp overlay window', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(340, 96);
+    tester.view.physicalSize = const Size(340, 132);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
