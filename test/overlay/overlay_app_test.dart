@@ -135,10 +135,10 @@ void main() {
       await after(tester, 800);
       var blinks = 0;
       var wasOpen = true;
-      // Four seconds is at least one blink (gaps are 2.5 to 5 s apart), and
-      // the longest gap fits in the 10 s the peek stays.
-      for (var i = 0; i < 100; i++) {
-        await after(tester, 100);
+      // The first blink comes 2.5 to 5 s after he appears and the shut eyes
+      // show for about 60 ms, so look every 20 ms for 5 s more.
+      for (var i = 0; i < 250; i++) {
+        await after(tester, 20);
         final open = part('eye_open_l').evaluate().isNotEmpty;
         if (wasOpen && !open) blinks++;
         wasOpen = open;

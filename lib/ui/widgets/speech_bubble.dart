@@ -262,6 +262,11 @@ class PeekingOjo extends StatelessWidget {
   /// His picture is [designSize] dp at scale 1, [shown] of it above the floor.
   static const designSize = 150.0, shown = .78;
 
+  /// Holding a prop he shows more of his chest, so the prop is in sight; he is
+  /// drawn smaller then, so his antenna stays as high as without a prop.
+  static const shownWithProp = .90;
+  static const _propShrink = (shown - .137) / (shownWithProp - .137);
+
   /// His figure's centre sits this share of his picture from the corner's side
   /// (so his shoulder is nearly at the edge), and he leans this many degrees
   /// in.
@@ -269,10 +274,11 @@ class PeekingOjo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = designSize * scale;
+    final showing = prop == null ? shown : shownWithProp;
+    final size = designSize * scale * (prop == null ? 1 : _propShrink);
     final side = (centre - .5) * size; // negative: past the corner's side
     return Positioned(
-      bottom: -(1 - shown) * size,
+      bottom: -(1 - showing) * size,
       left: left ? side : null,
       right: left ? null : side,
       child: Transform.rotate(
