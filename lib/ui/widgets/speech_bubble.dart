@@ -26,6 +26,7 @@ class SpeechBubble extends StatelessWidget {
     this.tailLeft = true,
     this.countdown,
     this.width,
+    this.maxLines,
   });
 
   final String text, actionLabel, reply;
@@ -37,6 +38,9 @@ class SpeechBubble extends StatelessWidget {
   /// 1 -> 0 while the bubble waits before retracting; null hides the bar.
   final Animation<double>? countdown;
   final double? width;
+
+  /// Cuts a longer message with an ellipsis (the real overlay window is small).
+  final int? maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +117,10 @@ class SpeechBubble extends StatelessWidget {
                     Expanded(
                       child: Text(
                         text,
+                        maxLines: maxLines,
+                        overflow: maxLines == null
+                            ? null
+                            : TextOverflow.ellipsis,
                         style: WjText.label.copyWith(color: fg),
                       ),
                     ),
@@ -298,18 +306,38 @@ class _PeekInState extends State<PeekIn> with SingleTickerProviderStateMixin {
     final a = CurvedAnimation(parent: _c, curve: WjCurves.peekIn);
     return AnimatedBuilder(
       animation: a,
-      builder: (context, child) {
-        final t = a.value;
-        return Transform.translate(
-          offset: Offset((widget.left ? -1 : 1) * 60 * (1 - t), 90 * (1 - t)),
-          child: Transform.rotate(
-            angle: (widget.left ? -1 : 1) * .35 * (1 - t),
-            alignment: Alignment.bottomCenter,
-            child: child,
-          ),
-        );
-      },
+      builder: (context, child) =>
+          PeekSlide(progress: a.value, left: widget.left, child: child!),
       child: widget.child,
+    );
+  }
+}
+
+/// Where a corner-peeking child is while it slides in from below-left/right:
+/// [progress] 0 is out of the corner (shifted, tilted), 1 is in place. A curve
+/// that overshoots 1 springs a little past home. Used by [PeekIn] and by the
+/// real overlay, which drives it from its own clock.
+class PeekSlide extends StatelessWidget {
+  const PeekSlide({
+    super.key,
+    required this.progress,
+    required this.child,
+    this.left = true,
+  });
+  final double progress;
+  final bool left;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final rest = 1 - progress;
+    return Transform.translate(
+      offset: Offset((left ? -1 : 1) * 60 * rest, 90 * rest),
+      child: Transform.rotate(
+        angle: (left ? -1 : 1) * .35 * rest,
+        alignment: Alignment.bottomCenter,
+        child: child,
+      ),
     );
   }
 }

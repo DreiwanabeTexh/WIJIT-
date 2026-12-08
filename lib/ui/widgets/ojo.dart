@@ -27,6 +27,13 @@ enum OjoPose {
 
   String get asset => assetForPose(assetPose);
 
+  /// The pose a request's `pose` (an [ojoPoses] name) stands for; anything
+  /// unknown is the curious peek.
+  static OjoPose fromAssetPose(String? pose) => OjoPose.values.firstWhere(
+    (p) => p.assetPose == pose,
+    orElse: () => OjoPose.curious,
+  );
+
   static OjoPose fromName(String? name) => OjoPose.values.firstWhere(
     (p) => p.name == name,
     orElse: () => OjoPose.curious,
