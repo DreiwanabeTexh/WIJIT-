@@ -186,6 +186,60 @@ void main() {
     },
   );
 
+  Future<void> walkToReady(WidgetTester tester) async {
+    await tapText(tester, 'Get started');
+    await tapText(tester, 'Continue as guest');
+    await tapText(tester, 'Nice to meet you, OJO');
+    await tapText(tester, 'Continue with 4');
+    await tapText(tester, 'Next'); // peeking already allowed
+    await tapText(tester, 'Not now');
+    await tapText(tester, 'Sounds good');
+  }
+
+  testWidgets(
+    'with peeking allowed, the last step offers "Keep OJO running" (on) and starts it',
+    (tester) async {
+      gate.hasOverlay = true;
+      await pumpApp(tester, onboarded: false);
+      await walkToReady(tester);
+      expect(find.text('Keep OJO running'), findsOneWidget);
+      expect(gate.backgroundRunning, isFalse);
+      await tapText(tester, "Let's go");
+      expect(gate.backgroundRunning, isTrue);
+      await finish(tester);
+    },
+  );
+
+  testWidgets(
+    'switching "Keep OJO running" off on the last step keeps it off',
+    (tester) async {
+      gate.hasOverlay = true;
+      await pumpApp(tester, onboarded: false);
+      await walkToReady(tester);
+      await tapLabel(tester, 'Keep OJO running after setup');
+      await tapText(tester, "Let's go");
+      expect(gate.backgroundRunning, isFalse);
+      await finish(tester);
+    },
+  );
+
+  testWidgets('without peeking allowed, the last step does not offer it', (
+    tester,
+  ) async {
+    await pumpApp(tester, onboarded: false);
+    await tapText(tester, 'Get started');
+    await tapText(tester, 'Continue as guest');
+    await tapText(tester, 'Nice to meet you, OJO');
+    await tapText(tester, 'Continue with 4');
+    await tapText(tester, 'Not now');
+    await tapText(tester, 'Not now');
+    await tapText(tester, 'Sounds good');
+    expect(find.text('Keep OJO running'), findsNothing);
+    await tapText(tester, "Let's go");
+    expect(gate.backgroundRunning, isFalse);
+    await finish(tester);
+  });
+
   testWidgets('a local profile name is greeted on the home screen', (
     tester,
   ) async {
