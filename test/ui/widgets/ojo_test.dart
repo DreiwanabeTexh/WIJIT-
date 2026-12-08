@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wijit/overlay/ojo_frames.dart';
 import 'package:wijit/overlay/ojo_poses.dart';
 import 'package:wijit/ui/theme/wj_theme.dart';
 import 'package:wijit/ui/widgets/ojo.dart';
@@ -159,6 +160,195 @@ void main() {
       await tester.pumpWidget(_host(const Ojo(pose: OjoPose.shh, float: true)));
       final img = tester.widget<Image>(find.byType(Image).last);
       expect((img.image as AssetImage).assetName, 'assets/ojo/ojo_shh.png');
+    });
+  });
+
+  frameTests();
+}
+
+/// Name of the frame OJO's picture shows right now ("idle2", "blink", ...).
+String _frame(WidgetTester tester) {
+  final img = tester.widget<Image>(find.byType(Image).last);
+  final path = (img.image as AssetImage).assetName;
+  return path.split('/').last.replaceFirst('ojo_', '').replaceAll('.png', '');
+}
+
+/// The frames shown every [step] for [total], starting from a fresh widget.
+Future<List<String>> _frames(
+  WidgetTester tester,
+  OjoPose pose, {
+  Duration total = const Duration(seconds: 12),
+  Duration step = const Duration(milliseconds: 20),
+  int seed = 4,
+  bool reduceMotion = false,
+}) async {
+  await tester.pumpWidget(const SizedBox()); // a fresh OJO every run
+  await tester.pumpWidget(
+    _host(
+      Ojo(pose: pose, float: true, frameSeed: seed),
+      reduceMotion: reduceMotion,
+    ),
+  );
+  final out = <String>[];
+  for (var t = Duration.zero; t < total; t += step) {
+    out.add(_frame(tester));
+    await tester.pump(step);
+  }
+  return out;
+}
+
+void frameTests() {
+  group('Ojo frame animation', () {
+    testWidgets('idle blinks: idle2 -> blink -> idle2, a blink lasts ~120 ms', (
+      tester,
+    ) async {
+      final f = await _frames(tester, OjoPose.neutral);
+      expect(f.first, 'idle2');
+      expect(f.toSet(), {'idle2', 'blink'});
+      final blink = f.where((n) => n == 'blink').length * 20;
+      expect(
+        blink,
+        inInclusiveRange(240, 480),
+        reason: '2 to 4 blinks of ~120',
+      );
+    });
+
+    testWidgets('same seed, same blinks; another seed, other blinks', (
+      tester,
+    ) async {
+      final a = await _frames(tester, OjoPose.neutral, seed: 1);
+      final b = await _frames(tester, OjoPose.neutral, seed: 1);
+      final c = await _frames(tester, OjoPose.neutral, seed: 2);
+      expect(a, b);
+      expect(a, isNot(c));
+    });
+
+    testWidgets('wave alternates wave_1 / wave_2, then rests on happy', (
+      tester,
+    ) async {
+      final f = await _frames(
+        tester,
+        OjoPose.wave,
+        total: const Duration(seconds: 3),
+      );
+      expect(f.toSet(), {'happy', 'wave_1', 'wave_2'});
+      expect(f.last, 'happy');
+    });
+
+    testWidgets('curious peeks and blinks', (tester) async {
+      final f = await _frames(tester, OjoPose.curious);
+      expect(f.toSet(), {'peek', 'peek_blink'});
+    });
+
+    testWidgets('sleep cycles sleepy -> sleepy2 -> sleepy3', (tester) async {
+      final f = await _frames(
+        tester,
+        OjoPose.sleep,
+        total: const Duration(seconds: 10),
+        step: const Duration(milliseconds: 100),
+      );
+      expect(f.toSet(), {'sleepy', 'sleepy2', 'sleepy3'});
+    });
+
+    testWidgets('talk speaks in bursts of talk / idle2', (tester) async {
+      final f = await _frames(
+        tester,
+        OjoPose.talk,
+        total: const Duration(seconds: 4),
+      );
+      expect(f.toSet(), {'talk', 'idle2'});
+    });
+
+    testWidgets('shh holds shh', (tester) async {
+      final f = await _frames(tester, OjoPose.shh);
+      expect(f.toSet(), {'shh'});
+    });
+
+    testWidgets('reduce motion shows the still key frame, nothing ticks', (
+      tester,
+    ) async {
+      for (final pose in OjoPose.values) {
+        final f = await _frames(
+          tester,
+          pose,
+          total: const Duration(seconds: 6),
+          step: const Duration(milliseconds: 100),
+          reduceMotion: true,
+        );
+        expect(f.toSet(), {pose.assetPose}, reason: pose.name);
+        expect(tester.hasRunningAnimations, isFalse, reason: pose.name);
+      }
+    });
+
+    testWidgets('without float OJO shows his key frame and does not tick', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(const Ojo(pose: OjoPose.neutral)));
+      await tester.pump(const Duration(seconds: 8));
+      expect(_frame(tester), 'idle');
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('a new pose restarts the schedule on the new key frame', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(const Ojo(pose: OjoPose.sleep, float: true, frameSeed: 1)),
+      );
+      await tester.pump(const Duration(milliseconds: 3500));
+      expect(_frame(tester), 'sleepy2');
+      await tester.pumpWidget(
+        _host(const Ojo(pose: OjoPose.shh, float: true, frameSeed: 1)),
+      );
+      expect(_frame(tester), 'shh');
+    });
+
+    testWidgets('the frames of the current pose are precached', (tester) async {
+      await tester.pumpWidget(
+        _host(const Ojo(pose: OjoPose.neutral, float: true, frameSeed: 1)),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await tester.pump();
+      final config = createLocalImageConfiguration(
+        tester.element(find.byType(Ojo)),
+      );
+      for (final frame in ojoFramesOf('idle')) {
+        final key = await AssetImage(assetForFrame(frame)).obtainKey(config);
+        expect(
+          PaintingBinding.instance.imageCache.containsKey(key),
+          isTrue,
+          reason: frame,
+        );
+      }
+    });
+
+    testWidgets('the picture is gapless so swaps never flicker', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(const Ojo(pose: OjoPose.neutral, float: true, frameSeed: 1)),
+      );
+      expect(
+        tester.widget<Image>(find.byType(Image).last).gaplessPlayback,
+        isTrue,
+      );
+    });
+
+    testWidgets('sleep keeps the zzz on its own frame, not over drawn ones', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const Ojo(pose: OjoPose.sleep, float: true, zzz: true, frameSeed: 1),
+        ),
+      );
+      expect(find.text('z'), findsWidgets);
+      await tester.pump(
+        const Duration(milliseconds: 3500),
+      ); // sleepy2: z's baked in
+      expect(find.text('z'), findsNothing);
     });
   });
 }

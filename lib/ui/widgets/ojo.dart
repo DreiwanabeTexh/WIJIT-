@@ -2,7 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
+import '../../overlay/ojo_frames.dart';
 import '../../overlay/ojo_poses.dart';
 import '../theme/wj_theme.dart';
 
@@ -32,9 +34,11 @@ enum OjoPose {
 }
 
 /// OJO in a square box, bottom aligned. [float] plays a small motion that
-/// matches the pose (see [_PoseMotion]), a new [bounceKey] plays one
-/// squash-and-stretch hop, [zzz] floats little z's (sleep pose). With the
-/// system's "remove animations" setting on, all of it holds still.
+/// matches the pose (see [_PoseMotion]) and swaps his picture through the
+/// pose's animation frames (blinks, waves, ... see `ojoFrameAt`), a new
+/// [bounceKey] plays one squash-and-stretch hop, [zzz] floats little z's (sleep
+/// pose). With the system's "remove animations" setting on, all of it holds
+/// still on the pose's key frame. [frameSeed] fixes the blink timing (tests).
 class Ojo extends StatefulWidget {
   const Ojo({
     super.key,
@@ -44,12 +48,16 @@ class Ojo extends StatefulWidget {
     this.bounceKey,
     this.zzz = false,
     this.shadow = true,
+    this.frameSeed,
   });
 
   final OjoPose pose;
   final double size;
   final bool float, zzz, shadow;
   final Object? bounceKey;
+
+  /// Seeds the random blink gaps; null picks a random one per OJO.
+  final int? frameSeed;
 
   @override
   State<Ojo> createState() => _OjoState();
@@ -69,13 +77,57 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
     duration: const Duration(milliseconds: 2600),
   );
 
+  /// The frame being shown. It only changes when the schedule moves on, so
+  /// only the picture rebuilds, not the whole widget.
+  late final ValueNotifier<String> _frame = ValueNotifier(
+    widget.pose.assetPose,
+  );
+  late final Ticker _frameClock = createTicker(_onFrameTick);
+  late int _seed = widget.frameSeed ?? math.Random().nextInt(1 << 20);
+
+  /// Frames with the z's already drawn in, so the code-drawn z's step aside.
+  static const _bakedZ = {'sleepy2', 'sleepy3'};
+
   bool _reduce = false, _started = false;
+
+  void _onFrameTick(Duration elapsed) {
+    final f = ojoFrameAt(widget.pose.assetPose, elapsed, seed: _seed);
+    if (f != _frame.value) _frame.value = f;
+  }
+
+  /// Starts the frame schedule from its first frame (or holds the key frame).
+  void _restartFrames({bool precache = true}) {
+    _frameClock.stop();
+    final animate = widget.float && !_reduce;
+    if (!animate) {
+      _frame.value = widget.pose.assetPose;
+      return;
+    }
+    _frame.value = ojoFrameAt(
+      widget.pose.assetPose,
+      Duration.zero,
+      seed: _seed,
+    );
+    if (precache) {
+      for (final f in ojoFramesOf(widget.pose.assetPose)) {
+        precacheImage(
+          AssetImage(assetForFrame(f)),
+          context,
+          onError: (_, _) {},
+        );
+      }
+    }
+    _frameClock.start();
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final changed = reduce != _reduce || !_started;
+    _reduce = reduce;
     _sync();
+    if (changed) _restartFrames();
     if (!_started) {
       _started = true;
       if (widget.bounceKey != null && !_reduce) _bounce.forward(from: 0);
@@ -86,6 +138,12 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
   void didUpdateWidget(Ojo old) {
     super.didUpdateWidget(old);
     _sync();
+    if (old.pose != widget.pose ||
+        old.float != widget.float ||
+        old.frameSeed != widget.frameSeed) {
+      if (widget.frameSeed != null) _seed = widget.frameSeed!;
+      _restartFrames();
+    }
     if (widget.bounceKey != null &&
         widget.bounceKey != old.bounceKey &&
         !_reduce) {
@@ -113,6 +171,8 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
     _loop.dispose();
     _bounce.dispose();
     _zzz.dispose();
+    _frameClock.dispose();
+    _frame.dispose();
     super.dispose();
   }
 
@@ -146,8 +206,10 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final s = widget.size;
-    final image = Image.asset(
-      widget.pose.asset,
+    // gaplessPlayback keeps the old frame on screen until the new one is
+    // decoded, so a swap never flashes empty.
+    Widget image(String frame) => Image.asset(
+      assetForFrame(frame),
       width: s,
       height: s,
       fit: BoxFit.contain,
@@ -186,7 +248,12 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
                     ),
                   );
                 },
-                child: widget.shadow ? _DropShadow(child: image) : image,
+                child: ValueListenableBuilder<String>(
+                  valueListenable: _frame,
+                  builder: (context, frame, _) => widget.shadow
+                      ? _DropShadow(child: image(frame))
+                      : image(frame),
+                ),
               ),
             ),
             if (widget.zzz)
@@ -195,13 +262,18 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
                 top: s * .12,
                 child: AnimatedBuilder(
                   animation: _zzz,
-                  builder: (context, _) => SizedBox(
-                    width: s * .3,
-                    height: s * .3,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [for (var i = 0; i < 3; i++) _z(i)],
-                    ),
+                  builder: (context, _) => ValueListenableBuilder<String>(
+                    valueListenable: _frame,
+                    builder: (context, frame, _) => _bakedZ.contains(frame)
+                        ? const SizedBox.shrink()
+                        : SizedBox(
+                            width: s * .3,
+                            height: s * .3,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [for (var i = 0; i < 3; i++) _z(i)],
+                            ),
+                          ),
                   ),
                 ),
               ),
