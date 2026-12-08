@@ -186,7 +186,7 @@ void main() {
       await tapText(tester, 'Continue with 4');
       expect(find.text('Can I peek in?'), findsOneWidget);
       await tapText(tester, 'Not now');
-      expect(find.text("Tell me when you're gaming"), findsOneWidget);
+      expect(find.text("Can I tell when you're gaming?"), findsOneWidget);
       await tapText(tester, 'Not now');
       await tapText(tester, 'Sounds good');
       await tapText(tester, "Let's go");
@@ -450,9 +450,9 @@ void main() {
       await tapTab(tester, 'Reminders');
       await tapText(tester, 'Add reminder');
       await tapText(tester, 'Alarm');
-      await tapText(tester, 'Next');
+      await tapText(tester, 'Next: choose a message');
       await tapText(tester, 'Save reminder');
-      expect(find.text('Yay, all set!'), findsOneWidget);
+      expect(find.text('Reminder saved'), findsOneWidget);
       final saved = (await data.reminders.getAll()).where(
         (r) => r.title == 'Alarm',
       );
