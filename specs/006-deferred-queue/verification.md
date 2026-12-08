@@ -45,6 +45,18 @@ lead pressed Home at 17:31:51; one bubble peeked ~46 s later and retracted after
 The Queue then still listed the other held nudge (stretch), as D8 says (only one comes back). Not
 confirmed: which line the bubble used (the logs don't say) and tapping its button.
 
+## 2b. Other busy states (real phone, 2026-12-08, TECNO CL8, release build 2009, Dev 1 with the lead)
+
+The phone clock was moved forward so a soft nudge came due during each state (restored after).
+- [x] **DND** on: no bubble for 95 s; DND off: OJO peeked ~33 s later.
+- [x] **Fullscreen video** (YouTube, landscape, playing): no bubble for 100 s; the Queue listed water as
+      "Suppressed: Fullscreen video"; after leaving, the welcome-back bubble "You're back! Grab a drink?" showed.
+- [x] **Call** (Messenger call, audio mode IN_COMMUNICATION): no bubble for 80 s; the Queue listed stretch
+      as "Suppressed: Active call"; after the call OJO peeked with it.
+- [x] **Tapping the button**: tapping the pill reported `actionTapped`.
+- Note for testers: moving the clock **backwards** can make a held nudge look older than the last
+  welcome-back, so it is passed over (D11) until the brain restarts. A normal clock never goes back.
+
 ## 3. Afterwards
 
 - [x] Both sections above pass → tick Milestone 2 in `ROADMAP.md` and checkpoint 7 in
