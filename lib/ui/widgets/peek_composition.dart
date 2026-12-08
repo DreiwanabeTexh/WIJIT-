@@ -45,8 +45,9 @@ class PeekComposition extends StatelessWidget {
   /// from the floor (OJO's head ends just under the tail).
   static const _bubbleInset = 40.0, _bubbleBottom = 112.0;
 
-  /// The tail's tip, as a fraction of the bubble's width from its inner... side.
-  static const _tailX = 40 / _bubbleWidth;
+  /// The tail sits past OJO's antenna (pointing at his face, not on it); the
+  /// bubble grows from, and shrinks into, the tail's tip [_tailTip] dp in.
+  static const _tailInset = 72.0, _tailTip = _tailInset + 8;
 
   final OjoPose pose;
   final bool left, float;
@@ -94,7 +95,6 @@ class PeekComposition extends StatelessWidget {
               bottom: _bubbleBottom,
               left: left ? _bubbleInset : null,
               right: left ? null : _bubbleInset,
-              width: _bubbleWidth,
               child: IgnorePointer(
                 ignoring:
                     bubbleIn < .6, // a closed or closing bubble is not a button
@@ -103,9 +103,14 @@ class PeekComposition extends StatelessWidget {
                   child: Transform.scale(
                     scale: .4 + .6 * bubbleIn,
                     // Grows from, and shrinks into, the tail's tip.
-                    alignment: Alignment((left ? -1 : 1) * (1 - 2 * _tailX), 1),
+                    alignment: left
+                        ? Alignment.bottomLeft
+                        : Alignment.bottomRight,
+                    origin: Offset(left ? _tailTip : -_tailTip, 0),
                     child: SpeechBubble(
                       width: _bubbleWidth,
+                      hug: true,
+                      tailInset: _tailInset,
                       text: text,
                       actionLabel: actionLabel,
                       tailLeft: left,
