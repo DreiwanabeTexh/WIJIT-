@@ -4,7 +4,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 
 **Status legend:** `[ ]` todo · `[~]` in progress · `[x]` done
 
-## Milestone 0: Foundations *(current)*
+## Milestone 0: Foundations
 - [x] Project scaffolding: `flutter create` ✓, drift ✓, patrol ✓ (Gradle runner + `patrol_test/app_smoke_test.dart` and `overlay_test.dart`; emulator run verified 2026-11-21, see docs/SETUP.md), Kotlin channel stub, local check script (`tool/check.ps1` / `tool/check.sh`), CI on every PR
 - [x] Spec Kit initialised (Claude + Codex) and agent skills installed
 - [x] Constitution confirmed by lead (v1.0)
@@ -30,7 +30,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - [x] 009 progressive permission onboarding (`SYSTEM_ALERT_WINDOW`, `PACKAGE_USAGE_STATS`) (explainers restyled to the Figma design in #35)
 - [x] Quick-reminder bar (`Container → Row → Columns → (Icon, Container → Text)`) (#35)
 
-## Milestone 4: Closed Campus Beta (PDF Phase 3)
+## Milestone 4: Closed Campus Beta (PDF Phase 3) *(current)*
 - [ ] Release APK build
 - [ ] Feedback form: pop-up timing, interaction rate, non-intrusiveness
 - [ ] Fixes from beta
