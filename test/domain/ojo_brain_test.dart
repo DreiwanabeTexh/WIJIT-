@@ -523,4 +523,183 @@ void main() {
       expect(gate.shownRequests, hasLength(1));
     });
   });
+
+  group('screen time (task B, D6, D7, D30)', () {
+    // 45 min of unbroken use; the phone was unlocked at 09:00.
+    ContextSnapshot using(DateTime since, {bool game = false}) =>
+        ContextSnapshot(
+          foregroundPackage: game ? 'com.example.game' : 'com.example.notes',
+          isGameLikely: game,
+          isFullscreenLandscapeVideo: false,
+          isInCall: false,
+          isDnd: false,
+          screenOnSince: since,
+        );
+    final screenLines = {
+      ...OjoDialogue.dayLines[ReminderKind.screenTime]!,
+      ...OjoDialogue.nightLines[ReminderKind.screenTime]!,
+    };
+    int screenBubbles() =>
+        gate.shownRequests.where((b) => screenLines.contains(b.text)).length;
+    Future<void> after(int minutes) async {
+      clock.advance(Duration(minutes: minutes));
+      await brain.tick();
+    }
+
+    late Reminder screen;
+    setUp(() async {
+      screen = await addSoft(ReminderKind.screenTime, interval: 45);
+      gate.phone = using(at(9));
+    });
+
+    test('not before 45 minutes, then one break bubble', () async {
+      await after(44);
+      expect(screenBubbles(), 0);
+      await after(1);
+      expect(screenBubbles(), 1);
+      expect(gate.shownRequests.single.actionLabel, 'In a bit');
+    });
+
+    test('once per session, then again after a new unlock', () async {
+      await after(45);
+      await overlay(OverlayEvent.retracted); // ignored: one retry
+      await after(15);
+      await overlay(OverlayEvent.retracted); // ignored again: gives up
+      await after(60);
+      expect(screenBubbles(), 2, reason: 'the bubble and its one retry');
+
+      gate.phone = using(clock.now()); // locked and unlocked
+      await after(44);
+      expect(screenBubbles(), 2);
+      await after(1);
+      expect(screenBubbles(), 3);
+    });
+
+    test('"In a bit" in the same session peeks again', () async {
+      await after(45);
+      await overlay(OverlayEvent.actionTapped);
+      expect(await statusOf(screen), ReminderInstanceStatus.snoozed);
+      await after(15);
+      expect(screenBubbles(), 2);
+    });
+
+    test(
+      '"In a bit", then lock and unlock: the old one is forgotten',
+      () async {
+        await after(45);
+        await overlay(OverlayEvent.actionTapped);
+        gate.phone = using(clock.now().add(const Duration(minutes: 5)));
+        await after(15);
+        expect(screenBubbles(), 1);
+        expect(await statusOf(screen), ReminderInstanceStatus.dismissed);
+      },
+    );
+
+    test('due during a game: never queued, peeks once free (D30)', () async {
+      gate.phone = using(at(9), game: true);
+      await after(45);
+      expect(screenBubbles(), 0);
+      expect(await data.deferredQueue.getPending(now: clock.now()), isEmpty);
+
+      gate.phone = using(at(9));
+      await after(1);
+      expect(screenBubbles(), 1);
+    });
+
+    test(
+      'due during a game, then a new unlock: the old one never shows',
+      () async {
+        gate.phone = using(at(9), game: true);
+        await after(45);
+        gate.phone = using(clock.now());
+        await after(1);
+        expect(screenBubbles(), 0);
+      },
+    );
+
+    test('due while the water bubble is up: peeks right after it', () async {
+      await addSoft(ReminderKind.water, interval: 45);
+      await after(45);
+      await overlay(OverlayEvent.actionTapped); // water done
+      await after(1);
+      expect(screenBubbles(), 1);
+    });
+
+    test('outside its active hours: no bubble', () async {
+      settings.value = userSettings(
+        hours: {screen.id: ActiveHours(12 * 60, 17 * 60)},
+      );
+      await after(60);
+      expect(screenBubbles(), 0);
+    });
+  });
+
+  group("held nudges wait for their active hours (task B, D31)", () {
+    // Bedtime and a custom reminder, both at 10:00, held by a game until 11:30.
+    // Timed nudges stay valid until 12:00 (D7, D23).
+    late Reminder bedtime;
+    setUp(() async {
+      bedtime = await addSoft(ReminderKind.bedtime, time: 10 * 60);
+      gate.phone = gaming;
+      clock.advance(const Duration(minutes: 60));
+      await brain.tick(); // 10:00: held
+    });
+
+    Future<void> freeTwiceAt1130() async {
+      clock.advance(const Duration(minutes: 90));
+      gate.phone = free;
+      await brain.tick();
+      clock.advance(const Duration(minutes: 1));
+      await brain.tick();
+    }
+
+    Future<bool> stillListed(Reminder r) async =>
+        (await data.deferredQueue.getPending(
+          now: clock.now(),
+        )).any((n) => n.reminderId == r.id);
+
+    test('outside its hours it does not come back and stays listed', () async {
+      settings.value = userSettings(
+        hours: {bedtime.id: ActiveHours(9 * 60, 11 * 60)},
+      );
+      await freeTwiceAt1130();
+      expect(gate.shownRequests, isEmpty);
+      expect(await stillListed(bedtime), isTrue);
+    });
+
+    test('once its hours open again it can come back', () async {
+      settings.value = userSettings(
+        hours: {bedtime.id: ActiveHours(9 * 60, 11 * 60)},
+      );
+      await freeTwiceAt1130();
+      settings.value = userSettings(
+        hours: {bedtime.id: ActiveHours(9 * 60, 12 * 60)},
+      );
+      clock.advance(const Duration(minutes: 1));
+      await brain.tick();
+      expect(gate.shownRequests, hasLength(1));
+      expect(gate.shownRequests.single.pose, 'happy');
+    });
+
+    test('another held nudge inside its hours comes back instead', () async {
+      final custom = await data.reminders.create(
+        ReminderDraft(
+          title: 'Feed the cat',
+          kind: ReminderKind.custom,
+          priority: ReminderPriority.soft,
+          scheduleType: ReminderScheduleType.dailyTime,
+          timeOfDayMinutes: 10 * 60,
+          createdAt: at(9),
+        ),
+      );
+      await brain.tick(); // still gaming: the custom one is held too
+      expect(await stillListed(custom), isTrue);
+      settings.value = userSettings(
+        hours: {bedtime.id: ActiveHours(9 * 60, 11 * 60)},
+      );
+      await freeTwiceAt1130();
+      expect(gate.shownRequests.single.text, custom.title);
+      expect(await stillListed(bedtime), isTrue);
+    });
+  });
 }

@@ -188,12 +188,26 @@ class OjoStateMachine {
       return const [];
     }
     if (reason != null) {
+      // D30: screen time is never queued; it waits, snoozed, for a free check.
+      if (_current!.kind == ReminderKind.screenTime) return const [];
       final nudge = _current!;
       _current = null;
       return [_hold(nudge, reason, HoldCause.busyPhone)];
     }
     _state = OjoState.peeking;
     return [ShowBubble(_current!)];
+  }
+
+  /// The phone was locked (or its screen-on time changed): a snoozed screen-time
+  /// nudge belongs to a session that is over, so OJO forgets it (task B, D30).
+  List<OjoEffect> endScreenSession() {
+    final nudge = _current;
+    if (_state != OjoState.snoozed || nudge?.kind != ReminderKind.screenTime) {
+      return const [];
+    }
+    _current = null;
+    _state = OjoState.idle;
+    return [DropNudge(nudge!)];
   }
 
   /// Two custom reminders are only the same type if they are the same reminder (R5).
