@@ -203,11 +203,18 @@ void main() {
   });
 
   group('exit', () {
+    test('the bubble fades after OJO has started to duck, gone by 450 ms', () {
+      final c = walker();
+      expect(c.bubbleOpacity(c.exitStart + ms(100)), 1);
+      expect(c.bubbleOpacity(c.exitStart + ms(300)), closeTo(.5, .001));
+      expect(c.bubbleOpacity(c.exitStart + ms(450)), 0);
+    });
+
     test('a walker ducks, then walks out; a riser ducks and fades', () {
       final w = walker();
       expect(w.riseProgress(w.exitStart), 1);
-      expect(w.riseProgress(w.exitStart + ms(300)), 0, reason: 'ducked');
-      expect(w.walkOutProgress(w.exitStart + ms(300)), 0);
+      expect(w.riseProgress(w.exitStart + ms(250)), 0, reason: 'ducked');
+      expect(w.walkOutProgress(w.exitStart + ms(250)), 0);
       expect(w.walkOutProgress(w.exitEnd), 1);
       final r = riser();
       expect(r.riseProgress(r.exitStart + ms(400)), 0);

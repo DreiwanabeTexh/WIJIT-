@@ -13,8 +13,9 @@
 /// - risers (peek, sleepy, shh): the bubble opens 0-450 and he rises over its
 ///   edge 350-850, then keeps to his own pose.
 ///
-/// Exit (700 ms): he ducks behind the bubble (300 ms, 400 for risers) while it
-/// shrinks and fades (350 ms); walkers then walk out of the window.
+/// Exit (700 ms): he ducks behind the bubble (250 ms, 300 for risers); the
+/// bubble shrinks and fades from 150 to 450 ms; walkers then walk out of the
+/// window.
 library;
 
 import '../ui/theme/wj_theme.dart';
@@ -49,8 +50,8 @@ class OverlayChoreography {
   static const _stepMs = 140; // one walk step
   static const _walkMs = 700, _bubbleMs = 450;
   static const _riseMs = 500, _waveFrom = 1000, _waveTo = 1800;
-  static const _duckWalkerMs = 300, _duckRiserMs = 400;
-  static const _bubbleOutMs = 350;
+  static const _duckWalkerMs = 250, _duckRiserMs = 300;
+  static const _bubbleOutFrom = 150, _bubbleOutMs = 300;
 
   final String pose;
 
@@ -105,8 +106,13 @@ class OverlayChoreography {
   double walkProgress(Duration t) => walksIn ? _span(t, 0, _walkMs) : 1;
 
   /// 0..1 over the walk out (walkers) during the exit.
-  double walkOutProgress(Duration t) =>
-      walksIn ? _span(t, exitStart.inMilliseconds + _duckWalkerMs, 400) : 0;
+  double walkOutProgress(Duration t) => walksIn
+      ? _span(
+          t,
+          exitStart.inMilliseconds + _duckWalkerMs,
+          exitLength.inMilliseconds - _duckWalkerMs,
+        )
+      : 0;
 
   /// 0..1 as the bubble opens (before the spring curve).
   double bubbleProgress(Duration t) => _span(t, _bubbleFrom, _bubbleMs);
@@ -129,17 +135,19 @@ class OverlayChoreography {
         (exitStart - _hopStart).inMicroseconds;
   }
 
+  double _bubbleOut(Duration t) =>
+      _span(t, exitStart.inMilliseconds + _bubbleOutFrom, _bubbleOutMs);
+
   double bubbleOpacity(Duration t) {
     final opening = _clamp(bubbleProgress(t) * 3);
-    final closing = 1 - _span(t, exitStart.inMilliseconds, _bubbleOutMs);
+    final closing = 1 - _bubbleOut(t);
     return opening * closing;
   }
 
   /// The bubble's scale: springs from .86 to 1, shrinks a little on the way out.
   double bubbleScale(Duration t) {
     final opening = .86 + .14 * WjCurves.springy.transform(bubbleProgress(t));
-    final closing = _span(t, exitStart.inMilliseconds, _bubbleOutMs);
-    return opening - .08 * closing;
+    return opening - .08 * _bubbleOut(t);
   }
 
   double ojoOpacity(Duration t) {
@@ -158,8 +166,9 @@ class OverlayChoreography {
     if (walksIn) {
       if (ms < _walkMs) return _step(ms);
       if (ms < _waveFrom) return 'idle2';
-      if (ms < _engageFrom)
+      if (ms < _engageFrom) {
         return (ms - _waveFrom) ~/ 200 % 2 == 0 ? 'wave_1' : 'wave_2';
+      }
     }
     return ojoFrameAt(
       pose,
