@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../app/app_controller.dart';
 import '../../theme/wj_theme.dart';
 import '../../widgets/ojo.dart';
+import '../../widgets/ojo_puppet.dart';
 import '../../widgets/wj_widgets.dart';
 
 const _lines = {
@@ -152,7 +153,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       right: 18,
                       top: 100,
                       child: IgnorePointer(
-                        child: Ojo(pose: pose, size: 140, bounceKey: pose),
+                        child: OjoPuppet(
+                          pose: pose,
+                          size: 140,
+                          bounceKey: pose,
+                        ),
                       ),
                     ),
                     Positioned(

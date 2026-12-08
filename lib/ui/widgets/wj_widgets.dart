@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../app/format.dart';
 import '../theme/wj_theme.dart';
 import 'ojo.dart';
+import 'ojo_puppet.dart';
 
 // The design's component kit (`components/ui.tsx`, `brand.tsx`, `phone.tsx`).
 
@@ -1220,7 +1221,11 @@ class EmptyState extends StatelessWidget {
               height: 176,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle),
-              child: Ojo(pose: pose, size: 140, zzz: pose == OjoPose.sleep),
+              child: OjoPuppet(
+                pose: pose,
+                size: 140,
+                zzz: pose == OjoPose.sleep,
+              ),
             ),
             const SizedBox(height: 16),
             Text(

@@ -9,6 +9,7 @@ import '../../onboarding/permission_view_model.dart';
 import '../../theme/wj_theme.dart';
 import '../../widgets/confetti.dart';
 import '../../widgets/ojo.dart';
+import '../../widgets/ojo_puppet.dart';
 import '../../widgets/speech_bubble.dart';
 import '../../widgets/wj_widgets.dart';
 import '../home_shell.dart';
@@ -415,7 +416,7 @@ class _Meet extends StatelessWidget {
               colors: [c.tint2, c.tint],
             ),
           ),
-          child: const Ojo(pose: OjoPose.wave, size: 196, float: true),
+          child: const OjoPuppet(pose: OjoPose.wave, size: 196),
         ),
         const SizedBox(height: 20),
         Text("Hi, I'm OJO!", style: WjText.display.copyWith(color: c.ink)),
@@ -499,7 +500,7 @@ class _Choose extends StatelessWidget {
                 ],
               ),
             ),
-            const Ojo(pose: OjoPose.curious, size: 84),
+            const OjoPuppet(pose: OjoPose.curious, size: 84),
           ],
         ),
         const SizedBox(height: 20),
@@ -859,7 +860,7 @@ class _PermScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Ojo(pose: OjoPose.sleep, size: 92),
+                      const OjoPuppet(pose: OjoPose.sleep, size: 92),
                     ],
                   ),
                 ),
@@ -1055,7 +1056,7 @@ class _Privacy extends StatelessWidget {
                   ),
                 ),
               ),
-              const Ojo(pose: OjoPose.neutral, size: 176, float: true),
+              const OjoPuppet(pose: OjoPose.neutral, size: 176),
               Positioned(
                 right: 8,
                 bottom: 12,
@@ -1205,7 +1206,7 @@ class _ReadyState extends State<_Ready> {
                               ),
                             ),
                             const Confetti(),
-                            const Ojo(
+                            const OjoPuppet(
                               pose: OjoPose.wave,
                               size: 210,
                               bounceKey: 'ready',

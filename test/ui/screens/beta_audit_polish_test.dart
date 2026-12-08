@@ -13,7 +13,6 @@ import 'package:wijit/platform/fake_context_gate.dart';
 import 'package:wijit/platform/fake_installed_apps.dart';
 import 'package:wijit/platform/installed_app.dart';
 import 'package:wijit/ui/app/ui_prefs.dart';
-import 'package:wijit/ui/widgets/ojo.dart';
 import 'package:wijit/ui/widgets/ojo_puppet.dart';
 import 'package:wijit/ui/widgets/wj_widgets.dart';
 
@@ -257,7 +256,7 @@ void main() {
       await tapText(tester, 'Get started');
       expect(find.text('Join OJO in the corner.'), findsOneWidget);
       final text = tester.getRect(find.text('Join OJO in the corner.'));
-      final ojo = tester.getRect(find.byType(Ojo));
+      final ojo = tester.getRect(find.byType(OjoPuppet));
       expect(text.right, lessThan(ojo.left));
       expect(tester.takeException(), isNull);
     });
@@ -272,7 +271,16 @@ void main() {
             w is Text && w.style?.fontSize == 15 && w.style?.height == 20 / 15,
       );
       for (var i = 0; i < 8; i++) {
-        final ojo = tester.getRect(find.byType(OjoPuppet).first);
+        // What can be tapped is his figure (not the empty corners of his
+        // picture, which reach over the words).
+        final ojo = tester.getRect(
+          find
+              .ancestor(
+                of: find.byType(OjoPuppet).first,
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        );
         final bubbleRight = tester.getRect(bubbleText.first).right + 14;
         expect(bubbleRight, lessThanOrEqualTo(ojo.left));
         await tester.tap(
