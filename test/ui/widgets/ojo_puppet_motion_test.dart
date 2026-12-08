@@ -244,11 +244,13 @@ void main() {
   });
 
   group('shh', () {
-    test('raises an arm to the mouth and holds it, in front of the face', () {
+    test('hushes with a lean, arms resting (no arm across the face)', () {
       final f = puppetFrameAt(OjoPose.shh, ms(1800));
-      expect(f.shhArmFront, isTrue);
-      expect(f.armLDeg, greaterThan(60));
-      expect(puppetFrameAt(OjoPose.neutral, ms(1800)).shhArmFront, isFalse);
+      final rest = puppetFrameAt(OjoPose.neutral, ms(1800));
+      expect(f.armLDeg, rest.armLDeg);
+      expect(f.armLDy, 0);
+      expect(f.headDeg, lessThan(0));
+      expect(f.mouth, PuppetMouth.o);
     });
   });
 
@@ -269,7 +271,6 @@ void main() {
         expect(f.antennaDeg, 0);
         expect(f.headDeg, 0);
         expect(f.armRDx, 0);
-        expect(f.shhArmFront, isFalse);
         expect(f.eyeOpen, 1);
         expect(f.mouth, isNot(PuppetMouth.talk));
       }
@@ -290,15 +291,13 @@ void main() {
   });
 
   group('changing mood', () {
-    test('blends the moving values, and keeps a raised arm in front', () {
-      final a = puppetFrameAt(OjoPose.shh, ms(3000));
+    test('blends the moving values', () {
+      final a = puppetFrameAt(OjoPose.wave, ms(1600));
       final b = puppetFrameAt(OjoPose.neutral, ms(10));
-      expect(PuppetFrame.lerp(a, b, 0).armLDeg, a.armLDeg);
-      expect(PuppetFrame.lerp(a, b, 1).armLDeg, b.armLDeg);
+      expect(PuppetFrame.lerp(a, b, 0).armRDeg, a.armRDeg);
+      expect(PuppetFrame.lerp(a, b, 1).armRDeg, b.armRDeg);
       final mid = PuppetFrame.lerp(a, b, .5);
-      expect(mid.armLDeg, closeTo((a.armLDeg + b.armLDeg) / 2, 1e-9));
-      expect(mid.shhArmFront, isTrue, reason: 'arm passes in front, no pop');
-      expect(PuppetFrame.lerp(a, b, 1).shhArmFront, isFalse);
+      expect(mid.armRDeg, closeTo((a.armRDeg + b.armRDeg) / 2, 1e-9));
     });
 
     test('faces switch at the half way point', () {

@@ -205,7 +205,6 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
     armRDeg: f.armRDeg,
     armRDx: f.armRDx,
     armRDy: f.armRDy,
-    shhArmFront: f.shhArmFront,
   );
 }
 
@@ -305,7 +304,7 @@ class _Figure extends StatelessWidget {
           scaleY: 1 + .03 * f.breath,
           around: Alignment.bottomCenter,
         ),
-        if (!f.shhArmFront) _arm(true),
+        _arm(true),
         _arm(false),
         Positioned.fill(
           child: Transform(
@@ -332,8 +331,6 @@ class _Figure extends StatelessWidget {
             ),
           ),
         ),
-        // The shh arm passes in front of the face.
-        if (f.shhArmFront) _arm(true),
       ],
     );
   }
