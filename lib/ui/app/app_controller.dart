@@ -224,6 +224,7 @@ class AppController extends ChangeNotifier {
           text: line ?? type.info.lines[prefs.tone]!,
           actionLabel: type.info.pill,
           corner: corner,
+          retractSeconds: _models?.hub.settings.retractSeconds,
         ),
       );
       return null;

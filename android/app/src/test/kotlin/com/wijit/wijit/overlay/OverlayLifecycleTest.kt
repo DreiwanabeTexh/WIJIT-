@@ -136,4 +136,63 @@ class OverlayLifecycleTest {
         assertFalse(l.isShowing)
         assertEquals(listOf(EndReason.RETRACTED), ended)
     }
+
+    @Test
+    fun eachShowUsesTheRetractTimeAskedForThatBubble() {
+        val l = lifecycle()
+        l.show(requestedRetractMs = 9_000)
+        assertEquals(9_000L, l.retractMs)
+        scheduler.advance(8_999)
+        assertTrue(l.isShowing)
+        scheduler.advance(1)
+        assertFalse(l.isShowing)
+        assertEquals(listOf(EndReason.RETRACTED), ended)
+
+        l.show(requestedRetractMs = 12_000) // the next bubble: the slider moved
+        scheduler.advance(11_999)
+        assertTrue(l.isShowing)
+        scheduler.advance(1)
+        assertFalse(l.isShowing)
+    }
+
+    @Test
+    fun anAskedRetractTimeIsClampedIntoTheWindow() {
+        val l = lifecycle()
+        l.show(requestedRetractMs = 500)
+        assertEquals(8_000L, l.retractMs)
+        l.show(requestedRetractMs = 600_000)
+        assertEquals(12_000L, l.retractMs)
+        scheduler.advance(12_000)
+        assertFalse(l.isShowing)
+    }
+
+    @Test
+    fun showWithoutAnAskedTimeUsesTheConstructorDefault() {
+        val l = lifecycle(requestedMs = 11_000)
+        l.show()
+        assertEquals(11_000L, l.retractMs)
+    }
+
+    @Test
+    fun theRetractTimeComesFromTheRequestInSeconds() {
+        assertEquals(9_000L, OverlayLifecycle.retractMsFrom(mapOf("retractSeconds" to 9)))
+        assertEquals(12_000L, OverlayLifecycle.retractMsFrom(mapOf("retractSeconds" to 12L)))
+        assertEquals(11_000L, OverlayLifecycle.retractMsFrom(mapOf("retractSeconds" to 11.0)))
+    }
+
+    @Test
+    fun aMissingOrOddRetractValueFallsBackToTheDefault() {
+        val d = OverlayLifecycle.DEFAULT_RETRACT_MS
+        assertEquals(d, OverlayLifecycle.retractMsFrom(emptyMap()))
+        assertEquals(d, OverlayLifecycle.retractMsFrom(mapOf("retractSeconds" to null)))
+        assertEquals(d, OverlayLifecycle.retractMsFrom(mapOf("retractSeconds" to "soon")))
+    }
+
+    @Test
+    fun anOutOfRangeRetractValueInTheRequestIsClamped() {
+        assertEquals(8_000L, OverlayLifecycle.retractMsFrom(mapOf("retractSeconds" to 1)))
+        assertEquals(12_000L, OverlayLifecycle.retractMsFrom(mapOf("retractSeconds" to 600)))
+        assertEquals(8_000L, OverlayLifecycle.retractMsFrom(mapOf("retractSeconds" to -3)))
+        assertEquals(12_000L, OverlayLifecycle.retractMsFrom(mapOf("retractSeconds" to Long.MAX_VALUE)))
+    }
 }
