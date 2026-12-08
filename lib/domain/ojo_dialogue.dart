@@ -121,11 +121,20 @@ class OjoDialogue {
   }
 
   String _line(OjoNudge nudge, DateTime now, NudgeTone tone) {
-    if (nudge.kind == ReminderKind.custom) return nudge.title;
-    final pools = _pools(nudge, now, tone);
+    final mine = nudge.message.trim();
+    if (nudge.kind == ReminderKind.custom) {
+      return mine.isEmpty ? nudge.title : mine;
+    }
+    final pool = _pools(nudge, now, tone)[nudge.kind]!;
+    // The user's line joins the pool by day in cheerful and chill (D32).
+    final mixIn =
+        mine.isNotEmpty &&
+        tone != NudgeTone.minimal &&
+        !nudge.welcomeBack &&
+        !isNight(now);
     final last = _lastLine[nudge.kind];
     final choices = [
-      for (final line in pools[nudge.kind]!)
+      for (final line in {...pool, if (mixIn) mine})
         if (line != last) line,
     ];
     return _lastLine[nudge.kind] = choices[_random.nextInt(choices.length)];

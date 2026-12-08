@@ -151,6 +151,7 @@ class OjoBrain {
       reminderId: winner.reminderId,
       kind: kindOf[winner.reminderId] ?? ReminderKind.custom,
       title: winner.title,
+      message: winner.message,
       welcomeBack: true,
       instanceId: winner.instanceId,
     );
@@ -178,6 +179,7 @@ class OjoBrain {
         reminderId: nudge.reminderId,
         instanceId: nudge.instanceId,
         title: nudge.title,
+        message: nudge.message,
         reason: reason,
         queuedAt: now,
         expiresAt: expiry,
@@ -258,6 +260,7 @@ class OjoBrain {
           reminderId: reminder.id,
           kind: reminder.kind,
           title: reminder.title,
+          message: reminder.message,
           instanceId: instance.id,
         );
         await _perform(_machine.nudgeDue(nudge, reason));

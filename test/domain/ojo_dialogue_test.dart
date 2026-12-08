@@ -15,9 +15,15 @@ const corner = OverlayCorner.bottomRight;
 OjoNudge nudge(
   ReminderKind kind, {
   String title = 'x',
+  String message = '',
   bool welcomeBack = false,
-}) =>
-    OjoNudge(reminderId: 1, kind: kind, title: title, welcomeBack: welcomeBack);
+}) => OjoNudge(
+  reminderId: 1,
+  kind: kind,
+  title: title,
+  message: message,
+  welcomeBack: welcomeBack,
+);
 
 const lineKinds = [
   ReminderKind.water,
@@ -323,6 +329,92 @@ void main() {
 
     test('with no pick the pose table applies', () {
       expect(pose(nudge(ReminderKind.water), day, null), 'peek');
+    });
+  });
+
+  group("the user's line, \"What OJO says\" (task D, D32)", () {
+    const mine = 'Had some water lately?';
+
+    /// Every line OJO picks for [n] in [count] bubbles in a row.
+    Set<String> linesSeen(
+      OjoNudge n,
+      DateTime when, {
+      NudgeTone tone = NudgeTone.cheerful,
+      int count = 40,
+    }) => {
+      for (var i = 0; i < count; i++)
+        dialogue.bubbleFor(n, when, corner, tone: tone).text,
+    };
+
+    test('by day in cheerful it rotates in with the day lines', () {
+      final seen = linesSeen(nudge(ReminderKind.water, message: mine), day);
+      expect(seen, {...OjoDialogue.dayLines[ReminderKind.water]!, mine});
+    });
+
+    test('by day in chill it rotates in with the calm lines', () {
+      final seen = linesSeen(
+        nudge(ReminderKind.water, message: mine),
+        day,
+        tone: NudgeTone.chill,
+      );
+      expect(seen, {...OjoDialogue.nightLines[ReminderKind.water]!, mine});
+    });
+
+    test('it is never shown twice in a row (D2)', () {
+      final n = nudge(ReminderKind.water, message: mine);
+      var last = '';
+      for (var i = 0; i < 40; i++) {
+        final text = dialogue.bubbleFor(n, day, corner).text;
+        expect(text, isNot(last));
+        last = text;
+      }
+    });
+
+    test('at night, for welcome back and in minimal, only OJO speaks', () {
+      final n = nudge(ReminderKind.water, message: mine);
+      expect(linesSeen(n, night), isNot(contains(mine)), reason: 'night');
+      expect(
+        linesSeen(
+          nudge(ReminderKind.water, message: mine, welcomeBack: true),
+          day,
+        ),
+        isNot(contains(mine)),
+        reason: 'welcome back',
+      );
+      expect(
+        linesSeen(n, day, tone: NudgeTone.minimal),
+        isNot(contains(mine)),
+        reason: 'minimal',
+      );
+    });
+
+    test('a blank line adds nothing to the pool', () {
+      final seen = linesSeen(nudge(ReminderKind.water, message: '  '), day);
+      expect(seen, OjoDialogue.dayLines[ReminderKind.water]!.toSet());
+    });
+
+    test('a custom reminder says its line, or its title when blank', () {
+      expect(
+        dialogue
+            .bubbleFor(
+              nudge(
+                ReminderKind.custom,
+                title: 'Cat',
+                message: 'Feed Mingming!',
+              ),
+              night,
+              corner,
+              tone: NudgeTone.minimal,
+            )
+            .text,
+        'Feed Mingming!',
+      );
+      expect(
+        dialogue
+            .bubbleFor(nudge(ReminderKind.custom, title: 'Cat'), day, corner)
+            .text,
+        'Cat',
+      );
     });
   });
 }

@@ -238,6 +238,16 @@ Each entry gives the decision, the options considered, and why.
   that is inside its hours may come back instead.
 - **Why:** the user's hours always win, and nothing is thrown away early.
 
+### D32. The user's "What OJO says" line is mixed into the pool
+- **Options:** mix it into the pool · it always wins by day · it always wins (all tones, day and night).
+- **Chosen:** in cheerful and chill, by day, the user's line (`Reminder.message`) joins that type's pool
+  and rotates with OJO's lines (never twice in a row, D2). At night, for welcome back and in minimal,
+  only OJO's pools are used. A custom reminder says its line, or its title when the line is blank, in
+  every tone and at any time.
+- **Why:** every reminder already has a line (the editor pre-fills the first preset, and the seeded
+  reminders have one), so "the user's line wins" would hide OJO's lines almost all the time. Mixing it
+  in means the pick is heard often and OJO still varies.
+
 ## Agreements and hand-offs (checkpoint 1)
 - **Assets 2** agreed the pose mapping in `dev2-state-diagram.md` (2026-12-07). The pose keys stay
   `idle, peek, talk, happy, sleepy, shh`.
