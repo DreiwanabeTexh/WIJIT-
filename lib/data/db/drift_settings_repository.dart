@@ -13,8 +13,6 @@ class DriftSettingsRepository implements SettingsRepository {
   static const _kOverlayCorner = 'overlay_corner';
   static const _kRetractSeconds = 'retract_seconds';
   static const _kDefaultSnoozeMinutes = 'default_snooze_minutes';
-  static const _kHardRemindersBypassDnd = 'hard_reminders_bypass_dnd';
-  static const _kBackgroundModeEnabled = 'background_mode_enabled';
 
   @override
   Future<AppSettings> getSettings() async {
@@ -45,20 +43,10 @@ class DriftSettingsRepository implements SettingsRepository {
         ? snoozeParsed
         : defaults.defaultSnoozeMinutes;
 
-    final bypassDnd = map[_kHardRemindersBypassDnd] == null
-        ? defaults.hardRemindersBypassDnd
-        : map[_kHardRemindersBypassDnd] == 'true';
-
-    final backgroundEnabled = map[_kBackgroundModeEnabled] == null
-        ? defaults.backgroundModeEnabled
-        : map[_kBackgroundModeEnabled] == 'true';
-
     return AppSettings(
       overlayCorner: overlayCorner,
       retractSeconds: retractSeconds,
       defaultSnoozeMinutes: defaultSnoozeMinutes,
-      hardRemindersBypassDnd: bypassDnd,
-      backgroundModeEnabled: backgroundEnabled,
     );
   }
 
@@ -69,8 +57,6 @@ class DriftSettingsRepository implements SettingsRepository {
         _kOverlayCorner: settings.overlayCorner.name,
         _kRetractSeconds: settings.retractSeconds.toString(),
         _kDefaultSnoozeMinutes: settings.defaultSnoozeMinutes.toString(),
-        _kHardRemindersBypassDnd: settings.hardRemindersBypassDnd.toString(),
-        _kBackgroundModeEnabled: settings.backgroundModeEnabled.toString(),
       };
       for (final entry in entries.entries) {
         await _db

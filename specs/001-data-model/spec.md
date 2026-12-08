@@ -115,7 +115,7 @@ Because the app screen and the background keep-watch service run in two separate
 - **Medication**: A scheduled medication record with name, dosage, optional notes, daily dose times, repeat weekdays, enabled flag, last-taken timestamp, and timestamps.
 - **Schedule Event**: A user event or birthday with title, description, event date/time, birthday flag, all-day flag, yearly recurrence flag, lead-time reminder minutes, enabled flag, and timestamps.
 - **Quiet App**: A user-configured app blocklist entry (package identifier, display name, added timestamp) during which OJO suppresses soft nudges.
-- **App Settings**: Typed local preferences including preferred bottom corner (left/right), overlay retract duration (8–12 s), default snooze length, hard-reminder DND bypass preference, and opt-in background mode flag.
+- **App Settings**: Typed local preferences including preferred bottom corner (left/right), overlay retract duration (8–12 s), and default snooze length (schema v3 removed the unused hard-reminder DND bypass and background-mode flags; hard reminders always bypass DND per D9 and background mode state lives natively in `ContextGate`).
 
 ## Success Criteria *(mandatory)*
 
