@@ -27,7 +27,16 @@ class SpeechBubble extends StatelessWidget {
     this.countdown,
     this.width,
     this.maxLines,
+    this.hug = false,
+    this.tailInset = 32,
   });
+
+  /// Over other apps there is nothing to blur, so the bubble is solid and
+  /// only as wide as its words ([width] is then the maximum).
+  final bool hug;
+
+  /// Distance of the tail from the bubble's corner side.
+  final double tailInset;
 
   final String text, actionLabel, reply;
   final VoidCallback? onAction;
@@ -45,7 +54,9 @@ class SpeechBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.wj;
-    final bg = prominent ? WjColors.purple.withValues(alpha: .92) : c.glass;
+    final bg = prominent
+        ? WjColors.purple.withValues(alpha: .92)
+        : (hug ? c.surface : c.glass);
     final fg = prominent ? Colors.white : c.ink;
     final ring = prominent
         ? Colors.white.withValues(alpha: .25)
@@ -113,8 +124,10 @@ class SpeechBubble extends StatelessWidget {
                   10,
                 ),
                 child: Row(
+                  mainAxisSize: hug ? MainAxisSize.min : MainAxisSize.max,
                   children: [
-                    Expanded(
+                    Flexible(
+                      fit: hug ? FlexFit.loose : FlexFit.tight,
                       child: Text(
                         text,
                         maxLines: maxLines,
@@ -144,16 +157,19 @@ class SpeechBubble extends StatelessWidget {
             ],
           );
 
-    return SizedBox(
-      width: width ?? (prominent ? 268 : 252),
+    final box = hug
+        ? BoxConstraints(maxWidth: width ?? 252)
+        : BoxConstraints.tightFor(width: width ?? (prominent ? 268 : 252));
+    return ConstrainedBox(
+      constraints: box,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           // Tail (a rotated rounded square under the bubble).
           Positioned(
             bottom: -7,
-            left: tailLeft ? 32 : null,
-            right: tailLeft ? null : 32,
+            left: tailLeft ? tailInset : null,
+            right: tailLeft ? null : tailInset,
             child: Transform.rotate(
               angle: .785,
               child: Container(
