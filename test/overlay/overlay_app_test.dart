@@ -331,7 +331,7 @@ void main() {
     await tester.pump();
     final context = tester.element(find.byType(PeekComposition));
     final config = createLocalImageConfiguration(context);
-    for (final f in ['happy', 'wave_1', 'wave_2']) {
+    for (final f in ojoFramesOf('happy')) {
       final key = await AssetImage(assetForFrame(f)).obtainKey(config);
       expect(
         PaintingBinding.instance.imageCache.containsKey(key),

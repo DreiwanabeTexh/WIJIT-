@@ -9,17 +9,11 @@ library;
 import 'ojo_poses.dart';
 
 /// Frames that are not a pose of their own (they only exist for animation).
-const ojoExtraFrames = [
-  'idle2',
-  'blink',
-  'peek_blink',
-  'sleepy2',
-  'sleepy3',
-  'walk_1',
-  'walk_2',
-  'wave_1',
-  'wave_2',
-];
+///
+/// Only blink frames: they change the eyes alone. Swapping between two
+/// different full drawings (waves, talking, dozing) looked like OJO glitching
+/// on a real phone, so those poses hold one picture and move smoothly instead.
+const ojoExtraFrames = ['idle2', 'blink', 'peek_blink'];
 
 /// Every picture bundled for OJO: the key frames plus the extras.
 const ojoAllFrames = [...ojoPoses, ...ojoExtraFrames];
@@ -37,9 +31,6 @@ const ojoBlinkLength = Duration(milliseconds: 120);
 List<String> ojoFramesOf(String pose) => switch (pose) {
   'idle' => ['idle2', 'blink'],
   'peek' => ['peek', 'peek_blink'],
-  'happy' => ['happy', 'wave_1', 'wave_2'],
-  'sleepy' => ['sleepy', 'sleepy2', 'sleepy3'],
-  'talk' => ['talk', 'idle2'],
   _ => [pose],
 };
 
@@ -48,12 +39,8 @@ List<String> ojoFramesOf(String pose) => switch (pose) {
 ///
 /// - idle: stands on `idle2`, blinks for 120 ms every 2.5 to 5 s.
 /// - peek: the same, with `peek` and `peek_blink`.
-/// - happy: waves (`wave_1`, `wave_2` twice) over the first second of a 4.4 s
-///   loop, then rests on `happy`.
-/// - sleepy: `sleepy`, `sleepy2`, `sleepy3`, 3 s each.
-/// - talk: a 1.5 s burst alternating `talk` and `idle2`, then rests on `talk`,
-///   in a 3.2 s loop.
-/// - shh (and any unknown pose): holds its own picture.
+/// - every other pose (happy, sleepy, talk, shh, unknown) holds its own
+///   picture; its motion comes from the widget's smooth transforms.
 String ojoFrameAt(String pose, Duration elapsed, {int seed = 0}) {
   final t = elapsed.inMilliseconds < 0 ? 0 : elapsed.inMilliseconds;
   switch (pose) {
@@ -61,16 +48,6 @@ String ojoFrameAt(String pose, Duration elapsed, {int seed = 0}) {
       return _blinking(t, seed, 'idle2', 'blink');
     case 'peek':
       return _blinking(t, seed, 'peek', 'peek_blink');
-    case 'happy':
-      final p = t % 4400;
-      if (p < 200 || p >= 1000) return 'happy';
-      return (p - 200) ~/ 200 % 2 == 0 ? 'wave_1' : 'wave_2';
-    case 'sleepy':
-      return const ['sleepy', 'sleepy2', 'sleepy3'][t % 9000 ~/ 3000];
-    case 'talk':
-      final p = t % 3200;
-      if (p >= 1500) return 'talk';
-      return p % 300 < 170 ? 'talk' : 'idle2';
     default:
       return pose;
   }

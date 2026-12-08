@@ -36,7 +36,6 @@ void main() {
         expect(assetForFrame(pose), 'assets/ojo/ojo_$pose.png');
       }
       expect(assetForFrame('blink'), 'assets/ojo/frames/ojo_blink.png');
-      expect(assetForFrame('walk_1'), 'assets/ojo/frames/ojo_walk_1.png');
     });
   });
 
@@ -88,44 +87,17 @@ void main() {
       expect(seen('peek'), {'peek', 'peek_blink'});
     });
 
-    test(
-      'happy: waves wave_1 / wave_2 a couple of times, then rests on happy',
-      () {
-        expect(ojoFrameAt('happy', ms(100)), 'happy');
-        expect(ojoFrameAt('happy', ms(300)), 'wave_1');
-        expect(ojoFrameAt('happy', ms(500)), 'wave_2');
-        expect(ojoFrameAt('happy', ms(700)), 'wave_1');
-        expect(ojoFrameAt('happy', ms(900)), 'wave_2');
-        expect(ojoFrameAt('happy', ms(1200)), 'happy');
-        expect(ojoFrameAt('happy', ms(4000)), 'happy');
-        expect(ojoFrameAt('happy', ms(4400 + 300)), 'wave_1', reason: 'loops');
-      },
-    );
-
-    test('sleepy: slow cycle sleepy, sleepy2, sleepy3', () {
-      expect(ojoFrameAt('sleepy', ms(0)), 'sleepy');
-      expect(ojoFrameAt('sleepy', ms(2900)), 'sleepy');
-      expect(ojoFrameAt('sleepy', ms(3100)), 'sleepy2');
-      expect(ojoFrameAt('sleepy', ms(6100)), 'sleepy3');
-      expect(ojoFrameAt('sleepy', ms(9100)), 'sleepy', reason: 'loops');
+    // Swapping between two different full drawings (wave_1/wave_2, talk/idle2,
+    // sleepy/sleepy2) looked like OJO glitching on a real phone. Only blinks,
+    // which change the eyes alone, swap pictures; the rest is smooth motion.
+    test('happy, sleepy and talk hold their own picture (no body swaps)', () {
+      for (final pose in ['happy', 'sleepy', 'talk']) {
+        expect(seen(pose), {pose}, reason: pose);
+      }
     });
 
-    test('talk: talk / idle2 alternate in short bursts, then rest on talk', () {
-      final burst = [
-        for (var t = 0; t < 1500; t += 10) ojoFrameAt('talk', ms(t)),
-      ];
-      expect(burst.toSet(), {'talk', 'idle2'});
-      final changes = [
-        for (var i = 1; i < burst.length; i++)
-          if (burst[i] != burst[i - 1]) i,
-      ];
-      expect(changes.length, greaterThan(5), reason: 'speaks in several beats');
-      expect(ojoFrameAt('talk', ms(2500)), 'talk');
-      expect(
-        ojoFrameAt('talk', ms(3200)),
-        'talk',
-        reason: 'loops at its start',
-      );
+    test('the only swaps are blinks', () {
+      expect(ojoExtraFrames, ['idle2', 'blink', 'peek_blink']);
     });
 
     test('shh: holds shh', () {
