@@ -51,6 +51,14 @@ class _WithProps extends CachingAssetBundle {
       : rootBundle.load(key);
 }
 
+/// An asset bundle that does not have the prop pictures.
+class _WithoutProps extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async => key.contains('/props/')
+      ? throw FlutterError('no such asset: $key')
+      : rootBundle.load(key);
+}
+
 Widget hostWithArt(Widget child, {bool reduceMotion = false}) =>
     DefaultAssetBundle(
       bundle: _WithProps(),
@@ -296,10 +304,48 @@ void main() {
       expect(puppetPropArt[PuppetProp.phone]!.file, 'phone.webp');
     });
 
+    test('the art is bundled and matches the manifest', () {
+      expect(
+        File('pubspec.yaml').readAsStringSync(),
+        contains('assets/ojo/puppet/props/'),
+      );
+      final manifest =
+          jsonDecode(
+                File(
+                  'assets/ojo/puppet/props/props_manifest.json',
+                ).readAsStringSync(),
+              )
+              as Map<String, Object?>;
+      expect(manifest['scale'], puppetScale);
+      final props = manifest['props']! as Map<String, Object?>;
+      for (final p in PuppetProp.values) {
+        final m = props[p.name]! as Map<String, Object?>;
+        final art = puppetPropArt[p]!;
+        expect(File(art.asset).existsSync(), isTrue, reason: art.asset);
+        expect(m['file'], art.file);
+        expect(m['w'], art.width);
+        expect(m['h'], art.height);
+        expect(m['gripLocal'], [art.gripX, art.gripY]);
+      }
+    });
+
+    testWidgets('the real art is drawn from the app bundle', (tester) async {
+      await tester.pumpWidget(
+        host(const OjoPuppet(frameSeed: 1, prop: PuppetProp.cup)),
+      );
+      await settleArt(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(part('props/cup'), findsOneWidget);
+      expect(rightArmTurn(tester), closeTo(puppetHoldDeg, 3));
+    });
+
     testWidgets('a prop without bundled art is not drawn and the arm stays '
         'down', (tester) async {
       await tester.pumpWidget(
-        host(const OjoPuppet(frameSeed: 1, prop: PuppetProp.cup)),
+        DefaultAssetBundle(
+          bundle: _WithoutProps(),
+          child: host(const OjoPuppet(frameSeed: 1, prop: PuppetProp.cup)),
+        ),
       );
       await settleArt(tester);
       await tester.pump(const Duration(seconds: 1));

@@ -77,6 +77,7 @@ flutter:
     - assets/ojo/
     - assets/ojo/frames/
     - assets/ojo/puppet/
+    - assets/ojo/puppet/props/
     - assets/brand/
 
   # Concert One for display and Barlow Semi Condensed for body text (OFL).
