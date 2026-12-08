@@ -261,13 +261,12 @@ class PuppetPropArt {
   String get asset => 'assets/ojo/puppet/props/$file';
 }
 
-/// The props' pictures. The sizes and grips are the planned ones; when the art
-/// is delivered, `props/props_manifest.json` holds the final numbers to copy
-/// here. A prop whose picture is not bundled is simply not drawn (and OJO keeps
-/// his arm down), see `OjoPuppet`.
+/// The props' pictures, copied from `props/props_manifest.json` (scale 0.36,
+/// `gripLocal` is the grip). A prop whose picture is not bundled is simply not
+/// drawn (and OJO keeps his arm down), see `OjoPuppet`.
 const puppetPropArt = <PuppetProp, PuppetPropArt>{
-  PuppetProp.cup: PuppetPropArt('cup.webp', 56, 70, 28, 46),
-  PuppetProp.phone: PuppetPropArt('phone.webp', 42, 76, 21, 50),
+  PuppetProp.cup: PuppetPropArt('cup.webp', 51, 70, 24.48, 43.4),
+  PuppetProp.phone: PuppetPropArt('phone.webp', 46, 72, 22.08, 43.2),
 };
 
 /// The middle of the right paw in [puppetArmRight]'s own pixels (where a prop
