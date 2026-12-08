@@ -31,7 +31,6 @@ class PuppetFrame {
     this.armRDeg = _restArmR,
     this.armRDx = 0,
     this.armRDy = 0,
-    this.shhArmFront = false,
   });
 
   final PuppetEyes eyes;
@@ -46,11 +45,8 @@ class PuppetFrame {
   final double headDy, headDeg, antennaDeg;
   final double armLDeg, armLDx, armLDy, armRDeg, armRDx, armRDy;
 
-  /// The left arm is drawn over the face (the shh gesture).
-  final bool shhArmFront;
-
   /// [a] turning into [b] ([f] 0 to 1): every moving value blends; the face
-  /// pictures switch halfway; a raised arm stays in front until the end.
+  /// pictures switch halfway.
   factory PuppetFrame.lerp(PuppetFrame a, PuppetFrame b, double f) {
     if (f <= 0) return a;
     if (f >= 1) return b;
@@ -70,7 +66,6 @@ class PuppetFrame {
       armRDeg: m(a.armRDeg, b.armRDeg),
       armRDx: m(a.armRDx, b.armRDx),
       armRDy: m(a.armRDy, b.armRDy),
-      shhArmFront: a.shhArmFront || b.shhArmFront,
     );
   }
 }
@@ -223,7 +218,6 @@ PuppetFrame puppetFrameAt(OjoPose pose, Duration elapsed, {int seed = 0}) {
   var mouth = _staticMouth(pose);
   var armLDeg = _restArmL, armLDx = 0.0, armLDy = 0.0;
   var armRDeg = _restArmR, armRDx = 0.0, armRDy = 0.0;
-  var shhFront = false;
 
   switch (pose) {
     case OjoPose.wave:
@@ -235,14 +229,9 @@ PuppetFrame puppetFrameAt(OjoPose pose, Duration elapsed, {int seed = 0}) {
       mouth = _talkMouthAt(ms);
       // A small nod on the rhythm of the phrase.
       headDy -= 5 * _breath(t, puppetTalkLoop.inMilliseconds / 2000);
-    case OjoPose.shh:
-      final lift = _ease(t / 1.0);
-      final sway = _s(t, 3.4, 1);
-      armLDeg = _lerp(_restArmL, 132, lift) + 2 * lift * sway;
-      armLDx = 64 * lift;
-      armLDy = -62 * lift;
-      shhFront = lift > .05;
-    case OjoPose.neutral || OjoPose.curious || OjoPose.sleep:
+    // shh is a hush, not a gesture: the rig's arm can't reach the mouth
+    // without crossing the face, so OJO just leans in with a small round mouth.
+    case OjoPose.neutral || OjoPose.curious || OjoPose.sleep || OjoPose.shh:
       break;
   }
 
@@ -260,7 +249,6 @@ PuppetFrame puppetFrameAt(OjoPose pose, Duration elapsed, {int seed = 0}) {
     armRDeg: armRDeg,
     armRDx: armRDx,
     armRDy: armRDy,
-    shhArmFront: shhFront,
   );
 }
 
