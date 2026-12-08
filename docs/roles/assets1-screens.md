@@ -35,11 +35,12 @@ Keep these recognisable in code:
 Then the same for the quick-reminder bar and the notes, alarm, timer, meds and events screens (spec 008 screens, number 008) and the permission explanation screens (spec 009 screens, number 009; coordinate with Dev 1 so you do not create two specs with the same number: write your part as a section in Dev 1's 009 spec instead). **Spec numbers must match `ROADMAP.md`.** Spec Kit auto-numbers specs, and parallel branches would all become `001`. Always tell it the number explicitly (for example "use feature number 004 and short name context-gate"; the script supports `-Number`).
 
 ## Checkpoints
-- [ ] **1. App shell + hub.** `MyApp -> MaterialApp -> MyHomePage -> Scaffold` with the Sanctuary hub, using fake data. *Done when:* the app runs and a widget test checks the hierarchy.
-- [ ] **2. Quick-reminder bar.** `Container -> Row -> Columns -> (Icon, Container -> Text)`. *Done when:* the bar renders from a fake view-model and has a widget test.
-- [ ] **3. Feature screens.** Notes, alarm, timer, meds, events. *Done when:* each screen has a widget test and works with fake data.
-- [ ] **4. Permission explanation screens.** One for overlay, one for usage access, with plain wording and a clear "continue" button. *Done when:* Dev 1 can call them before requesting a permission.
-- [ ] **5. Connect to real view-models.** Replace the fakes once Dev 3 finishes checkpoint 3. *Done when:* the screens work with real data, and `flutter test` is green.
+*Status 2026-12-08: checkpoints 1–5 were built by Dev 1 from Assets 1's Figma design (PR #35, see `docs/UI_REPLICATION.md`) and are ticked as done.*
+- [x] **1. App shell + hub.** `MyApp -> MaterialApp -> MyHomePage -> Scaffold` with the Sanctuary hub, using fake data. *Done when:* the app runs and a widget test checks the hierarchy.
+- [x] **2. Quick-reminder bar.** `Container -> Row -> Columns -> (Icon, Container -> Text)`. *Done when:* the bar renders from a fake view-model and has a widget test.
+- [x] **3. Feature screens.** Notes, alarm, timer, meds, events. *Done when:* each screen has a widget test and works with fake data.
+- [x] **4. Permission explanation screens.** One for overlay, one for usage access, with plain wording and a clear "continue" button. *Done when:* Dev 1 can call them before requesting a permission.
+- [x] **5. Connect to real view-models.** Replace the fakes once Dev 3 finishes checkpoint 3. *Done when:* the screens work with real data, and `flutter test` is green.
 
 ## Hand-offs
 - From Dev 3: fake view-models (week 1), then real ones.

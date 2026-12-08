@@ -1,5 +1,7 @@
 # Dev 3: Data + Features + View-models
 
+> **2026-12-08: you also take over Dev 1's role** (native, overlay, integration, reviews, release). Start with [`docs/HANDOFF.md`](../HANDOFF.md).
+
 **Assigned to:** Dev 3
 
 ## What this role is
