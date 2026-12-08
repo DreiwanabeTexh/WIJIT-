@@ -24,15 +24,18 @@ The graded hierarchies are kept, and tests in `test/widget_test.dart` and `test/
 - **Mascot art is temporary.** `assets/ojo/*.png` are cut from the 3D OJO pose sheet until Assets 2's final art is ready. See `assets/ojo/README.md`.
 - Queue items never show app names. Foreground-app data is never stored.
 
-## Saved but not wired to behaviour yet (inputs for Dev 2)
+## What is wired to behaviour, and what stays UI-only
 
-These settings live in `UiPrefs`, a JSON file in the app's private storage. Dev 3's database schema is untouched. The screens save them, but the background engine does not read them yet:
+Most of these settings live in `UiPrefs`, a JSON file in the app's private storage. `StoredNudgeSettings` hands them to `BrainRunner`, so the background engine now reads:
 
 - OJO tone (gentle / cheery / quiet) and per-reminder pose
 - active hours (start / end) per soft reminder
 - Gaming Gate on/off and "Suppress when" switches (games, video, calls, DND)
-- notification toggles
-- done marks and the 15-minute queue snooze, which are kept in the UI only
+- the user's own "What OJO says" line, mixed into OJO's lines (D32)
+
+Still UI-only: done marks and the 15-minute queue snooze.
+
+The four notification toggles (firm reminders as notifications, vibration, peek chime, morning summary) were never wired, so they were removed from Settings before the beta. `UiPrefs.notify` is kept only so older saved JSON still loads.
 
 ## New dependency
 

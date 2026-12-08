@@ -222,7 +222,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
     final c = context.wj;
     return Appear(
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 20),
+        padding: const EdgeInsets.only(bottom: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -247,7 +247,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
             WjCard(
               child: items.isEmpty
                   ? Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
                       child: Row(
                         children: [
                           Expanded(

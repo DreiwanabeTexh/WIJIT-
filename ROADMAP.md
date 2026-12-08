@@ -31,7 +31,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - [x] Quick-reminder bar (`Container → Row → Columns → (Icon, Container → Text)`) (#35)
 
 ## Milestone 4: Closed Campus Beta (PDF Phase 3) *(current)*
-- [ ] Release APK build
+- [x] Release APK build: signed arm64 beta APK, audited in `docs/PRIVACY_AUDIT.md` and verified on Android 16 hardware
 - [ ] Feedback form: pop-up timing, interaction rate, non-intrusiveness
 - [ ] Fixes from beta
 
