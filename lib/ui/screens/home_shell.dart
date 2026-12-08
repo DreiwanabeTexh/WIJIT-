@@ -5,6 +5,7 @@ import '../app/app_controller.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
 import '../widgets/wj_widgets.dart';
+import 'add_reminder_screen.dart';
 import 'notes_timers_screen.dart';
 import 'queue_screen.dart';
 import 'reminders_screen.dart';
@@ -14,68 +15,142 @@ import 'settings_screen.dart';
 const _nav = [
   (LucideIcons.house, 'Home'),
   (LucideIcons.bellRing, 'Reminders'),
-  (LucideIcons.notebookPen, 'Notes & Timers'),
+  (LucideIcons.notebookPen, 'Notes'),
   (LucideIcons.inbox, 'Queue'),
   (LucideIcons.settings, 'Settings'),
 ];
 
-/// The five main tabs with the design's bottom navigation.
+/// The body of [MyHomePage]'s Scaffold once onboarded: the five tabs.
+///
+/// The tab bar, side menu and floating action button are the Scaffold's own
+/// `bottomNavigationBar`, `drawer` and `floatingActionButton` (see main.dart).
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final c = context.wj;
-    final waiting = waitingCount(app);
     return Stack(
       children: [
-        Column(
-          children: [
-            Expanded(
-              child: IndexedStack(
-                index: app.tab,
-                children: const [
-                  SanctuaryScreen(),
-                  RemindersScreen(),
-                  NotesTimersScreen(),
-                  QueueScreen(),
-                  SettingsScreen(),
-                ],
-              ),
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: c.surface.withValues(alpha: .95),
-                border: Border(top: BorderSide(color: c.line)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: SizedBox(
-                  height: 80,
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < _nav.length; i++)
-                        Expanded(
-                          child: _NavItem(
-                            icon: _nav[i].$1,
-                            label: _nav[i].$2,
-                            active: app.tab == i,
-                            badge: i == 3 ? waiting : 0,
-                            onTap: () => app.goTab(i),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+        IndexedStack(
+          index: app.tab,
+          children: const [
+            SanctuaryScreen(),
+            RemindersScreen(),
+            NotesTimersScreen(),
+            QueueScreen(),
+            SettingsScreen(),
           ],
         ),
-        const ToastLayer(bottom: 120),
+        const ToastLayer(bottom: 96),
       ],
     );
   }
+}
+
+/// Material [BottomNavigationBar]: `currentIndex` shows the open tab and
+/// `onTap(int index)` switches it.
+class WjBottomNav extends StatelessWidget {
+  const WjBottomNav({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.wj;
+    final waiting = waitingCount(app);
+    const labelStyle = TextStyle(
+      fontFamily: WjFonts.sans,
+      fontFamilyFallback: WjFonts.sansFallback,
+      fontSize: 12.5,
+      height: 16 / 12.5,
+    );
+
+    Widget icon(IconData data, bool active, int badge) {
+      final glyph = Icon(data, size: 21);
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+        width: 56,
+        height: 30,
+        margin: const EdgeInsets.only(bottom: 4),
+        decoration: BoxDecoration(
+          color: active ? c.tint2 : Colors.transparent,
+          borderRadius: BorderRadius.circular(15),
+        ),
+        alignment: Alignment.center,
+        child: badge > 0
+            ? Badge(
+                label: Text('$badge'),
+                backgroundColor: c.primary,
+                textColor: c.onPrimary,
+                child: glyph,
+              )
+            : glyph,
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: c.line)),
+      ),
+      child: BottomNavigationBar(
+        currentIndex: app.tab,
+        onTap: app.goTab,
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: c.surface,
+        elevation: 0,
+        selectedItemColor: c.ink,
+        unselectedItemColor: c.ink2,
+        selectedIconTheme: IconThemeData(color: c.onTint),
+        selectedLabelStyle: labelStyle.copyWith(fontWeight: FontWeight.w600),
+        unselectedLabelStyle: labelStyle.copyWith(fontWeight: FontWeight.w500),
+        selectedFontSize: 12.5,
+        unselectedFontSize: 12.5,
+        items: [
+          for (var i = 0; i < _nav.length; i++)
+            BottomNavigationBarItem(
+              icon: icon(_nav[i].$1, false, i == 3 ? waiting : 0),
+              activeIcon: icon(_nav[i].$1, true, i == 3 ? waiting : 0),
+              label: _nav[i].$2,
+              tooltip: i == 2 ? 'Notes & Timers' : _nav[i].$2,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Scaffold's `floatingActionButton` for the open tab, or null when the
+/// tab has no single main action.
+Widget? homeFab(BuildContext context, AppController app) {
+  final c = context.wj;
+  Widget fab(String label, IconData icon, Widget page, {String? tag}) =>
+      FloatingActionButton.extended(
+        key: ValueKey(label),
+        heroTag: tag ?? label,
+        onPressed: app.models == null
+            ? null
+            : () => Navigator.of(context).push(wjRoute(page)),
+        backgroundColor: c.primary,
+        foregroundColor: c.onPrimary,
+        elevation: 2,
+        highlightElevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        icon: Icon(icon),
+        label: Text(
+          label,
+          style: WjText.label.copyWith(fontWeight: FontWeight.w600),
+        ),
+      );
+
+  return switch (app.tab) {
+    0 || 1 => fab('Add reminder', LucideIcons.plus, const AddReminderScreen()),
+    2
+        when app.notesSection == NotesSection.notes &&
+            (app.models?.notes.notes.isNotEmpty ?? false) =>
+      fab('New note', LucideIcons.plus, const NoteEditorScreen()),
+    _ => null,
+  };
 }
 
 /// Deferred nudges still waiting (not snoozed into the future).
@@ -86,87 +161,6 @@ int waitingCount(AppController app) {
     final until = app.prefs.snoozedUntil(n.id);
     return until == null || !until.isAfter(now);
   }).length;
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.icon,
-    required this.label,
-    required this.active,
-    required this.badge,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String label;
-  final bool active;
-  final int badge;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.wj;
-    return Semantics(
-      selected: active,
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: 56,
-              height: 32,
-              child: Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.center,
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    width: 56,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: active ? c.tint2 : Colors.transparent,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Icon(
-                      icon,
-                      size: 21,
-                      color: active ? c.onTint : c.ink2,
-                    ),
-                  ),
-                  if (badge > 0)
-                    Positioned(
-                      right: -2,
-                      top: -4,
-                      child: CountBadge(count: badge, ring: c.surface),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  fontFamily: WjFonts.sans,
-                  fontFamilyFallback: WjFonts.sansFallback,
-                  fontSize: 12.5,
-                  height: 16 / 12.5,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                  color: active ? c.ink : c.ink2,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// The dark pill toast with OJO's face (`ToastLayer`).

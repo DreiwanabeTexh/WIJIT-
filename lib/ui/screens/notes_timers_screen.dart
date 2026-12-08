@@ -18,8 +18,6 @@ import 'home_shell.dart';
 import 'reminder_editor.dart';
 import 'reminders_screen.dart';
 
-enum _Tab { notes, timers, alarms }
-
 Color noteColor(WjColors c, NoteTint t) => switch (t) {
   NoteTint.lav => c.tint2,
   NoteTint.lilac => c.tint,
@@ -27,74 +25,51 @@ Color noteColor(WjColors c, NoteTint t) => switch (t) {
 };
 
 /// Notes & Timers: little helpers, all local.
-class NotesTimersScreen extends StatefulWidget {
+///
+/// The sub-tab lives in [AppController.notesSection] so the Scaffold's
+/// floatingActionButton ("New note") can follow it.
+class NotesTimersScreen extends StatelessWidget {
   const NotesTimersScreen({super.key});
-
-  @override
-  State<NotesTimersScreen> createState() => _NotesTimersScreenState();
-}
-
-class _NotesTimersScreenState extends State<NotesTimersScreen> {
-  _Tab _tab = _Tab.notes;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
+    final tab = app.notesSection;
     return SafeArea(
       bottom: false,
-      child: Stack(
+      child: Column(
         children: [
-          Column(
-            children: [
-              const WjAppBar(
-                title: 'Notes & Timers',
-                subtitle: 'Little helpers, all local',
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: WjSegmented<_Tab>(
-                  value: _tab,
-                  options: const [
-                    (_Tab.notes, 'Notes'),
-                    (_Tab.timers, 'Timers'),
-                    (_Tab.alarms, 'Alarms'),
-                  ],
-                  onChanged: (v) => setState(() => _tab = v),
-                ),
-              ),
-              Expanded(
-                child: DataGuard(
-                  builder: (context, m) => SingleChildScrollView(
-                    key: ValueKey(_tab),
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
-                    child: Appear(
-                      child: switch (_tab) {
-                        _Tab.notes => const _NotesTab(),
-                        _Tab.timers => const _TimersTab(),
-                        _Tab.alarms => const _AlarmsTab(),
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          const WjAppBar(
+            title: 'Notes & Timers',
+            subtitle: 'Little helpers, all local',
           ),
-          if (_tab == _Tab.notes &&
-              app.models != null &&
-              app.models!.notes.notes.isNotEmpty)
-            Positioned(
-              right: 16,
-              bottom: 16,
-              child: WjButton(
-                label: 'New note',
-                icon: LucideIcons.plus,
-                size: WjButtonSize.lg,
-                radius: 22,
-                onPressed: () => Navigator.of(
-                  context,
-                ).push(wjRoute(const NoteEditorScreen())),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: WjSegmented<NotesSection>(
+              value: tab,
+              options: const [
+                (NotesSection.notes, 'Notes'),
+                (NotesSection.timers, 'Timers'),
+                (NotesSection.alarms, 'Alarms'),
+              ],
+              onChanged: app.goNotesSection,
+            ),
+          ),
+          Expanded(
+            child: DataGuard(
+              builder: (context, m) => SingleChildScrollView(
+                key: ValueKey(tab),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
+                child: Appear(
+                  child: switch (tab) {
+                    NotesSection.notes => const _NotesTab(),
+                    NotesSection.timers => const _TimersTab(),
+                    NotesSection.alarms => const _AlarmsTab(),
+                  },
+                ),
               ),
             ),
+          ),
         ],
       ),
     );

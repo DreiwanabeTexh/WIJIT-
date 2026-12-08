@@ -58,21 +58,11 @@ class SanctuaryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
     return SafeArea(
       bottom: false,
       child: Column(
         children: [
-          WjAppBar(
-            logo: true,
-            actions: [
-              WjIconButton(
-                icon: LucideIcons.settings,
-                label: 'Settings',
-                onPressed: () => app.goTab(4),
-              ),
-            ],
-          ),
+          const WjAppBar(logo: true),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.only(bottom: 32),
