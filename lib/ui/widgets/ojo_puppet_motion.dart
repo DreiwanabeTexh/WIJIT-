@@ -257,6 +257,36 @@ PuppetFrame puppetFrameAt(OjoPose pose, Duration elapsed, {int seed = 0}) {
 PuppetFrame puppetRestFrame(OjoPose pose) =>
     PuppetFrame(eyes: _eyesOf(pose), mouth: _staticMouth(pose));
 
+// --- holding a prop --------------------------------------------------------
+
+/// The right arm of [f] [amount] (0 to 1) of the way up in front of the chest,
+/// holding something. The arm turns in around the shoulder and slides in; the
+/// held thing bobs a little with the breath, so it never sits dead still.
+/// Everything else (face, head, left arm) is [f] untouched.
+PuppetFrame puppetHolding(PuppetFrame f, double amount) {
+  if (amount <= 0) return f;
+  final a = amount.clamp(0.0, 1.0);
+  return PuppetFrame(
+    eyes: f.eyes,
+    eyeOpen: f.eyeOpen,
+    mouth: f.mouth,
+    breath: f.breath,
+    headDy: f.headDy,
+    headDeg: f.headDeg,
+    antennaDeg: f.antennaDeg,
+    armLDeg: f.armLDeg,
+    armLDx: f.armLDx,
+    armLDy: f.armLDy,
+    armRDeg: _lerp(f.armRDeg, puppetHoldDeg, a),
+    armRDx: _lerp(f.armRDx, puppetHoldDx, a),
+    armRDy: _lerp(f.armRDy, puppetHoldDy - 7 * f.breath, a),
+  );
+}
+
+/// Where the right arm rests while holding: turned in 88 degrees and slid in
+/// towards the chest (drawing units).
+const puppetHoldDeg = 85.0, puppetHoldDx = -45.0, puppetHoldDy = 0.0;
+
 // --- the tap hop ----------------------------------------------------------
 
 /// The little hop when OJO is tapped: squash, jump, land (`dy` in dp at a 160

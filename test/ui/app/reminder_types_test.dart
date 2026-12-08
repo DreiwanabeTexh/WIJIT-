@@ -3,6 +3,7 @@ import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/ojo_dialogue.dart';
 import 'package:wijit/ui/app/reminder_types.dart';
 import 'package:wijit/ui/widgets/ojo.dart';
+import 'package:wijit/ui/widgets/ojo_puppet_parts.dart';
 
 void main() {
   // Water keeps its first peek line: test/widget_test.dart pins it.
@@ -72,4 +73,17 @@ void main() {
   test('ReminderKind is what the dialogue is keyed by', () {
     expect(WjType.screen.kind, ReminderKind.screenTime);
   });
+
+  test(
+    'water reminders hold the cup, screen time the phone, the rest nothing',
+    () {
+      expect(WjType.water.prop, PuppetProp.cup);
+      expect(WjType.screen.prop, PuppetProp.phone);
+      for (final t in WjType.values.where(
+        (t) => t != WjType.water && t != WjType.screen,
+      )) {
+        expect(t.prop, isNull, reason: t.name);
+      }
+    },
+  );
 }

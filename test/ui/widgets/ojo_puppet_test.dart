@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
+
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -33,6 +36,45 @@ List<List<double>> pose(WidgetTester tester) => [
   ))
     t.transform.storage.toList(),
 ];
+
+/// A 1x1 picture, for props whose real art is not delivered yet.
+final _pixel = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
+/// An asset bundle that has the prop pictures (as 1x1 dots) besides the app's
+/// own assets.
+class _WithProps extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async => key.contains('/props/')
+      ? ByteData.sublistView(_pixel)
+      : rootBundle.load(key);
+}
+
+Widget hostWithArt(Widget child, {bool reduceMotion = false}) =>
+    DefaultAssetBundle(
+      bundle: _WithProps(),
+      child: host(child, reduceMotion: reduceMotion),
+    );
+
+Future<void> settleArt(WidgetTester tester) async {
+  for (var i = 0; i < 3; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 150)),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// The turn of the right arm picture (its transform's sine), degrees.
+double rightArmTurn(WidgetTester tester) {
+  final arm = find.ancestor(
+    of: part('arm_right'),
+    matching: find.byType(Transform),
+  );
+  final m = tester.widget<Transform>(arm.first).transform;
+  return math.atan2(m.storage[1], m.storage[0]) * 180 / math.pi;
+}
 
 void main() {
   group('assets', () {
@@ -239,6 +281,124 @@ void main() {
       await tester.pump(const Duration(milliseconds: 280));
       expect(tester.hasRunningAnimations, isFalse);
       expect(part('eye_happy_l'), findsNothing);
+    });
+  });
+
+  group('props', () {
+    testWidgets('the prop pictures are named under props/ and not parts', (
+      tester,
+    ) async {
+      expect(puppetParts.length, 19);
+      for (final p in PuppetProp.values) {
+        expect(puppetPropArt[p]!.asset, startsWith('assets/ojo/puppet/props/'));
+      }
+      expect(puppetPropArt[PuppetProp.cup]!.file, 'cup.webp');
+      expect(puppetPropArt[PuppetProp.phone]!.file, 'phone.webp');
+    });
+
+    testWidgets('a prop without bundled art is not drawn and the arm stays '
+        'down', (tester) async {
+      await tester.pumpWidget(
+        host(const OjoPuppet(frameSeed: 1, prop: PuppetProp.cup)),
+      );
+      await settleArt(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      expect(part('props/cup'), findsNothing);
+      expect(rightArmTurn(tester), closeTo(-3, 2), reason: 'rest');
+    });
+
+    testWidgets('with its art the arm comes up and the prop is drawn on top '
+        'of the arm, under the head', (tester) async {
+      await tester.pumpWidget(
+        hostWithArt(const OjoPuppet(frameSeed: 1, prop: PuppetProp.cup)),
+      );
+      await settleArt(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(part('props/cup'), findsOneWidget);
+      expect(rightArmTurn(tester), closeTo(puppetHoldDeg, 3));
+      final all = tester
+          .widgetList<Image>(find.byType(Image))
+          .map((i) => (i.image as AssetImage).assetName)
+          .toList();
+      int at(String n) => all.indexWhere((a) => a.contains(n));
+      expect(at('arm_right'), lessThan(at('props/cup')));
+      expect(at('props/cup'), lessThan(at('head_blank')));
+    });
+
+    testWidgets('the grip point sits on the paw, inside the arm\'s reach', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        hostWithArt(const OjoPuppet(frameSeed: 1, prop: PuppetProp.phone)),
+      );
+      await settleArt(tester);
+      await tester.pump(const Duration(seconds: 1));
+      final art = puppetPropArt[PuppetProp.phone]!;
+      final prop = tester.getRect(part('props/phone'));
+      final k = prop.width / art.width;
+      final grip = prop.topLeft + Offset(art.gripX * k, art.gripY * k);
+      final arm = tester.getRect(part('arm_right'));
+      expect(arm.inflate(2).contains(grip), isTrue, reason: '$grip in $arm');
+    });
+
+    testWidgets('he blinks and talks while holding', (tester) async {
+      await tester.pumpWidget(
+        hostWithArt(const OjoPuppet(pose: OjoPose.talk, prop: PuppetProp.cup)),
+      );
+      await settleArt(tester);
+      final seen = <String>{};
+      for (var i = 0; i < 40; i++) {
+        for (final m in ['mouth_talk', 'mouth_w', 'mouth_o']) {
+          if (part(m).evaluate().isNotEmpty) seen.add(m);
+        }
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(seen.length, greaterThan(1));
+      expect(part('props/cup'), findsOneWidget);
+    });
+
+    testWidgets('taking the prop away lowers the arm', (tester) async {
+      await tester.pumpWidget(
+        hostWithArt(const OjoPuppet(frameSeed: 1, prop: PuppetProp.cup)),
+      );
+      await settleArt(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(part('props/cup'), findsOneWidget);
+      await tester.pumpWidget(hostWithArt(const OjoPuppet(frameSeed: 1)));
+      await tester.pump(const Duration(seconds: 1));
+      expect(part('props/cup'), findsNothing);
+      expect(rightArmTurn(tester), closeTo(-3, 2));
+    });
+
+    testWidgets('reduce motion: the arm is up at once and nothing ticks', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        hostWithArt(const OjoPuppet(prop: PuppetProp.cup), reduceMotion: true),
+      );
+      await settleArt(tester);
+      expect(part('props/cup'), findsOneWidget);
+      expect(rightArmTurn(tester), closeTo(puppetHoldDeg, 1e-6));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
+  group('off stage', () {
+    testWidgets('a puppet whose screen is off stage does not tick', (
+      tester,
+    ) async {
+      Widget tree(bool on) =>
+          host(TickerMode(enabled: on, child: const OjoPuppet(frameSeed: 1)));
+      await tester.pumpWidget(tree(false));
+      await tester.pump();
+      final a = pose(tester);
+      await tester.pump(const Duration(seconds: 2));
+      expect(pose(tester), a, reason: 'nothing moves while hidden');
+      expect(tester.hasRunningAnimations, isFalse);
+      await tester.pumpWidget(tree(true));
+      await tester.pump(const Duration(seconds: 2));
+      expect(pose(tester), isNot(a), reason: 'he wakes up when shown again');
     });
   });
 }

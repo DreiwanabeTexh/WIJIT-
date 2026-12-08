@@ -434,7 +434,12 @@ class PeekPreview extends StatelessWidget {
               ),
             ),
           ),
-          PeekingOjo(pose: d.pose, scale: .72, bounceKey: d.pose),
+          PeekingOjo(
+            pose: d.pose,
+            scale: .72,
+            bounceKey: d.pose,
+            prop: d.type.prop,
+          ),
           Positioned(
             left: 58,
             bottom: 86,

@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../data/models/reminder.dart';
 import '../../domain/ojo_dialogue.dart';
 import '../widgets/ojo.dart';
+import '../widgets/ojo_puppet_parts.dart';
 
 /// OJO's voice (Settings > OJO personality).
 enum OjoTone { cheerful, chill, minimal }
@@ -203,6 +204,15 @@ const intervalOptions = <WjType, (String, List<String>)>{
 
 extension WjTypeX on WjType {
   WjTypeInfo get info => wjTypes[this]!;
+
+  /// What OJO holds up when he peeks for this type: a glass of water, the
+  /// phone for screen time. Null for the rest. (Drawn once the props' art is
+  /// bundled, see `OjoPuppet.prop`.)
+  PuppetProp? get prop => switch (this) {
+    WjType.water => PuppetProp.cup,
+    WjType.screen => PuppetProp.phone,
+    _ => null,
+  };
 
   /// The data-layer kind a soft type is stored as.
   ReminderKind get kind => switch (this) {

@@ -307,4 +307,48 @@ void main() {
       expect(PuppetFrame.lerp(a, b, .6).eyes, PuppetEyes.sleepy);
     });
   });
+
+  group('holding a prop', () {
+    test('amount 0 leaves the frame alone', () {
+      final f = puppetFrameAt(OjoPose.neutral, ms(1000));
+      expect(identical(puppetHolding(f, 0), f), isTrue);
+    });
+
+    test('amount 1 brings the right arm in front of the chest', () {
+      final f = puppetFrameAt(OjoPose.neutral, ms(1000));
+      final h = puppetHolding(f, 1);
+      expect(h.armRDeg, closeTo(puppetHoldDeg, 1e-9));
+      expect(h.armRDx, closeTo(puppetHoldDx, 1e-9));
+      // The left arm, the head and the face are not touched.
+      expect(h.armLDeg, f.armLDeg);
+      expect(h.headDeg, f.headDeg);
+      expect(h.eyes, f.eyes);
+      expect(h.mouth, f.mouth);
+    });
+
+    test('the arm comes up smoothly: halfway is halfway', () {
+      final f = puppetFrameAt(OjoPose.neutral, Duration.zero);
+      final h = puppetHolding(f, .5);
+      expect(h.armRDeg, closeTo((f.armRDeg + puppetHoldDeg) / 2, 1e-9));
+    });
+
+    test('the held arm bobs with the breath, never dead still', () {
+      final dys = {
+        for (var t = 0; t < 3000; t += 100)
+          puppetHolding(
+            puppetFrameAt(OjoPose.neutral, ms(t)),
+            1,
+          ).armRDy.toStringAsFixed(2),
+      };
+      expect(dys.length, greaterThan(4));
+    });
+
+    test('he still talks and blinks while holding', () {
+      final mouths = {
+        for (var t = 0; t < 3000; t += 20)
+          puppetHolding(puppetFrameAt(OjoPose.talk, ms(t)), 1).mouth,
+      };
+      expect(mouths.length, greaterThan(1));
+    });
+  });
 }

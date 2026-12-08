@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../overlay/peek_timeline.dart';
 import 'ojo.dart';
+import 'ojo_puppet_parts.dart';
 import 'speech_bubble.dart';
 
 /// One peek, drawn once: OJO coming in from the very screen corner (his puppet
@@ -28,6 +29,7 @@ class PeekComposition extends StatelessWidget {
     this.ojoIn = 1,
     this.bubbleIn = 1,
     this.hop,
+    this.prop,
   });
 
   /// The window size in dp: OJO's visible part (about 101 x 106) plus the
@@ -56,6 +58,9 @@ class PeekComposition extends StatelessWidget {
   final double ojoIn, bubbleIn;
   final double? hop;
 
+  /// What OJO holds up while he peeks, if anything.
+  final PuppetProp? prop;
+
   @override
   Widget build(BuildContext context) {
     final hopping = hop;
@@ -80,7 +85,12 @@ class PeekComposition extends StatelessWidget {
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      PeekingOjo(pose: pose, left: left, scale: _ojoScale),
+                      PeekingOjo(
+                        pose: pose,
+                        left: left,
+                        scale: _ojoScale,
+                        prop: prop,
+                      ),
                     ],
                   ),
                 ),
