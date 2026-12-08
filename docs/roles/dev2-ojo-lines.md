@@ -12,7 +12,10 @@ the draft has none.
 - **Night** (21:00–05:59): calmer words, `sleepy` pose (D5, D15, D18).
 - **Bedtime** always uses the calm voice and `sleepy` pose, at any hour (D5).
 - **Welcome back**: shown once after the user was busy (game, call…), `happy` pose (D8).
-- **Custom reminders**: OJO says the title the user typed, so no lines are needed here.
+- **Custom reminders**: OJO says the user's "What OJO says" line, or the title when that is blank, so
+  no lines are needed here.
+- **The user's line** ("What OJO says" in the reminder editor) joins the pools below for cheerful and
+  chill by day. Night, welcome back and minimal use only these pools (D32).
 - OJO never shows the same line twice in a row for one type (D2).
 
 ## Water 💧 · button: **On it!**

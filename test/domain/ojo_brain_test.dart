@@ -182,6 +182,40 @@ void main() {
     );
   });
 
+  group("the user's line reaches the bubble (task D, D32)", () {
+    Future<void> addCustom() => data.reminders.create(
+      ReminderDraft(
+        title: 'Cat',
+        message: 'Feed Mingming!',
+        kind: ReminderKind.custom,
+        priority: ReminderPriority.soft,
+        scheduleType: ReminderScheduleType.interval,
+        intervalMinutes: 60,
+        createdAt: clock.now(),
+      ),
+    );
+
+    test('on a free phone', () async {
+      await addCustom();
+      clock.advance(const Duration(minutes: 60));
+      await brain.tick();
+      expect(gate.shownRequests.single.text, 'Feed Mingming!');
+    });
+
+    test('after being held during a game', () async {
+      await addCustom();
+      gate.phone = gaming;
+      clock.advance(const Duration(minutes: 60));
+      await brain.tick();
+      gate.phone = free;
+      for (var i = 0; i < 2; i++) {
+        clock.advance(const Duration(minutes: 1));
+        await brain.tick();
+      }
+      expect(gate.shownRequests.single.text, 'Feed Mingming!');
+    });
+  });
+
   group('a game session (US1, FR-001, FR-003, D25)', () {
     const minute = Duration(minutes: 1);
 

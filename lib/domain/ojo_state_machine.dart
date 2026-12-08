@@ -25,9 +25,14 @@ class OjoNudge {
     required this.reminderId,
     required this.kind,
     required this.title,
+    this.message = '',
     this.welcomeBack = false,
     this.instanceId,
   });
+
+  /// The user's "What OJO says" line (`Reminder.message`), mixed into the
+  /// line pool (D32). Empty when there is none.
+  final String message;
 
   final int reminderId;
 
@@ -35,7 +40,7 @@ class OjoNudge {
   final int? instanceId;
   final ReminderKind kind;
 
-  /// Used as the line for custom reminders.
+  /// The line for custom reminders when [message] is empty.
   final String title;
 
   /// True when the nudge comes back from the deferred queue (D8).
