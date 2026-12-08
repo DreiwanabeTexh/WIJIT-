@@ -6,13 +6,16 @@ import 'package:flutter/material.dart';
 import '../../overlay/ojo_poses.dart';
 import '../theme/wj_theme.dart';
 
-/// The four poses the design uses. Each maps onto one of the shared pose
-/// pictures in `assets/ojo/` (Assets 2 replaces those files under the same names).
+/// The poses the design uses. Each maps onto one of the shared pose pictures
+/// in `assets/ojo/` (Assets 2 replaces those files under the same names).
+/// Stored by [name]: add new poses at the end and never rename old ones.
 enum OjoPose {
   neutral('idle', 'Neutral'),
   wave('happy', 'Waving'),
   curious('peek', 'Curious'),
-  sleep('sleepy', 'Sleeping');
+  sleep('sleepy', 'Sleeping'),
+  talk('talk', 'Talking'),
+  shh('shh', 'Shushing');
 
   const OjoPose(this.assetPose, this.label);
 
@@ -28,8 +31,10 @@ enum OjoPose {
   );
 }
 
-/// OJO in a square box, bottom aligned. [float] bobs gently, a new [bounceKey]
-/// plays one squash-and-stretch hop, [zzz] floats little z's (sleep pose).
+/// OJO in a square box, bottom aligned. [float] plays a small motion that
+/// matches the pose (see [_PoseMotion]), a new [bounceKey] plays one
+/// squash-and-stretch hop, [zzz] floats little z's (sleep pose). With the
+/// system's "remove animations" setting on, all of it holds still.
 class Ojo extends StatefulWidget {
   const Ojo({
     super.key,
@@ -51,9 +56,9 @@ class Ojo extends StatefulWidget {
 }
 
 class _OjoState extends State<Ojo> with TickerProviderStateMixin {
-  late final AnimationController _float = AnimationController(
+  late final AnimationController _loop = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 4200),
+    duration: _PoseMotion.of(widget.pose).period,
   );
   late final AnimationController _bounce = AnimationController(
     vsync: this,
@@ -64,31 +69,48 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
     duration: const Duration(milliseconds: 2600),
   );
 
+  bool _reduce = false, _started = false;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     _sync();
-    if (widget.bounceKey != null) _bounce.forward(from: 0);
+    if (!_started) {
+      _started = true;
+      if (widget.bounceKey != null && !_reduce) _bounce.forward(from: 0);
+    }
   }
 
   @override
   void didUpdateWidget(Ojo old) {
     super.didUpdateWidget(old);
     _sync();
-    if (widget.bounceKey != null && widget.bounceKey != old.bounceKey) {
+    if (widget.bounceKey != null &&
+        widget.bounceKey != old.bounceKey &&
+        !_reduce) {
       _bounce.forward(from: 0);
     }
   }
 
   void _sync() {
+    if (_reduce) {
+      // Reduce motion: nothing ticks. The z's hold a mid-float frame.
+      _loop.stop();
+      _bounce.stop();
+      _zzz.stop();
+      _zzz.value = .35;
+      return;
+    }
     // Tests pump frames with a fake clock; repeating animations are fine there.
-    widget.float ? _float.repeat() : _float.stop();
+    _loop.duration = _PoseMotion.of(widget.pose).period;
+    widget.float ? _loop.repeat() : _loop.stop();
     widget.zzz ? _zzz.repeat() : _zzz.stop();
   }
 
   @override
   void dispose() {
-    _float.dispose();
+    _loop.dispose();
     _bounce.dispose();
     _zzz.dispose();
     super.dispose();
@@ -145,13 +167,16 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
           children: [
             Positioned.fill(
               child: AnimatedBuilder(
-                animation: Listenable.merge([_float, _bounce]),
+                animation: Listenable.merge([_loop, _bounce]),
                 builder: (context, child) {
-                  final dy = widget.float
-                      ? -6 * (0.5 - 0.5 * math.cos(_float.value * 2 * math.pi))
-                      : 0.0;
-                  return Transform.translate(
-                    offset: Offset(0, dy),
+                  final moving = widget.float && !_reduce;
+                  return Transform(
+                    alignment: Alignment.bottomCenter,
+                    transform: moving
+                        ? _PoseMotion.of(
+                            widget.pose,
+                          ).transform(_loop.value, s / 160)
+                        : Matrix4.identity(),
                     child: Transform(
                       alignment: Alignment.bottomCenter,
                       transform: _bounce.isAnimating
@@ -206,6 +231,102 @@ class _OjoState extends State<Ojo> with TickerProviderStateMixin {
         ),
       ),
     );
+  }
+}
+
+/// One small, looping motion per pose, played while [Ojo.float] is on. Low
+/// amplitude and slow, so it reads as alive and never as busy. Everything pivots
+/// on OJO's feet.
+class _PoseMotion {
+  const _PoseMotion(this.period, this._at);
+
+  /// The motion at loop position `t` (0 to 1) as dx, dy (px at 160 dp), scale
+  /// x, scale y and a lean in radians.
+  final Duration period;
+  final ({double dx, double dy, double sx, double sy, double rot}) Function(
+    double t,
+  )
+  _at;
+
+  static double _wave(double t) => .5 - .5 * math.cos(t * 2 * math.pi);
+
+  /// Up over the first [rise] of the loop, held until [fall], then back down.
+  static double _hold(double t, {double rise = .3, double fall = .7}) {
+    final up = Curves.easeInOut.transform((t / rise).clamp(0.0, 1.0));
+    final down = Curves.easeInOut.transform(
+      ((t - fall) / (1 - fall)).clamp(0.0, 1.0),
+    );
+    return up - down;
+  }
+
+  static final _idle = _PoseMotion(
+    const Duration(milliseconds: 3000),
+    (t) => (dx: 0, dy: -5 * _wave(t), sx: 1, sy: 1, rot: 0),
+  );
+
+  /// Speaking: two quick little pulses per loop, a hint of sway.
+  static final _talk = _PoseMotion(const Duration(milliseconds: 1600), (t) {
+    final p = _wave(t * 2 % 1);
+    return (
+      dx: 0,
+      dy: -2 * p,
+      sx: 1 - .012 * p,
+      sy: 1 + .03 * p,
+      rot: .015 * math.sin(t * 2 * math.pi),
+    );
+  });
+
+  /// Shh: leans in a touch, holds it, eases back.
+  static final _shh = _PoseMotion(const Duration(milliseconds: 2800), (t) {
+    final h = _hold(t);
+    return (dx: 3 * h, dy: 0, sx: 1, sy: 1, rot: -.06 * h);
+  });
+
+  /// Sleepy: slow breathing, the picture swells and settles.
+  static final _sleepy = _PoseMotion(
+    const Duration(milliseconds: 3000),
+    (t) => (
+      dx: 0,
+      dy: 0,
+      sx: 1 + .008 * _wave(t),
+      sy: 1 + .025 * _wave(t),
+      rot: 0,
+    ),
+  );
+
+  /// Happy: a little hop and a tilt, then a rest before the next one.
+  static final _happy = _PoseMotion(const Duration(milliseconds: 2200), (t) {
+    final hop = t < .45 ? math.sin(t / .45 * math.pi) : 0.0;
+    return (
+      dx: 0,
+      dy: -9 * hop,
+      sx: 1,
+      sy: 1,
+      rot: .05 * math.sin(t * 2 * math.pi),
+    );
+  });
+
+  /// Peek: slides and leans in from the side, then settles back.
+  static final _peek = _PoseMotion(const Duration(milliseconds: 2600), (t) {
+    final w = _wave(t);
+    return (dx: 6 * w, dy: 0, sx: 1, sy: 1, rot: .04 * w);
+  });
+
+  static _PoseMotion of(OjoPose pose) => switch (pose) {
+    OjoPose.neutral => _idle,
+    OjoPose.talk => _talk,
+    OjoPose.shh => _shh,
+    OjoPose.sleep => _sleepy,
+    OjoPose.wave => _happy,
+    OjoPose.curious => _peek,
+  };
+
+  /// [k] scales the pixel amplitudes to OJO's size (1 at 160 dp).
+  Matrix4 transform(double t, double k) {
+    final m = _at(t);
+    return Matrix4.translationValues(m.dx * k, m.dy * k, 0)
+      ..rotateZ(m.rot)
+      ..scaleByDouble(m.sx, m.sy, 1, 1);
   }
 }
 
