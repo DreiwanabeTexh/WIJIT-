@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -16,6 +18,22 @@ const _lines = {
 
 /// Local profile (replaces the design's log-in screen: WIJIT has no accounts or network).
 /// Only a first name is kept, in the app's private storage. "Continue as guest" skips it.
+const _title = 'Join OJO in the corner.';
+const _titleStyle = TextStyle(
+  fontFamily: WjFonts.display,
+  fontSize: 34,
+  height: 38 / 34,
+  color: Colors.white,
+);
+const _subtitle = 'Tell me what to call you, or continue as a guest.';
+const _subtitleStyle = TextStyle(
+  fontFamily: WjFonts.sans,
+  fontFamilyFallback: WjFonts.sansFallback,
+  fontSize: 16,
+  height: 20 / 16,
+  color: Color(0xBFFFFFFF), // white at 75%
+);
+
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.onDone, this.onBack});
   final void Function(BuildContext context) onDone;
@@ -104,6 +122,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
             bottom: false,
             child: LayoutBuilder(
               builder: (context, box) {
+                final headerWidth = (box.maxWidth - 190).clamp(140.0, 230.0);
+                // The white sheet starts under the header, however the title
+                // and subtitle wrap (narrow phones, large text); OJO and his
+                // bubble sit on the sheet's top edge.
+                final scaler = MediaQuery.textScalerOf(context);
+                double tall(String text, TextStyle style) => (TextPainter(
+                  text: TextSpan(text: text, style: style),
+                  textDirection: TextDirection.ltr,
+                  textScaler: scaler,
+                )..layout(maxWidth: headerWidth)).height;
+                final sheetTop = math.max(
+                  210.0,
+                  64 +
+                      tall(_title, _titleStyle) +
+                      10 +
+                      tall(_subtitle, _subtitleStyle) +
+                      20,
+                );
                 return Stack(
                   children: [
                     Positioned(
@@ -120,38 +156,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Positioned(
                       left: 28,
                       top: 64,
-                      width: (box.maxWidth - 190).clamp(140.0, 230.0),
+                      width: headerWidth,
                       child: Appear(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Join OJO in the corner.',
-                              style: TextStyle(
-                                fontFamily: WjFonts.display,
-                                fontSize: 34,
-                                height: 38 / 34,
-                                color: Colors.white,
-                              ),
-                            ),
+                            const Text(_title, style: _titleStyle),
                             const SizedBox(height: 10),
-                            Text(
-                              'Tell me what to call you, or continue as a guest.',
-                              style: TextStyle(
-                                fontFamily: WjFonts.sans,
-                                fontFamilyFallback: WjFonts.sansFallback,
-                                fontSize: 16,
-                                height: 20 / 16,
-                                color: Colors.white.withValues(alpha: .75),
-                              ),
-                            ),
+                            const Text(_subtitle, style: _subtitleStyle),
                           ],
                         ),
                       ),
                     ),
                     Positioned(
                       right: 18,
-                      top: 100,
+                      top: sheetTop - 110,
                       child: IgnorePointer(
                         child: OjoPuppet(
                           pose: pose,
@@ -162,7 +181,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     Positioned(
                       right: 34,
-                      top: 44,
+                      top: sheetTop - 166,
                       child: IgnorePointer(
                         child: Appear(
                           key: ValueKey(mood),
@@ -197,7 +216,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      top: 210,
+                      top: sheetTop,
                       child: Container(
                         decoration: BoxDecoration(
                           color: c.bg,

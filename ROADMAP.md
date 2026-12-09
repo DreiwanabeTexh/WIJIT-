@@ -30,15 +30,15 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - [x] 009 progressive permission onboarding (`SYSTEM_ALERT_WINDOW`, `PACKAGE_USAGE_STATS`) (explainers restyled to the Figma design in #35)
 - [x] Quick-reminder bar (`Container → Row → Columns → (Icon, Container → Text)`) (#35)
 
-## Milestone 4: Closed Campus Beta (PDF Phase 3) *(current)*
+## Milestone 4: Closed Campus Beta (PDF Phase 3)
 - [x] Release APK build: signed arm64 beta APK, audited in `docs/PRIVACY_AUDIT.md` and verified on Android 16 hardware
-- [ ] Feedback form: pop-up timing, interaction rate, non-intrusiveness
-- [ ] Fixes from beta
+- [ ] ~~Feedback form: pop-up timing, interaction rate, non-intrusiveness~~ *Skipped (2026-12-09, Dev 3): a few days of beta could not judge timing that only shows over weeks, so the time went to defense polish. Timing kept at the phone-tested defaults (Dev 2, D33–D37).*
+- [x] Fixes from beta → done as the defense polish instead (#59, #60, #61, #62): Drawer + FAB + 4-tab bar, the front-facing puppet OJO with props and faces, the real peek matching the Settings preview, Dev 2's motion-matched lines.
 
-## Milestone 5: Final Defense (PDF Phase 4)
-- [ ] Demo script + rehearsed flow
-- [ ] Slides tying to class schemas, SDG 3, privacy
-- [ ] Freeze, final APK
+## Milestone 5: Final Defense (PDF Phase 4) *(current)*
+- [ ] Demo script + rehearsed flow *(Assets 1 + Assets 2)*
+- [ ] Slides tying to class schemas, SDG 3, privacy *(Assets 1 + Assets 2)*
+- [~] Freeze, final APK — fresh-install run-through on the test phone 2026-12-09 (build 2022): onboarding with both permissions, a water nudge held during Roblox and queued ("Suppressed: Mobile game"), then a real peek over the launcher with the puppet OJO holding the cup. Tick once `fix/defense-freeze` is merged and `v1.0` is tagged.
 
 ## Spec index
 | ID | Name | Depends on | Owner | Status |

@@ -13,6 +13,10 @@ import 'package:wijit/platform/installed_app.dart';
 import 'package:wijit/ui/app/ui_prefs.dart';
 import 'package:wijit/ui/theme/wj_theme.dart';
 import 'package:wijit/ui/widgets/quick_reminder_bar.dart';
+import 'package:wijit/ui/screens/settings_screen.dart';
+import 'package:wijit/ui/widgets/ojo_puppet.dart';
+import 'package:wijit/ui/widgets/ojo_puppet_motion.dart';
+import 'package:wijit/ui/widgets/peek_composition.dart';
 
 class MemStore implements PrefsStore {
   MemStore([Map<String, Object?>? data]) : data = data ?? {};
@@ -543,6 +547,32 @@ void main() {
       expect(find.text('Granted'), findsNWidgets(2));
       await finish(tester);
     });
+
+    testWidgets(
+      'the peek preview is sad only while OJO cannot peek over other apps',
+      (tester) async {
+        await pumpApp(tester);
+        await openSettings(tester, 'OJO & peek');
+        PuppetFace? face() => tester
+            .widget<OjoPuppet>(
+              find.descendant(
+                of: find.byType(PeekPlayer),
+                matching: find.byType(OjoPuppet),
+              ),
+            )
+            .face;
+        expect(face(), PuppetFace.sad);
+        expect(find.text(peekBlockedLine), findsOneWidget);
+        gate.hasOverlay = true;
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await settle(tester);
+        expect(face(), isNull);
+        expect(find.text(peekBlockedLine), findsNothing);
+        await finish(tester);
+      },
+    );
 
     testWidgets(
       'Test a peek shows one real bubble with a line from Dev 2 dialogue',
