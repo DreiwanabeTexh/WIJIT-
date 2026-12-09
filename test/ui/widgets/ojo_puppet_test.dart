@@ -181,10 +181,30 @@ void main() {
           .toList();
       int at(String n) => all.indexWhere((a) => a.startsWith(n));
       expect(at('leg_left'), lessThan(at('torso')));
-      expect(at('torso'), lessThan(at('arm_left')));
-      expect(at('arm_right'), lessThan(at('head_blank')));
+      // The arms come out from behind the body, so their cut shoulder edges
+      // hide under the torso instead of showing as a patch on his chest.
+      expect(at('arm_left'), lessThan(at('torso')));
+      expect(at('arm_right'), lessThan(at('torso')));
+      expect(at('torso'), lessThan(at('head_blank')));
       expect(at('head_blank'), lessThan(at('eye_open_l')));
       expect(at('head_blank'), lessThan(at('mouth_w')));
+    });
+
+    testWidgets('holding a prop, the right arm comes in front of the body', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(const OjoPuppet(size: 150, prop: PuppetProp.cup)),
+      );
+      await settleArt(tester);
+      await tester.pump(const Duration(seconds: 1));
+      final all = tester
+          .widgetList<Image>(find.byType(Image))
+          .map((i) => (i.image as AssetImage).assetName.split('/').last)
+          .toList();
+      int at(String n) => all.indexWhere((a) => a.startsWith(n));
+      expect(at('arm_left'), lessThan(at('torso')));
+      expect(at('torso'), lessThan(at('arm_right')));
     });
 
     testWidgets('sleep shows the little z\'s when asked', (tester) async {
@@ -273,9 +293,15 @@ void main() {
     });
 
     testWidgets('a new mood fades in, it does not snap', (tester) async {
-      await tester.pumpWidget(host(const OjoPuppet(pose: OjoPose.shh)));
+      // A fixed blink schedule: a random one could blink inside the 16 ms
+      // window and look like a snap.
+      await tester.pumpWidget(
+        host(const OjoPuppet(pose: OjoPose.shh, frameSeed: 1)),
+      );
       await tester.pump(const Duration(seconds: 3));
-      await tester.pumpWidget(host(const OjoPuppet(pose: OjoPose.neutral)));
+      await tester.pumpWidget(
+        host(const OjoPuppet(pose: OjoPose.neutral, frameSeed: 1)),
+      );
       await tester.pump(const Duration(milliseconds: 1));
       final a = pose(tester);
       await tester.pump(const Duration(milliseconds: 16));
