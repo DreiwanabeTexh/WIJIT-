@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../platform/nudge_settings.dart';
 import '../../platform/overlay_request.dart';
 import '../app/app_controller.dart';
 import '../app/reminder_types.dart';
@@ -468,6 +469,53 @@ class _PersonalitySection extends StatelessWidget {
                 (OjoTone.minimal, 'Minimal'),
               ],
               onChanged: (v) => app.prefs.update((p) => p.tone = v),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'OJO chats',
+                        style: WjText.label.copyWith(
+                          fontSize: 16,
+                          color: c.ink,
+                        ),
+                      ),
+                      Text(
+                        'Little jokes and check-ins between reminders.',
+                        style: WjText.caption.copyWith(color: c.ink2),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            WjSegmented<ChatFrequency>(
+              value: app.prefs.chats,
+              options: const [
+                (ChatFrequency.off, 'Off'),
+                (ChatFrequency.sometimes, 'Sometimes'),
+                (ChatFrequency.often, 'Often'),
+              ],
+              onChanged: (v) => app.prefs.update((p) => p.chats = v),
+            ),
+            const SizedBox(height: 12),
+            WjButton(
+              label: 'Try a chat',
+              icon: LucideIcons.messageCircle,
+              full: true,
+              variant: WjButtonVariant.secondary,
+              onPressed: () async {
+                final err = await app.testChat();
+                app.showToast(
+                  err ?? 'OJO is peeking in. Switch to another app to see it.',
+                  err == null ? OjoPose.wave : OjoPose.curious,
+                );
+              },
             ),
             const SizedBox(height: 16),
             Row(

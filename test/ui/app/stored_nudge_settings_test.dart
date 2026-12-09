@@ -35,6 +35,30 @@ void main() {
     expect(s.poseFor(42), 'sleepy');
   });
 
+  test(
+    'OJO chats: sometimes by default, what Settings saves is read',
+    () async {
+      final store = _MemStore();
+      final prefs = await UiPrefs.load(store);
+      expect(prefs.chats, ChatFrequency.sometimes);
+      await prefs.flush();
+      expect(store.data['chats'], 'sometimes');
+      expect(
+        (await StoredNudgeSettings(store).read()).chats,
+        ChatFrequency.sometimes,
+      );
+      for (final f in ChatFrequency.values) {
+        prefs.update((p) => p.chats = f);
+        await prefs.flush();
+        expect(store.data['chats'], f.name);
+        expect((await StoredNudgeSettings(store).read()).chats, f);
+        expect((await UiPrefs.load(store)).chats, f);
+      }
+      store.data['chats'] = 'bogus';
+      expect((await UiPrefs.load(store)).chats, ChatFrequency.sometimes);
+    },
+  );
+
   test('every tone and pose in the app has a match for the brain', () {
     for (final t in OjoTone.values) {
       expect(nudgeSettingsFromJson({'tone': t.name}).tone.name, t.name);
