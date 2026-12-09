@@ -8,6 +8,7 @@ import '../onboarding/permission_view_model.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
 import '../widgets/ojo_puppet.dart';
+import '../widgets/ojo_puppet_motion.dart';
 import '../widgets/peek_composition.dart';
 import '../widgets/wj_widgets.dart';
 import 'onboarding/profile_screen.dart';
@@ -171,7 +172,11 @@ class _PeekSection extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 16),
-                _PositionPreview(left: left, tone: app.prefs.tone),
+                _PositionPreview(
+                  left: left,
+                  tone: app.prefs.tone,
+                  blocked: !app.permissions.canShowOverlay,
+                ),
               ],
             ),
             const SizedBox(height: 20),
@@ -326,10 +331,21 @@ class _CornerButton extends StatelessWidget {
   }
 }
 
+/// What the peek preview says while OJO can't show over other apps.
+const peekBlockedLine = "I can't peek yet. Check Permissions?";
+
 class _PositionPreview extends StatelessWidget {
-  const _PositionPreview({required this.left, required this.tone});
+  const _PositionPreview({
+    required this.left,
+    required this.tone,
+    this.blocked = false,
+  });
   final bool left;
   final OjoTone tone;
+
+  /// "Display over other apps" is off: OJO is sad (his own problem, never the
+  /// user's fault) and points to Permissions.
+  final bool blocked;
 
   /// The mini phone shows the real peek (see [PeekComposition]) at this scale.
   static const _scale = .42;
@@ -399,7 +415,10 @@ class _PositionPreview extends StatelessWidget {
                     child: PeekPlayer(
                       pose: OjoPose.curious,
                       left: left,
-                      text: WjType.water.info.lines[tone]!,
+                      face: blocked ? PuppetFace.sad : null,
+                      text: blocked
+                          ? peekBlockedLine
+                          : WjType.water.info.lines[tone]!,
                       actionLabel: WjType.water.info.pill,
                     ),
                   ),
