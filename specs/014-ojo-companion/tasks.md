@@ -13,7 +13,7 @@ No AI co-author trailers in commits.
   parsed from `ui_prefs.json` key `chats`. Test: `test/platform/nudge_settings_test.dart`.
 
 ## B. Domain — Dev 3 for Dev 2's folder (review by Dev 2)
-- [ ] B1 Every line in `lib/domain/ojo_chat_lines.dart` ≤ 40 runes (AC7).
+- [x] B1 Every line in `lib/domain/ojo_chat_lines.dart` ≤ 40 runes (AC7).
 - [ ] B2 `ChatPicker` (`lib/domain/ojo_chat.dart`): time-of-day weights, no repeats in the last 20,
   screen facts (AC4, AC5), returns an `OjoChat` (kind, text, punchline, pose, prop, emote, button).
 - [ ] B3 `OjoNudge.chat`; the state machine never retries, snoozes or holds a chat (AC1).
