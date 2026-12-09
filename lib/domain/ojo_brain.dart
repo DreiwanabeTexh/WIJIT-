@@ -13,6 +13,7 @@ import '../platform/nudge_settings.dart';
 import '../platform/overlay_request.dart';
 import 'clock.dart';
 import 'deferred_queue_rules.dart';
+import 'ojo_chat.dart';
 import 'ojo_dialogue.dart';
 import 'ojo_state_machine.dart';
 import 'reminder_scheduler.dart';
@@ -32,7 +33,7 @@ class OjoBrain {
     required this._clock,
     Random? random,
     this._userSettings = const FixedNudgeSettings(NudgeSettings.defaults()),
-  }) : _dialogue = OjoDialogue(random ?? Random());
+  }) : _random = random ?? Random();
 
   final ContextGate _gate;
   final ReminderRepository _reminders;
@@ -41,7 +42,14 @@ class OjoBrain {
   final SettingsRepository _settings;
   final Clock _clock;
   final NudgeSettingsSource _userSettings;
-  final OjoDialogue _dialogue;
+
+  /// One injected source of chance for lines, chats and gaps (constitution II).
+  final Random _random;
+  late final _dialogue = OjoDialogue(_random);
+  late final _chats = ChatPicker(_random);
+
+  /// When OJO may offer his next chat (spec 014 AC3).
+  late DateTime _nextChatAt;
 
   /// The user's choices (switches, tone, active hours, poses), read fresh at
   /// every tick so a change in the app applies on the next check (task A).
@@ -76,6 +84,7 @@ class OjoBrain {
     final s = await _settings.getSettings();
     _user = await _userSettings.read();
     _corner = s.overlayCorner;
+    _nextChatAt = _clock.now().add(_chatGap());
     _machine = OjoStateMachine(
       clock: _clock,
       retractSeconds: s.retractSeconds,
@@ -118,6 +127,48 @@ class OjoBrain {
       await _resurface();
     }
     await _scheduleDue(reason, snapshot.screenOnSince);
+    await _offerChat(reason, snapshot);
+  }
+
+  /// AC2: a chat only at the end of a check, after reminders were scheduled,
+  /// when OJO is idle, nothing waits in line and the phone was free twice.
+  Future<void> _offerChat(
+    SuppressionReason? reason,
+    ContextSnapshot snapshot,
+  ) async {
+    final now = _clock.now();
+    if (_user.chats == ChatFrequency.off ||
+        _user.tone == NudgeTone.minimal || // AC6: minimal means quiet
+        reason != null ||
+        _freeStreak < 2 ||
+        _machine.state != OjoState.idle ||
+        _machine.current != null ||
+        _line.isNotEmpty ||
+        now.isBefore(_nextChatAt)) {
+      return;
+    }
+    final chat = _chats.pick(
+      now,
+      screenOnSince: snapshot.screenOnSince,
+      screenOnToday: snapshot.screenOnToday,
+    );
+    _nextChatAt = now.add(_chatGap());
+    if (chat == null) return; // night: try again a gap later
+    // No instance id: a chat is never stored (AC1).
+    final nudge = OjoNudge(
+      reminderId: 0,
+      kind: ReminderKind.custom,
+      title: chat.text,
+      chat: chat,
+    );
+    await _perform(_machine.nudgeDue(nudge, null));
+  }
+
+  /// AC3: about 2 h (Sometimes) or 45 min (Often), jittered by ±25 %.
+  Duration _chatGap() {
+    final base = _user.chats == ChatFrequency.often ? 45 : 120;
+    final jitter = 0.75 + 0.5 * _random.nextDouble();
+    return Duration(seconds: (base * 60 * jitter).round());
   }
 
   /// Offers the waiting line once OJO is free. A nudge that cannot go yet goes
@@ -304,6 +355,11 @@ class OjoBrain {
             // D16: no bubble (for example, the overlay permission was turned off).
             await _perform(_machine.overlayFailed());
             continue;
+          }
+          if (nudge.chat == null) {
+            // AC2: after a real reminder bubble, no chat for 20 minutes.
+            final quiet = _clock.now().add(const Duration(minutes: 20));
+            if (quiet.isAfter(_nextChatAt)) _nextChatAt = quiet;
           }
           await _setStatus(nudge, ReminderInstanceStatus.shown);
           await _perform(_machine.overlayShown());

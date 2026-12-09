@@ -19,7 +19,7 @@ No AI co-author trailers in commits.
 - [x] B3 `OjoNudge.chat`; the state machine never retries, snoozes or holds a chat (AC1).
 - [x] B4 `OjoDialogue.bubbleFor` builds a chat's bubble (AC6), sleepy rules don't apply (no chats
   at night).
-- [ ] B5 `OjoBrain` offers chats per AC2/AC3, minimal tone means off (AC6).
+- [x] B5 `OjoBrain` offers chats per AC2/AC3, minimal tone means off (AC6).
 
 ## C. Overlay and UI — Dev 3
 - [ ] C1 `EmoteBurst` widget (`lib/ui/widgets/emote_burst.dart`): pop, float up, fade, sparkle puff.

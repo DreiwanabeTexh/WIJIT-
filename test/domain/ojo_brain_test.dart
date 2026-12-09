@@ -6,6 +6,8 @@ import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/data/wijit_data.dart';
 import 'package:wijit/domain/clock.dart';
 import 'package:wijit/domain/ojo_brain.dart';
+import 'package:wijit/domain/ojo_chat.dart';
+import 'package:wijit/domain/ojo_chat_lines.dart';
 import 'package:wijit/domain/ojo_dialogue.dart';
 import 'package:wijit/platform/context_snapshot.dart';
 import 'package:wijit/platform/fake_context_gate.dart';
@@ -51,8 +53,10 @@ class TestGate extends FakeContextGate {
 }
 
 /// The user's settings, changeable between ticks like the app's settings file.
+/// Chats are off unless a test turns them on, so reminder tests see only
+/// reminders (spec 014).
 class TestSettings implements NudgeSettingsSource {
-  NudgeSettings value = const NudgeSettings.defaults();
+  NudgeSettings value = userSettings();
   @override
   Future<NudgeSettings> read() async => value;
 }
@@ -63,6 +67,7 @@ NudgeSettings userSettings({
   NudgeTone tone = NudgeTone.cheerful,
   Map<int, ActiveHours> hours = const {},
   Map<int, String> poses = const {},
+  ChatFrequency chats = ChatFrequency.off,
 }) => NudgeSettings(
   gamingGate: gate,
   suppressWhenGaming: game,
@@ -72,6 +77,7 @@ NudgeSettings userSettings({
   tone: tone,
   activeHours: hours,
   poses: poses,
+  chats: chats,
 );
 
 late FakeClock clock;
@@ -743,4 +749,184 @@ void main() {
       expect(await stillListed(bedtime), isTrue);
     });
   });
+
+  group('chats between reminders (spec 014 AC2, AC3, AC6)', () {
+    const minute = Duration(minutes: 1);
+    const corner = OverlayCorner.bottomRight;
+
+    /// Every chat line by its text, to rebuild the chat a bubble shows.
+    final chatByText = {
+      for (final (kind, pool) in [
+        (ChatKind.wellbeing, wellbeingLines),
+        (ChatKind.motivation, motivationLines),
+        (ChatKind.joke, jokeLines),
+        (ChatKind.oneLiner, oneLinerLines),
+        (ChatKind.movie, movieLines),
+      ])
+        for (final l in pool)
+          l.text: OjoChat(kind: kind, text: l.text, punchline: l.punchline),
+    };
+    bool isChat(OverlayRequest r) => chatByText.containsKey(r.text);
+    int chats() => gate.shownRequests.where(isChat).length;
+
+    /// A fresh brain with these settings: the first gap is drawn at start.
+    Future<void> restart(
+      ChatFrequency chats, {
+      NudgeTone tone = NudgeTone.cheerful,
+      Random? random,
+    }) async {
+      await brain.dispose();
+      settings.value = userSettings(chats: chats, tone: tone);
+      brain = OjoBrain(
+        gate: gate,
+        reminders: data.reminders,
+        queue: data.deferredQueue,
+        quietApps: data.quietApps,
+        settings: data.settings,
+        clock: clock,
+        random: random ?? Random(1),
+        userSettings: settings,
+      );
+      await brain.start();
+    }
+
+    /// Ticks once a minute for [minutes] minutes.
+    Future<void> ticks(int minutes) async {
+      for (var i = 0; i < minutes; i++) {
+        clock.advance(minute);
+        await brain.tick();
+      }
+    }
+
+    test(
+      'Sometimes: none before 90 min, one by 150 min (120 min ± 25 %)',
+      () async {
+        await restart(ChatFrequency.sometimes);
+        await ticks(89);
+        expect(gate.shownRequests, isEmpty);
+        await ticks(61);
+        expect(chats(), 1);
+      },
+    );
+
+    test('Often: none before 33 min, one by 57 min (45 min ± 25 %)', () async {
+      await restart(ChatFrequency.often);
+      await ticks(33);
+      expect(gate.shownRequests, isEmpty);
+      await ticks(24);
+      expect(chats(), 1);
+    });
+
+    test('the chat looks like chatBubble (emote, reveal)', () async {
+      await restart(ChatFrequency.often);
+      await ticks(57);
+      final bubble = gate.shownRequests.single;
+      expect(bubble, chatBubble(chatByText[bubble.text]!, corner));
+    });
+
+    test(
+      'one free check is not enough: the phone must be free twice',
+      () async {
+        await restart(ChatFrequency.often);
+        clock.advance(const Duration(minutes: 60));
+        await brain.tick();
+        expect(gate.shownRequests, isEmpty);
+        await ticks(1);
+        expect(chats(), 1);
+      },
+    );
+
+    test('none while the phone is busy', () async {
+      await restart(ChatFrequency.often);
+      gate.phone = gaming;
+      await ticks(120);
+      expect(gate.shownRequests, isEmpty);
+    });
+
+    test('none when chats are off', () async {
+      await restart(ChatFrequency.off);
+      await ticks(180);
+      expect(gate.shownRequests, isEmpty);
+    });
+
+    test('none in the minimal tone', () async {
+      await restart(ChatFrequency.often, tone: NudgeTone.minimal);
+      await ticks(180);
+      expect(gate.shownRequests, isEmpty);
+    });
+
+    test('none at night (22:00-07:00)', () async {
+      await restart(ChatFrequency.often);
+      clock.advance(const Duration(hours: 13)); // 22:00
+      await ticks(8 * 60 + 59); // until 06:59
+      expect(gate.shownRequests, isEmpty);
+    });
+
+    test('a reminder due in the same check wins', () async {
+      await restart(ChatFrequency.often);
+      await addSoft(ReminderKind.water, interval: 60);
+      clock.advance(const Duration(minutes: 59));
+      await brain.tick(); // 09:59, first free check
+      await ticks(1); // 10:00: water due, chat due too
+      expect(gate.shownRequests, hasLength(1));
+      expect(
+        OjoDialogue.dayLines[ReminderKind.water],
+        contains(gate.shownRequests.single.text),
+      );
+    });
+
+    test('no chat for 20 min after a reminder bubble', () async {
+      await restart(ChatFrequency.often);
+      await addSoft(ReminderKind.water, interval: 60);
+      clock.advance(const Duration(minutes: 59));
+      await brain.tick();
+      await ticks(1); // 10:00 water
+      await overlay(OverlayEvent.actionTapped);
+      await ticks(19);
+      expect(chats(), 0);
+      await ticks(1); // 10:20
+      expect(chats(), 1);
+    });
+
+    test('an ignored chat is not retried, stored or queued', () async {
+      await restart(ChatFrequency.often);
+      await ticks(57);
+      expect(chats(), 1);
+      await overlay(OverlayEvent.retracted);
+      await ticks(33); // under the next gap
+      expect(gate.shownRequests, hasLength(1), reason: 'no retry');
+      expect(await data.deferredQueue.getPending(now: clock.now()), isEmpty);
+    });
+
+    test("a screen fact uses the check's unbroken use", () async {
+      // Shortest gap, and a fact whenever one is eligible.
+      await restart(ChatFrequency.often, random: ZeroRandom());
+      gate.phone = ContextSnapshot(
+        foregroundPackage: 'com.example.notes',
+        isGameLikely: false,
+        isFullscreenLandscapeVideo: false,
+        isInCall: false,
+        isDnd: false,
+        screenOnSince: at(8),
+      );
+      await ticks(34); // 09:34, 1h 34m since 08:00
+      final bubble = gate.shownRequests.single;
+      final fact = OjoChat(
+        kind: ChatKind.screenStat,
+        text: screenStreakLines.first.replaceAll('{t}', '1h 34m'),
+      );
+      expect(bubble, chatBubble(fact, corner));
+      expect(bubble.prop, 'phone');
+    });
+  });
+}
+
+/// A Random that always says 0.
+class ZeroRandom implements Random {
+  @override
+  int nextInt(int max) => 0;
+  @override
+  double nextDouble() => 0;
+  @override
+  bool nextBool() => false;
 }
