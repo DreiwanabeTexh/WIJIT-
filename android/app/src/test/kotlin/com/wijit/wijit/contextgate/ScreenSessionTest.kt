@@ -59,4 +59,50 @@ class ScreenSessionTest {
     fun otherEventTypesAreIgnored() {
         assertEquals(200L, since(KEYGUARD_HIDDEN to 200L, 1 to 300L, 2 to 400L))
     }
+    // Today's total (spec 014): unlocked time since the start of the day.
+    private fun today(vararg events: Pair<Int, Long>, now: Long = 1000L, interactiveNow: Boolean = true) =
+        ScreenSession.todayTotal(events.toList(), startOfDay = 0L, now = now, interactiveNow = interactiveNow)
+
+    @Test
+    fun todayAddsUpEachUnlockedStretch() {
+        assertEquals(
+            300L + 150L,
+            today(
+                SCREEN_INTERACTIVE to 90L, KEYGUARD_HIDDEN to 100L, SCREEN_NON_INTERACTIVE to 400L,
+                SCREEN_INTERACTIVE to 590L, KEYGUARD_HIDDEN to 600L, KEYGUARD_SHOWN to 750L,
+                interactiveNow = false,
+            ),
+        )
+    }
+
+    @Test
+    fun todayCountsTheStretchStillGoingUntilNow() {
+        assertEquals(200L, today(SCREEN_INTERACTIVE to 790L, KEYGUARD_HIDDEN to 800L))
+    }
+
+    @Test
+    fun todayCountsFromMidnightWhenThePhoneWasAlreadyInUse() {
+        assertEquals(400L, today(SCREEN_NON_INTERACTIVE to 400L, interactiveNow = false))
+    }
+
+    @Test
+    fun todayWithoutALockScreenCountsScreenOnTime() {
+        assertEquals(100L, today(SCREEN_INTERACTIVE to 100L, SCREEN_NON_INTERACTIVE to 200L, interactiveNow = false))
+    }
+
+    @Test
+    fun todayIgnoresLockScreenGlances() {
+        assertEquals(
+            0L,
+            today(
+                SCREEN_INTERACTIVE to 500L, KEYGUARD_SHOWN to 501L, SCREEN_NON_INTERACTIVE to 520L,
+                interactiveNow = false,
+            ),
+        )
+    }
+
+    @Test
+    fun todayWithNoEventsAndTheScreenOnCountsTheWholeDaySoFar() {
+        assertEquals(1000L, today())
+    }
 }

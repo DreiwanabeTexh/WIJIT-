@@ -31,6 +31,14 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Spec 014: `flutter build apk --android-project-arg=wijitExp=true` builds the experimental
+        // "WIJIT exp" (com.wijit.wijit.exp), which installs next to v1.0. Without it, nothing changes.
+        if (project.hasProperty("wijitExp")) {
+            applicationIdSuffix = ".exp"
+            manifestPlaceholders["appLabel"] = "WIJIT exp"
+        } else {
+            manifestPlaceholders["appLabel"] = "WIJIT"
+        }
         testInstrumentationRunner = "pl.leancode.patrol.PatrolJUnitRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }

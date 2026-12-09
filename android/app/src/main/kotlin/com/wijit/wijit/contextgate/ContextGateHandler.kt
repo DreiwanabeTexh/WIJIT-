@@ -194,6 +194,7 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
             "isInCall" to isInCall(),
             "isDnd" to isDnd(),
             "screenOnSinceMs" to screenOnSince(),
+            "screenOnTodayMs" to screenOnToday(),
         )
     }
 
@@ -213,6 +214,30 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
             }
         }
         ScreenSession.since(list, pm.isInteractive)
+    }.getOrNull()
+
+    /** Phone use since local midnight (spec 014), in ms. Needs usage access and Android 9+, else null. */
+    private fun screenOnToday(): Long? = runCatching {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !hasUsageAccess()) return null
+        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val now = System.currentTimeMillis()
+        val startOfDay = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val events = usm.queryEvents(startOfDay, now)
+        val e = UsageEvents.Event()
+        val list = ArrayList<Pair<Int, Long>>()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(e)
+            if (e.eventType in ScreenSession.SCREEN_INTERACTIVE..ScreenSession.KEYGUARD_HIDDEN) {
+                list.add(e.eventType to e.timeStamp)
+            }
+        }
+        ScreenSession.todayTotal(list, startOfDay, now, pm.isInteractive)
     }.getOrNull()
 
     /** Latest app with a "resumed" event and no later "paused" event. Needs usage access, else null. */
