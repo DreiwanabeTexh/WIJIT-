@@ -21,6 +21,7 @@ import 'ojo_puppet_parts.dart';
 /// still blinks and talks); if the prop's picture is not bundled, nothing is
 /// held and the arm stays down. Like any ticker he sleeps while his screen is
 /// off stage (a covered route, a hidden tab inside a `TickerMode`).
+/// A [face] (sad, grumpy) replaces the eyes and mouth, even during a tap hop.
 /// [frameSeed] fixes the blink timing (tests).
 class OjoPuppet extends StatefulWidget {
   const OjoPuppet({
@@ -30,6 +31,7 @@ class OjoPuppet extends StatefulWidget {
     this.bounceKey,
     this.zzz = false,
     this.prop,
+    this.face,
     this.frameSeed,
   });
 
@@ -40,6 +42,9 @@ class OjoPuppet extends StatefulWidget {
 
   /// What he holds up, or null for nothing.
   final PuppetProp? prop;
+
+  /// A face over the mood's own, or null for the mood's face.
+  final PuppetFace? face;
 
   /// Seeds the random blink gaps; null picks a random one per OJO.
   final int? frameSeed;
@@ -206,8 +211,10 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
                     builder: (context, _) {
                       var frame = puppetHolding(_frame(), _hold.value);
                       final happy = _react.isAnimating;
-                      if (happy) {
-                        frame = _happy(frame);
+                      if (widget.face != null) {
+                        frame = _withFace(frame, widget.face!);
+                      } else if (happy) {
+                        frame = _withFace(frame, null);
                       }
                       final hop = puppetHopAt(
                         (_react.value / _hopShare).clamp(0.0, 1.0),
@@ -251,10 +258,14 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
     );
   }
 
-  /// The tap reaction's face: happy eyes and mouth over whatever OJO was doing.
-  PuppetFrame _happy(PuppetFrame f) => PuppetFrame(
-    eyes: PuppetEyes.happy,
-    mouth: PuppetMouth.happy,
+  /// [face] (or the tap's happy face, for null) over whatever OJO was doing.
+  PuppetFrame _withFace(PuppetFrame f, PuppetFace? face) => PuppetFrame(
+    eyes: switch (face) {
+      PuppetFace.sad => PuppetEyes.sad,
+      PuppetFace.grumpy => PuppetEyes.grumpy,
+      null => PuppetEyes.happy,
+    },
+    mouth: face == null ? PuppetMouth.happy : PuppetMouth.pout,
     breath: f.breath,
     headDy: f.headDy,
     headDeg: f.headDeg,
@@ -333,6 +344,8 @@ class _Figure extends StatelessWidget {
     PuppetEyes.closed => left ? puppetEyeClosedL : puppetEyeClosedR,
     PuppetEyes.happy => left ? puppetEyeHappyL : puppetEyeHappyR,
     PuppetEyes.sleepy => left ? puppetEyeSleepyL : puppetEyeSleepyR,
+    PuppetEyes.sad => left ? puppetEyeSadL : puppetEyeSadR,
+    PuppetEyes.grumpy => left ? puppetEyeGrumpyL : puppetEyeGrumpyR,
   };
 
   PuppetPart get _mouth => switch (frame.mouth) {
@@ -340,6 +353,7 @@ class _Figure extends StatelessWidget {
     PuppetMouth.happy => puppetMouthHappy,
     PuppetMouth.talk => puppetMouthTalk,
     PuppetMouth.o => puppetMouthO,
+    PuppetMouth.pout => puppetMouthPout,
   };
 
   // The arms ride up a little with the head as OJO breathes in.

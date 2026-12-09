@@ -94,7 +94,7 @@ void main() {
     });
 
     test('every part of the rig is a real file', () {
-      expect(puppetParts.length, 19);
+      expect(puppetParts.length, 24); // 19 rig parts + 5 extra faces
       for (final p in puppetParts) {
         expect(File(p.asset).existsSync(), isTrue, reason: p.asset);
       }
@@ -129,6 +129,36 @@ void main() {
           reason: p.name,
         );
       }
+    });
+
+    testWidgets('a face override shows sad or grumpy eyes with a pout', (
+      tester,
+    ) async {
+      for (final (face, eye) in [
+        (PuppetFace.sad, 'eye_sad_l'),
+        (PuppetFace.grumpy, 'eye_grumpy_l'),
+      ]) {
+        await tester.pumpWidget(
+          host(OjoPuppet(key: ValueKey(face), face: face, size: 150)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(tester.takeException(), isNull, reason: face.name);
+        expect(part(eye), findsOneWidget, reason: face.name);
+        expect(part('mouth_pout'), findsOneWidget, reason: face.name);
+        expect(part('eye_open_l'), findsNothing, reason: face.name);
+      }
+    });
+
+    testWidgets('a grumpy face stays grumpy through a tap hop', (tester) async {
+      await tester.pumpWidget(
+        host(const OjoPuppet(face: PuppetFace.grumpy, bounceKey: 1)),
+      );
+      await tester.pumpWidget(
+        host(const OjoPuppet(face: PuppetFace.grumpy, bounceKey: 2)),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(part('eye_grumpy_l'), findsOneWidget);
+      expect(part('eye_happy_l'), findsNothing);
     });
 
     testWidgets('is a square box of the asked size with a label', (
@@ -296,7 +326,7 @@ void main() {
     testWidgets('the prop pictures are named under props/ and not parts', (
       tester,
     ) async {
-      expect(puppetParts.length, 19);
+      expect(puppetParts.length, 24); // 19 rig parts + 5 extra faces
       for (final p in PuppetProp.values) {
         expect(puppetPropArt[p]!.asset, startsWith('assets/ojo/puppet/props/'));
       }

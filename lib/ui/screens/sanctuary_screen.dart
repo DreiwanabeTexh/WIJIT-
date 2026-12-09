@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import '../app/today.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
 import '../widgets/ojo_puppet.dart';
+import '../widgets/ojo_puppet_motion.dart';
 import '../widgets/quick_reminder_bar.dart';
 import '../widgets/wj_widgets.dart';
 import 'home_shell.dart';
@@ -61,6 +63,20 @@ const _reactions = [
   (OjoPose.sleep, 'Zzz... oh! I was resting my eyes.'),
 ];
 
+/// What OJO says when he is poked too fast: playful, never a guilt trip.
+const _pokedLines = [
+  'Hey! I am ticklish.',
+  'Okay, okay, I am awake!',
+  'Hmph. Poke me gently.',
+];
+
+/// Taps closer together than this count as one burst of poking.
+const _pokeGap = Duration(milliseconds: 320);
+
+/// This many quick pokes in a row make OJO grumpy for [_grumpyFor].
+const _pokesToGrumpy = 5;
+const _grumpyFor = Duration(milliseconds: 2600);
+
 /// Sanctuary: the home hub (spec 007).
 class SanctuaryScreen extends StatelessWidget {
   const SanctuaryScreen({super.key});
@@ -102,6 +118,34 @@ class _Hero extends StatefulWidget {
 class _HeroState extends State<_Hero> {
   int _taps = 0;
 
+  /// Quick pokes in the current burst, and how many times he went grumpy.
+  int _burst = 0, _grumps = 0;
+  bool _grumpy = false;
+  Timer? _burstEnd, _calmDown;
+
+  void _poke() {
+    if (_grumpy) return;
+    _burstEnd?.cancel();
+    _burstEnd = Timer(_pokeGap, () => _burst = 0);
+    setState(() {
+      _taps++;
+      if (++_burst < _pokesToGrumpy) return;
+      _burst = 0;
+      _grumpy = true;
+      _grumps++;
+      _calmDown = Timer(_grumpyFor, () {
+        if (mounted) setState(() => _grumpy = false);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _burstEnd?.cancel();
+    _calmDown?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -115,7 +159,9 @@ class _HeroState extends State<_Hero> {
         : g.$1.replaceAll('{n}', name);
     final r = _taps > 0 ? _reactions[(_taps - 1) % _reactions.length] : null;
     final pose = r?.$1 ?? g.$3;
-    final line = r?.$2 ?? g.$2;
+    final line = _grumpy
+        ? _pokedLines[(_grumps - 1) % _pokedLines.length]
+        : r?.$2 ?? g.$2;
     final day = _weekdays[now.weekday - 1];
     final label = part == TimeOfDayPart.night
         ? 'Late $day'
@@ -234,7 +280,7 @@ class _HeroState extends State<_Hero> {
                       label: 'Tap OJO',
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () => setState(() => _taps++),
+                        onTap: _poke,
                         child: SizedBox(
                           width: figure + 8,
                           height: size,
@@ -242,11 +288,13 @@ class _HeroState extends State<_Hero> {
                             maxWidth: size,
                             // The front-facing puppet: it blinks, breathes and
                             // gestures without ever swapping whole drawings; a
-                            // tap makes it hop and smile.
+                            // tap makes it hop and smile, a burst of pokes
+                            // makes it grumpy for a moment.
                             child: OjoPuppet(
                               pose: pose,
                               size: size,
                               bounceKey: _taps,
+                              face: _grumpy ? PuppetFace.grumpy : null,
                               zzz: pose == OjoPose.sleep,
                             ),
                           ),
