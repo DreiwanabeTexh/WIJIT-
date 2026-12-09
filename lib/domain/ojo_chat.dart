@@ -84,15 +84,38 @@ String formatDuration(Duration d) {
   return m == 0 ? '${h}h' : '${h}h ${m}m';
 }
 
-/// Picks OJO's next chat (AC3-AC5).
-///
-/// SKELETON: picks uniformly from every pool. Task B2 replaces the body with
-/// the time-of-day weights, the night window, no-repeats and screen facts,
-/// keeping this signature (the UI's "Try a chat" calls it with `anyTime`).
+/// Picks OJO's next chat (AC3-AC5). Keeps, in memory only, the last chats it
+/// gave and when it last gave a screen fact.
 class ChatPicker {
   ChatPicker(this._random);
 
   final Random _random;
+
+  /// The lines (or fact templates) of the last [_noRepeat] chats, newest last.
+  final _recent = <String>[];
+  DateTime? _lastFact;
+
+  static const _noRepeat = 20;
+  static const _factChance = 0.4;
+  static const _factGap = Duration(minutes: 90);
+  static const _longStreak = Duration(minutes: 60);
+  static const _longDay = Duration(hours: 3);
+
+  static const _pools = {
+    ChatKind.wellbeing: wellbeingLines,
+    ChatKind.motivation: motivationLines,
+    ChatKind.joke: jokeLines,
+    ChatKind.oneLiner: oneLinerLines,
+    ChatKind.movie: movieLines,
+  };
+
+  /// Category weights (percent) in [_pools] order, by time of day (AC4).
+  static const _morning = [25, 40, 15, 5, 15];
+  static const _afternoon = [20, 15, 30, 15, 20];
+  static const _evening = [40, 10, 20, 10, 20];
+
+  /// No chats from 22:00 up to 07:00 (AC3).
+  static bool isQuietHour(DateTime t) => t.hour >= 22 || t.hour < 7;
 
   /// The next chat at [now], or null when OJO should not chat (22:00-07:00,
   /// unless [anyTime]).
@@ -102,16 +125,58 @@ class ChatPicker {
     Duration? screenOnToday,
     bool anyTime = false,
   }) {
-    const pools = {
-      ChatKind.wellbeing: wellbeingLines,
-      ChatKind.motivation: motivationLines,
-      ChatKind.joke: jokeLines,
-      ChatKind.oneLiner: oneLinerLines,
-      ChatKind.movie: movieLines,
+    if (!anyTime && isQuietHour(now)) return null;
+    final streak = screenOnSince == null ? null : now.difference(screenOnSince);
+    final fact = _fact(now, streak, screenOnToday);
+    if (fact != null) return fact;
+
+    final weights = switch (now.hour) {
+      >= 7 && < 12 => _morning,
+      >= 12 && < 18 => _afternoon,
+      _ => _evening,
     };
-    final kind = pools.keys.elementAt(_random.nextInt(pools.length));
-    final pool = pools[kind]!;
-    final line = pool[_random.nextInt(pool.length)];
+    var roll = _random.nextInt(100);
+    var i = 0;
+    while (roll >= weights[i]) {
+      roll -= weights[i++];
+    }
+    final kind = _pools.keys.elementAt(i);
+    final pool = _pools[kind]!;
+    final text = _fresh([for (final l in pool) l.text]);
+    final line = pool.firstWhere((l) => l.text == text);
     return OjoChat(kind: kind, text: line.text, punchline: line.punchline);
+  }
+
+  /// A screen fact (AC5), or null when none is due or the dice say no.
+  OjoChat? _fact(DateTime now, Duration? streak, Duration? today) {
+    final long = streak != null && streak >= _longStreak;
+    if (!long && (today == null || today < _longDay)) return null;
+    final last = _lastFact;
+    if (last != null && now.difference(last) < _factGap) return null;
+    if (_random.nextDouble() >= _factChance) return null;
+    _lastFact = now;
+    final template = _fresh(long ? screenStreakLines : screenTodayLines);
+    final t = formatDuration(long ? streak : today!);
+    return OjoChat(
+      kind: ChatKind.screenStat,
+      text: template.replaceAll('{t}', t),
+    );
+  }
+
+  /// A random line of [pool] not among the recent chats; when the pool ran
+  /// out, the one shown longest ago. Remembers the choice.
+  String _fresh(List<String> pool) {
+    final fresh = [
+      for (final l in pool)
+        if (!_recent.contains(l)) l,
+    ];
+    final line = fresh.isNotEmpty
+        ? fresh[_random.nextInt(fresh.length)]
+        : _recent.firstWhere(pool.contains);
+    _recent
+      ..remove(line)
+      ..add(line);
+    if (_recent.length > _noRepeat) _recent.removeAt(0);
+    return line;
   }
 }
