@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/wj_theme.dart';
 import 'ojo.dart';
 import 'ojo_puppet.dart';
+import 'ojo_puppet_motion.dart';
 import 'ojo_puppet_parts.dart';
 import 'wj_widgets.dart';
 
@@ -250,11 +251,15 @@ class PeekingOjo extends StatelessWidget {
     this.scale = 1,
     this.bounceKey,
     this.prop,
+    this.face,
   });
   final OjoPose pose;
   final bool left;
   final double scale;
   final Object? bounceKey;
+
+  /// A face over the mood's own (sad while he can't peek), if any.
+  final PuppetFace? face;
 
   /// What he holds up (a cup of water, a phone), if anything.
   final PuppetProp? prop;
@@ -289,6 +294,7 @@ class PeekingOjo extends StatelessWidget {
           size: size,
           bounceKey: bounceKey,
           prop: prop,
+          face: face,
         ),
       ),
     );
