@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../ui/theme/wj_theme.dart';
 import '../ui/widgets/ojo.dart';
+import '../ui/widgets/ojo_puppet_parts.dart';
 import '../ui/widgets/peek_composition.dart';
 import 'peek_timeline.dart';
 
@@ -39,6 +40,7 @@ Future<void> overlayMain() async {
           : PeekTimeline.defaultRetract,
       headStart: sinceStart.elapsed,
       onAction: () => _overlayChannel.invokeMethod<void>('action'),
+      prop: request['prop'] as String?,
     ),
   );
 }
@@ -58,6 +60,7 @@ class OverlayApp extends StatelessWidget {
     required this.alignment,
     required this.onAction,
     this.pose = 'idle',
+    this.prop,
     this.retract = PeekTimeline.defaultRetract,
     this.headStart = Duration.zero,
   });
@@ -68,6 +71,9 @@ class OverlayApp extends StatelessWidget {
 
   /// Which mood OJO peeks in with (an `ojoPoses` name, see [OjoPose]).
   final String pose;
+
+  /// What OJO holds up ('cup', 'phone'); null or an unknown name, nothing.
+  final String? prop;
 
   /// When native removes the window (8-12 s after it was shown).
   final Duration retract;
@@ -94,6 +100,7 @@ class OverlayApp extends StatelessWidget {
             actionLabel: actionLabel,
             left: alignment != Alignment.bottomRight,
             pose: OjoPose.fromAssetPose(pose),
+            prop: PuppetProp.values.asNameMap()[prop],
             retract: retract,
             headStart: headStart,
             onAction: onAction,
@@ -111,6 +118,7 @@ class _OverlayStage extends StatefulWidget {
     required this.actionLabel,
     required this.left,
     required this.pose,
+    this.prop,
     required this.retract,
     required this.headStart,
     required this.onAction,
@@ -119,6 +127,7 @@ class _OverlayStage extends StatefulWidget {
   final String text, actionLabel;
   final bool left;
   final OjoPose pose;
+  final PuppetProp? prop;
   final Duration retract, headStart;
   final VoidCallback onAction;
 
@@ -195,6 +204,7 @@ class _OverlayStageState extends State<_OverlayStage>
         final peek = PeekComposition(
           // A tap makes him happy for the hop and the way out.
           pose: _tappedAt == null ? widget.pose : OjoPose.wave,
+          prop: widget.prop,
           left: widget.left,
           text: widget.text,
           actionLabel: widget.actionLabel,

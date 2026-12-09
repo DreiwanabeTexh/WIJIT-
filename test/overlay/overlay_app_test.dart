@@ -15,6 +15,7 @@ void main() {
     Duration headStart = Duration.zero,
     VoidCallback? onAction,
     String text = 'Had some water lately?',
+    String? prop,
   }) => OverlayApp(
     text: text,
     actionLabel: 'In a bit',
@@ -23,6 +24,7 @@ void main() {
     retract: retract,
     headStart: headStart,
     onAction: onAction ?? () {},
+    prop: prop,
   );
 
   PeekComposition composition(WidgetTester tester) =>
@@ -59,6 +61,18 @@ void main() {
       expect(part('eye_open_r'), findsOneWidget);
       expect(find.text('Had some water lately?'), findsOneWidget);
       expect(find.text('In a bit'), findsOneWidget);
+    });
+
+    testWidgets('a requested prop is held; unknown props are ignored', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(app('talk', prop: 'cup'));
+      await after(tester, 1200);
+      expect(composition(tester).prop, PuppetProp.cup);
+      await tester.pumpWidget(app('talk', prop: 'umbrella'));
+      await after(tester, 100);
+      expect(composition(tester).prop, isNull);
     });
 
     testWidgets('every pose of the brain maps to its own OJO', (tester) async {

@@ -225,6 +225,7 @@ class AppController extends ChangeNotifier {
           actionLabel: type.info.pill,
           corner: corner,
           retractSeconds: _models?.hub.settings.retractSeconds,
+          prop: type.prop?.name,
         ),
       );
       return null;
