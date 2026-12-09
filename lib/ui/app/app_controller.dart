@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -6,8 +7,10 @@ import 'package:flutter/widgets.dart';
 import '../../data/repositories/reminder_repository.dart';
 import '../../data/wijit_data.dart';
 import '../../domain/clock.dart';
+import '../../domain/ojo_chat.dart';
 import '../../platform/alarm_scheduler.dart';
 import '../../platform/context_gate.dart';
+import '../../platform/context_snapshot.dart';
 import '../../platform/installed_apps.dart';
 import '../../platform/overlay_request.dart';
 import '../alarm/alarm_view_model.dart';
@@ -214,20 +217,46 @@ class AppController extends ChangeNotifier {
 
   /// Shows a real OJO bubble over other apps. Returns a message for a toast on failure.
   Future<String?> testPeek(WjType type, {String? line, OjoPose? pose}) async {
+    return _showOverlay(
+      () async => OverlayRequest(
+        pose: (pose ?? type.info.pose).assetPose,
+        text: line ?? type.info.lines[prefs.tone]!,
+        actionLabel: type.info.pill,
+        corner: corner,
+        retractSeconds: _models?.hub.settings.retractSeconds,
+        prop: type.prop?.name,
+      ),
+    );
+  }
+
+  /// Shows one of OJO's chats now ("Try a chat"), at any time of day, using
+  /// the screen facts the gate knows (none if it cannot tell).
+  Future<String?> testChat() => _showOverlay(() async {
+    ContextSnapshot? facts;
+    try {
+      facts = await gate.snapshot();
+    } catch (_) {
+      facts = null; // chat without screen facts
+    }
+    final chat = ChatPicker(Random()).pick(
+      DateTime.now(),
+      anyTime: true,
+      screenOnSince: facts?.screenOnSince,
+      screenOnToday: facts?.screenOnToday,
+    )!;
+    return chatBubble(
+      chat,
+      corner,
+      retractSeconds: _models?.hub.settings.retractSeconds,
+    );
+  });
+
+  Future<String?> _showOverlay(Future<OverlayRequest> Function() build) async {
     if (!permissions.canShowOverlay) {
       return 'OJO needs "Display over other apps" first. Settings > Permissions.';
     }
     try {
-      await gate.showOverlay(
-        OverlayRequest(
-          pose: (pose ?? type.info.pose).assetPose,
-          text: line ?? type.info.lines[prefs.tone]!,
-          actionLabel: type.info.pill,
-          corner: corner,
-          retractSeconds: _models?.hub.settings.retractSeconds,
-          prop: type.prop?.name,
-        ),
-      );
+      await gate.showOverlay(await build());
       return null;
     } on PlatformException catch (e) {
       return e.code == 'no_overlay_permission'

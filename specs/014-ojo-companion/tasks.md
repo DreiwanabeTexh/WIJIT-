@@ -22,11 +22,11 @@ No AI co-author trailers in commits.
 - [x] B5 `OjoBrain` offers chats per AC2/AC3, minimal tone means off (AC6).
 
 ## C. Overlay and UI — Dev 3
-- [ ] C1 `EmoteBurst` widget (`lib/ui/widgets/emote_burst.dart`): pop, float up, fade, sparkle puff.
-- [ ] C2 `PeekComposition` draws the emote beside OJO; the overlay reads `emote`/`reveal*`; the
+- [x] C1 `EmoteBurst` widget (`lib/ui/widgets/emote_burst.dart`): pop, float up, fade, sparkle puff.
+- [x] C2 `PeekComposition` draws the emote beside OJO; the overlay reads `emote`/`reveal*`; the
   first tap on a reveal swaps text, label and emote (no hop, no action); the second tap is normal.
-- [ ] C3 Home: some tap reactions pop an emote.
-- [ ] C4 Settings > OJO & peek: "OJO chats" Off/Sometimes/Often (saved in ui_prefs) and "Try a chat".
+- [x] C3 Home: some tap reactions pop an emote.
+- [x] C4 Settings > OJO & peek: "OJO chats" Off/Sometimes/Often (saved in ui_prefs) and "Try a chat".
 
 ## D. Native and build — Dev 3 (as Dev 1)
 - [ ] D1 `ScreenSession.todayTotal(events, startOfDay, now, interactiveNow)` + snapshot

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/ui/theme/wj_theme.dart';
+import 'package:wijit/ui/widgets/emote_burst.dart';
 import 'package:wijit/ui/widgets/ojo.dart';
 import 'package:wijit/ui/widgets/ojo_puppet.dart';
 import 'package:wijit/ui/widgets/ojo_puppet_parts.dart';
@@ -17,6 +18,8 @@ void main() {
     VoidCallback? onAction,
     String text = 'Had some water lately?',
     OjoPose pose = OjoPose.curious,
+    String? emote,
+    double? emoteT,
   }) => MaterialApp(
     theme: buildWjTheme(WjColors.light),
     home: Align(
@@ -30,6 +33,8 @@ void main() {
         ojoIn: ojoIn,
         bubbleIn: bubbleIn,
         hop: hop,
+        emote: emote,
+        emoteT: emoteT,
       ),
     ),
   );
@@ -41,6 +46,40 @@ void main() {
   }
 
   Rect box(WidgetTester tester, Finder f) => tester.getRect(f.first);
+
+  group('emote', () {
+    testWidgets('nothing without an emote or without a time', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(host());
+      expect(find.byType(EmoteBurst), findsNothing);
+      await tester.pumpWidget(host(emote: 'heart'));
+      expect(find.byType(EmoteBurst), findsNothing);
+    });
+
+    for (final left in [true, false]) {
+      testWidgets("sits on OJO's inner side, in the window, off the bubble "
+          '(${left ? 'left' : 'right'})', (tester) async {
+        phone(tester);
+        await tester.pumpWidget(host(left: left, emote: 'heart', emoteT: .5));
+        final emote = box(tester, find.byType(EmoteBurst));
+        final window = box(tester, find.byType(PeekComposition));
+        final ojo = box(tester, find.byType(PeekingOjo));
+        final bubble = box(tester, find.byType(SpeechBubble));
+        final button = box(tester, find.byType(TextButton));
+        expect(window.inflate(.1).contains(emote.topLeft), isTrue);
+        expect(window.inflate(.1).contains(emote.bottomRight), isTrue);
+        expect(
+          left
+              ? emote.center.dx > ojo.center.dx
+              : emote.center.dx < ojo.center.dx,
+          isTrue,
+          reason: 'toward the screen centre',
+        );
+        expect(emote.overlaps(button), isFalse);
+        expect(emote.top, greaterThanOrEqualTo(bubble.bottom - .1));
+      });
+    }
+  });
 
   testWidgets('is 272 x 204 dp, the size the native window is', (tester) async {
     phone(tester);

@@ -98,6 +98,9 @@ class UiPrefs extends ChangeNotifier {
   bool onboarded = false;
   String? profileName;
   OjoTone tone = OjoTone.cheerful;
+
+  /// How often OJO chats between reminders (spec 014); the brain reads it.
+  ChatFrequency chats = ChatFrequency.sometimes;
   bool gate = true;
   final Map<String, bool> suppress = {
     'game': true,
@@ -145,6 +148,9 @@ class UiPrefs extends ChangeNotifier {
     onboarded = as<bool>(j['onboarded']) ?? onboarded;
     profileName = as<String>(j['profileName']);
     tone = OjoTone.values.where((t) => t.name == j['tone']).firstOrNull ?? tone;
+    chats =
+        ChatFrequency.values.where((c) => c.name == j['chats']).firstOrNull ??
+        chats;
     gate = as<bool>(j['gate']) ?? gate;
     for (final (map, key) in [(suppress, 'suppress'), (notify, 'notify')]) {
       final m = as<Map>(j[key]);
@@ -183,6 +189,7 @@ class UiPrefs extends ChangeNotifier {
     'onboarded': onboarded,
     'profileName': profileName,
     'tone': tone.name,
+    'chats': chats.name,
     'gate': gate,
     'suppress': suppress,
     'notify': notify,
