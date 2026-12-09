@@ -54,20 +54,22 @@ final _greet = <TimeOfDayPart, (String, String, OjoPose)>{
   ),
 };
 
+/// One reaction per tap on the Home OJO, in Dev 2's Taglish (D37 in
+/// docs/roles/dev2-notes.md), each 40 characters or fewer.
 const _reactions = [
-  (OjoPose.wave, 'Hehe, hi there! Boop received.'),
-  (OjoPose.curious, 'Ooh, what are we doing next?'),
-  (OjoPose.talk, 'Psst, got a sec? Quick sip of water?'),
-  (OjoPose.shh, 'Shh... I only peek when it is quiet.'),
-  (OjoPose.neutral, 'I am right here if you need me.'),
-  (OjoPose.sleep, 'Zzz... oh! I was resting my eyes.'),
+  (OjoPose.wave, 'Hi hi! Boop received! 👋'),
+  (OjoPose.curious, 'Ooh, ano gagawin natin? 👀'),
+  (OjoPose.talk, 'Psst! Sip ka muna ng tubig? 💦'),
+  (OjoPose.shh, 'Shh... I peek lang pag tahimik.'),
+  (OjoPose.neutral, 'Andito lang ako, bes. 💛'),
+  (OjoPose.sleep, 'Zzz... huh? Gising na ako! 😴'),
 ];
 
-/// What OJO says when he is poked too fast: playful, never a guilt trip.
+/// What OJO says when he is poked too fast (D37): playful, never a guilt trip.
 const _pokedLines = [
-  'Hey! I am ticklish.',
-  'Okay, okay, I am awake!',
-  'Hmph. Poke me gently.',
+  'Hoy! Ticklish ako! 😤',
+  'Hmph. Gentle pokes lang po.',
+  'Okay okay, gising na ako! 😾',
 ];
 
 /// Taps closer together than this count as one burst of poking.
