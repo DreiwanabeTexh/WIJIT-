@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/data/models/deferred_nudge.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/clock.dart';
+import 'package:wijit/domain/ojo_chat.dart';
 import 'package:wijit/domain/ojo_state_machine.dart';
 import 'package:wijit/platform/overlay_event.dart';
 
@@ -445,6 +446,97 @@ void main() {
       showBubble(screen);
       expect(ojo.endScreenSession(), isEmpty);
       expect(ojo.state, OjoState.awaitingResponse);
+    });
+  });
+
+  group('a chat is never retried, snoozed, held or queued (spec 014 AC1)', () {
+    const joke = OjoChat(
+      kind: ChatKind.joke,
+      text: 'Why did the phone wear glasses?',
+      punchline: 'It lost its contacts!',
+    );
+    final chat = OjoNudge(
+      reminderId: 0,
+      kind: ReminderKind.custom,
+      title: joke.text,
+      chat: joke,
+    );
+    final screenChat = OjoNudge(
+      reminderId: 0,
+      kind: ReminderKind.screenTime,
+      title: 'fact',
+      chat: const OjoChat(kind: ChatKind.screenStat, text: '1h on screen'),
+    );
+
+    test('a nudge has no chat by default', () {
+      expect(water.chat, isNull);
+    });
+
+    test('on a free phone it peeks like a nudge', () {
+      expect(ojo.nudgeDue(chat, null), [
+        isA<ShowBubble>().having((e) => e.nudge.chat, 'chat', joke),
+      ]);
+      expect(ojo.state, OjoState.peeking);
+    });
+
+    test('ignored: retracted and idle, no retry', () {
+      showBubble(chat);
+      expect(ojo.overlayEvent(OverlayEvent.retracted), [
+        isA<NudgeRetracted>().having((e) => e.nudge, 'nudge', chat),
+      ]);
+      expect(ojo.state, OjoState.idle);
+      expect(ojo.current, isNull);
+    });
+
+    test('never reported back: retracted at the safety timeout', () {
+      showBubble(chat);
+      clock.advance(const Duration(seconds: 15));
+      expect(ojo.check(null), [isA<NudgeRetracted>()]);
+      expect(ojo.state, OjoState.idle);
+      clock.advance(const Duration(minutes: 30));
+      expect(ojo.check(null), isEmpty, reason: 'never comes back');
+    });
+
+    test('a tap is acted and idle, whatever the kind', () {
+      for (final n in [chat, screenChat]) {
+        showBubble(n);
+        expect(ojo.overlayEvent(OverlayEvent.actionTapped), [
+          isA<NudgeActed>().having((e) => e.nudge, 'nudge', n),
+        ]);
+        expect(ojo.state, OjoState.idle);
+        expect(ojo.current, isNull);
+      }
+    });
+
+    test('the phone is busy: dropped, not held', () {
+      expect(ojo.nudgeDue(chat, SuppressionReason.game), [
+        isA<DropNudge>().having((e) => e.nudge, 'nudge', chat),
+      ]);
+      expect(ojo.state, OjoState.idle);
+    });
+
+    test('OJO is busy: dropped, not held', () {
+      showBubble(water);
+      expect(ojo.nudgeDue(chat, null), [
+        isA<DropNudge>().having((e) => e.nudge, 'nudge', chat),
+      ]);
+      expect(ojo.current, water);
+    });
+
+    test('the overlay fails: dropped, not held', () {
+      ojo.nudgeDue(chat, null);
+      expect(ojo.overlayFailed(), [
+        isA<DropNudge>().having((e) => e.nudge, 'nudge', chat),
+      ]);
+      expect(ojo.state, OjoState.idle);
+      expect(ojo.current, isNull);
+    });
+
+    test('a reminder due while a chat is up waits in line as before', () {
+      showBubble(chat);
+      expect(ojo.nudgeDue(water, null), [
+        isA<HoldNudge>().having((e) => e.cause, 'cause', HoldCause.ojoBusy),
+      ]);
     });
   });
 }

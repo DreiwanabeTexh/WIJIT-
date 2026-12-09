@@ -2,6 +2,7 @@ import '../data/models/deferred_nudge.dart';
 import '../data/models/reminder.dart';
 import '../platform/overlay_event.dart';
 import 'clock.dart';
+import 'ojo_chat.dart';
 
 /// D13: you can drink water or stretch right away, so their button means done;
 /// bedtime and screen time get "In a bit" (snooze). Used by the machine and the dialogue.
@@ -28,6 +29,7 @@ class OjoNudge {
     this.message = '',
     this.welcomeBack = false,
     this.instanceId,
+    this.chat,
   });
 
   /// The user's "What OJO says" line (`Reminder.message`), mixed into the
@@ -45,6 +47,10 @@ class OjoNudge {
 
   /// True when the nudge comes back from the deferred queue (D8).
   final bool welcomeBack;
+
+  /// Set when this is a chat, not a reminder (spec 014): it is never stored,
+  /// held, snoozed or retried (AC1).
+  final OjoChat? chat;
 }
 
 /// Something the caller must do. The machine itself does no I/O.
@@ -172,6 +178,16 @@ class OjoStateMachine {
   List<OjoEffect> overlayEvent(OverlayEvent event) {
     if (_state != OjoState.awaitingResponse) return const [];
     final nudge = _current!;
+    if (nudge.chat != null) {
+      // AC1: a chat has no retry and no snooze; tapped or not, it is over.
+      _current = null;
+      _state = OjoState.idle;
+      return [
+        event == OverlayEvent.retracted
+            ? NudgeRetracted(nudge)
+            : NudgeActed(nudge),
+      ];
+    }
     if (event == OverlayEvent.retracted) {
       if (!_ignoredOnce) {
         _ignoredOnce = true;
@@ -242,12 +258,13 @@ class OjoStateMachine {
     return _queueOrDrop(nudge, reason, cause);
   }
 
-  /// Screen time only matters while you are on the phone, so it is never queued (D7).
+  /// Screen time only matters while you are on the phone, so it is never
+  /// queued (D7); a chat is never held either (spec 014 AC1).
   static OjoEffect _queueOrDrop(
     OjoNudge nudge,
     SuppressionReason? reason,
     HoldCause cause,
-  ) => nudge.kind == ReminderKind.screenTime
+  ) => nudge.kind == ReminderKind.screenTime || nudge.chat != null
       ? DropNudge(nudge)
       : HoldNudge(nudge, reason: reason, cause: cause);
 }
