@@ -13,6 +13,7 @@ import '../ui/widgets/peek_composition.dart';
 import '../ui/widgets/spot_composition.dart';
 import '../ui/widgets/walk_by_composition.dart';
 import 'peek_timeline.dart';
+import 'sneak_timeline.dart';
 import 'stage_geometry.dart';
 import 'walk_by_timeline.dart';
 
@@ -180,6 +181,7 @@ class OverlayApp extends StatelessWidget {
                 retract: retract,
                 headStart: headStart,
                 onAction: onAction,
+                onMove: onMove,
                 emote: emote,
                 reveal: reveal,
                 revealLabel: revealLabel,
@@ -190,8 +192,8 @@ class OverlayApp extends StatelessWidget {
   }
 }
 
-/// Runs the clock of one peek (corner or another spot) and draws the
-/// composition from it.
+/// Runs the clock of one peek (corner or another spot, or the sneaky peek's
+/// hide-and-seek and then its corner peek) and draws the composition from it.
 class _OverlayStage extends StatefulWidget {
   const _OverlayStage({
     required this.stage,
@@ -203,6 +205,7 @@ class _OverlayStage extends StatefulWidget {
     required this.retract,
     required this.headStart,
     required this.onAction,
+    this.onMove,
     this.emote,
     this.reveal,
     this.revealLabel,
@@ -217,6 +220,7 @@ class _OverlayStage extends StatefulWidget {
   final PuppetProp? prop;
   final Duration retract, headStart;
   final VoidCallback onAction;
+  final ValueChanged<Map<String, String>>? onMove;
 
   @override
   State<_OverlayStage> createState() => _OverlayStageState();
@@ -234,11 +238,28 @@ class _OverlayStageState extends State<_OverlayStage>
 
   /// OJO pops his emote this long after the peek starts (he is in by then),
   /// and it plays for [EmoteBurst.length].
-  static const _emoteStart = Duration(milliseconds: 750);
+  static const _emoteDelay = Duration(milliseconds: 750);
   bool _reduce = false, _started = false, _actionSent = false;
 
-  PeekTimeline get _plan =>
-      PeekTimeline(retract: widget.retract, tappedAt: _tappedAt);
+  /// The sneaky peek's hide-and-seek (a tap cuts it short), and the spot its
+  /// window was last moved to.
+  SneakTimeline _sneak = const SneakTimeline();
+  SneakSpot? _movedTo;
+
+  /// After the hide-and-seek he comes in with a cheeky face for this long.
+  static const _cheeky = Duration(milliseconds: 1600);
+
+  /// A sneaky peek plays hide-and-seek first (not with reduce motion).
+  bool get _sneaking => widget.stage == OjoStage.sneak && !_reduce;
+
+  /// When the peek itself starts (after the hide-and-seek).
+  Duration get _peekStart => _sneaking ? _sneak.peekStart : Duration.zero;
+
+  PeekTimeline get _plan => PeekTimeline(
+    retract: widget.retract,
+    tappedAt: _tappedAt,
+    start: _peekStart,
+  );
 
   /// Hanging from the top he sways and popping up he squashes, on the clock.
   bool get _alwaysMoving =>
@@ -264,7 +285,7 @@ class _OverlayStageState extends State<_OverlayStage>
     final revealed = _revealedAt;
     final name = revealed == null ? widget.emote : widget.revealEmote;
     if (name == null) return null;
-    final start = revealed ?? _emoteStart;
+    final start = revealed ?? _peekStart + _emoteDelay;
     if (t < start) return null;
     final p = (t - start).inMicroseconds / EmoteBurst.length.inMicroseconds;
     return p < 1 ? (name, p) : null;
@@ -272,6 +293,7 @@ class _OverlayStageState extends State<_OverlayStage>
 
   void _onTick(Duration elapsed) {
     final t = _now = widget.headStart + elapsed;
+    if (_sneaking) _moveFor(t);
     final plan = _plan;
     final at = plan.actionAt;
     if (at != null && t >= at) _sendAction();
@@ -284,6 +306,28 @@ class _OverlayStageState extends State<_OverlayStage>
       _clock.value = t;
     }
     if (t >= plan.exitEnd) _ticker.stop(); // everything is gone
+  }
+
+  /// Asks native to move the window when the sneaky OJO changes spot: the
+  /// opposite bottom corner, the edge on the user's side, then the user's
+  /// corner (native only moves the window).
+  void _moveFor(Duration t) {
+    final spot = _sneak.spotAt(t);
+    if (spot == _movedTo) return;
+    _movedTo = spot;
+    final mine = widget.left ? 'bottomLeft' : 'bottomRight';
+    final other = widget.left ? 'bottomRight' : 'bottomLeft';
+    widget.onMove?.call({
+      'stage': spot == SneakSpot.edge ? 'edge' : 'corner',
+      'corner': spot == SneakSpot.opposite ? other : mine,
+    });
+  }
+
+  /// A tap during the hide-and-seek: the peek starts now.
+  void _onHideTap() {
+    if (!_sneaking || _sneak.spotAt(_now) == SneakSpot.peek) return;
+    setState(() => _sneak = _sneak.peekAt(_now));
+    _moveFor(_now);
   }
 
   void _sendAction() {
@@ -324,67 +368,113 @@ class _OverlayStageState extends State<_OverlayStage>
     };
   }
 
+  /// The sneaky OJO hiding and seeking at [t] in [spot]: only his ears and
+  /// eyes at the opposite corner, only his eyes round the edge, no bubble. A
+  /// tap anywhere on him jumps to the peek.
+  Widget _hiding(SneakSpot spot, Duration t) {
+    final left = widget.left;
+    final rise = _sneak.riseAt(t);
+    final opposite = spot == SneakSpot.opposite;
+    return Align(
+      alignment: opposite
+          ? (left ? Alignment.bottomRight : Alignment.bottomLeft)
+          : (left ? Alignment.centerLeft : Alignment.centerRight),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _onHideTap,
+        child: opposite
+            ? PeekComposition(
+                pose: OjoPose.curious,
+                prop: widget.prop,
+                left: !left,
+                text: widget.text,
+                actionLabel: widget.actionLabel,
+                ojoIn: .74 * rise,
+                bubbleIn: 0,
+              )
+            : SpotComposition(
+                spot: OjoStage.edge,
+                pose: OjoPose.curious,
+                prop: widget.prop,
+                left: left,
+                text: widget.text,
+                actionLabel: widget.actionLabel,
+                ojoIn: .78 * rise,
+                bubbleIn: 0,
+                time: t,
+              ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: _alignment,
-      child: ValueListenableBuilder<Duration>(
-        valueListenable: _clock,
-        builder: (context, t, _) {
-          final plan = _plan;
-          final revealed = _revealedAt != null;
-          final emote = _emoteAt(t);
-          // A tap (or the punchline) makes him happy.
-          final pose = _tappedAt == null && !revealed
-              ? widget.pose
-              : OjoPose.wave;
-          final text = revealed ? widget.reveal! : widget.text;
-          final label = revealed
-              ? (widget.revealLabel ?? 'Haha')
-              : widget.actionLabel;
-          final ojoIn = _reduce ? 1.0 : plan.ojoIn(t);
-          final bubbleIn = _reduce ? 1.0 : plan.bubbleIn(t);
-          final hop = _reduce ? null : plan.hop(t);
-          final Widget peek = switch (widget.stage) {
-            OjoStage.edge || OjoStage.top || OjoStage.bottom => SpotComposition(
-              spot: widget.stage,
-              pose: pose,
-              prop: widget.prop,
-              left: widget.left,
-              text: text,
-              actionLabel: label,
-              emote: emote?.$1,
-              emoteT: emote?.$2,
-              onAction: _onTap,
-              ojoIn: ojoIn,
-              bubbleIn: bubbleIn,
-              hop: hop,
-              // Reduce motion: he hangs still.
-              time: _reduce ? Duration.zero : t,
-            ),
-            _ => PeekComposition(
-              pose: pose,
-              prop: widget.prop,
-              left: widget.left,
-              text: text,
-              actionLabel: label,
-              emote: emote?.$1,
-              emoteT: emote?.$2,
-              onAction: _onTap,
-              ojoIn: ojoIn,
-              bubbleIn: bubbleIn,
-              hop: hop,
-            ),
-          };
-          if (!_reduce) return peek;
-          // Reduce motion: nothing slides or hops, the peek just fades.
-          return Opacity(
-            key: const ValueKey('overlay-fade'),
-            opacity: plan.fade(t),
-            child: peek,
-          );
-        },
+    return ValueListenableBuilder<Duration>(
+      valueListenable: _clock,
+      builder: (context, t, _) {
+        if (_sneaking) {
+          final spot = _sneak.spotAt(t);
+          if (spot != SneakSpot.peek) return _hiding(spot, t);
+        }
+        return Align(alignment: _alignment, child: _peek(t));
+      },
+    );
+  }
+
+  Widget _peek(Duration t) {
+    final plan = _plan;
+    final revealed = _revealedAt != null;
+    final emote = _emoteAt(t);
+    // A tap (or the punchline) makes him happy, and the sneaky OJO
+    // comes in from his hide-and-seek with a cheeky grin.
+    final cheeky = _sneaking && t < _peekStart + _cheeky;
+    final pose = _tappedAt == null && !revealed && !cheeky
+        ? widget.pose
+        : OjoPose.wave;
+    final text = revealed ? widget.reveal! : widget.text;
+    final label = revealed
+        ? (widget.revealLabel ?? 'Haha')
+        : widget.actionLabel;
+    final ojoIn = _reduce ? 1.0 : plan.ojoIn(t);
+    final bubbleIn = _reduce ? 1.0 : plan.bubbleIn(t);
+    final hop = _reduce ? null : plan.hop(t);
+    final Widget peek = switch (widget.stage) {
+      OjoStage.edge || OjoStage.top || OjoStage.bottom => SpotComposition(
+        spot: widget.stage,
+        pose: pose,
+        prop: widget.prop,
+        left: widget.left,
+        text: text,
+        actionLabel: label,
+        emote: emote?.$1,
+        emoteT: emote?.$2,
+        onAction: _onTap,
+        ojoIn: ojoIn,
+        bubbleIn: bubbleIn,
+        hop: hop,
+        // Reduce motion: he hangs still.
+        time: _reduce ? Duration.zero : t,
       ),
+      _ => PeekComposition(
+        pose: pose,
+        prop: widget.prop,
+        left: widget.left,
+        text: text,
+        actionLabel: label,
+        emote: emote?.$1,
+        emoteT: emote?.$2,
+        onAction: _onTap,
+        ojoIn: ojoIn,
+        bubbleIn: bubbleIn,
+        hop: hop,
+      ),
+    };
+    if (!_reduce) return peek;
+    // Reduce motion: nothing slides or hops, the peek just fades.
+    return Opacity(
+      key: const ValueKey('overlay-fade'),
+      opacity: plan.fade(t),
+      child: peek,
     );
   }
 }

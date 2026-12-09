@@ -19,10 +19,13 @@ import 'package:flutter/animation.dart';
 import '../ui/theme/wj_theme.dart';
 
 class PeekTimeline {
-  PeekTimeline({Duration retract = defaultRetract, this.tappedAt})
-    : retract = retract < minRetract
-          ? minRetract
-          : (retract > maxRetract ? maxRetract : retract);
+  PeekTimeline({
+    Duration retract = defaultRetract,
+    this.tappedAt,
+    this.start = Duration.zero,
+  }) : retract = retract < minRetract
+           ? minRetract
+           : (retract > maxRetract ? maxRetract : retract);
 
   static const defaultRetract = Duration(seconds: 10);
   static const minRetract = Duration(seconds: 8);
@@ -55,6 +58,12 @@ class PeekTimeline {
   /// When the user tapped the action, if they did.
   final Duration? tappedAt;
 
+  /// When the enter starts (spec 015: the sneaky peek's hide-and-seek comes
+  /// first). The timeout exit stays tied to [retract].
+  final Duration start;
+
+  int get _start => start.inMilliseconds;
+
   Duration get _timeoutExitStart => retract - exitLead;
 
   /// A tap that still has time for its exit before the timeout exit takes over.
@@ -77,7 +86,7 @@ class PeekTimeline {
   /// Where OJO is on his way in from the corner: 0 = out of sight, 1 = in place.
   /// Overshoots 1 a little while he springs in.
   double ojoIn(Duration t) {
-    final entering = WjCurves.peekIn.transform(_span(t, 0, _ojoInMs));
+    final entering = WjCurves.peekIn.transform(_span(t, _start, _ojoInMs));
     final leaving = Curves.easeIn.transform(
       _exitSpan(t, _ojoOutFrom, exitLength.inMilliseconds - _ojoOutFrom),
     );
@@ -87,7 +96,7 @@ class PeekTimeline {
   /// How open the bubble is: 0 = shrunk into its tail, 1 = open.
   double bubbleIn(Duration t) {
     final opening = WjCurves.pop.transform(
-      _span(t, _bubbleInFrom, _bubbleInMs),
+      _span(t, _start + _bubbleInFrom, _bubbleInMs),
     );
     final closing = Curves.easeIn.transform(_exitSpan(t, 0, _bubbleOutMs));
     return opening * (1 - closing);
@@ -101,8 +110,8 @@ class PeekTimeline {
 
   /// Reduce motion: the whole peek fades in and out instead of sliding.
   double fade(Duration t) =>
-      _span(t, 0, _fadeMs) * (1 - _exitSpan(t, 0, _fadeMs));
+      _span(t, _start, _fadeMs) * (1 - _exitSpan(t, 0, _fadeMs));
 
   /// True while nothing changes, so the screen need not be redrawn for the clock.
-  bool isSteady(Duration t) => t >= enterEnd && t < exitStart;
+  bool isSteady(Duration t) => t >= start + enterEnd && t < exitStart;
 }

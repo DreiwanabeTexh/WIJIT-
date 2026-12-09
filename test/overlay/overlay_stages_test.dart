@@ -35,6 +35,7 @@ void main() {
     String? emote,
     String? revealEmote,
     int retract = 10,
+    ValueChanged<Map<String, String>>? onMove,
   }) => OverlayApp.fromRequest(
     {
       'text': text,
@@ -51,6 +52,7 @@ void main() {
     },
     headStart: Duration.zero,
     onAction: onAction ?? () {},
+    onMove: onMove,
   );
 
   group('request', () {
@@ -279,6 +281,114 @@ void main() {
       await after(tester, 3000);
       final bubble = tester.widget<SpeechBubble>(find.byType(SpeechBubble));
       expect(bubble.actionLabel, isNull);
+    });
+  });
+
+  group('sneak', () {
+    PeekComposition corner(WidgetTester tester) =>
+        tester.widget<PeekComposition>(find.byType(PeekComposition));
+
+    testWidgets('hides and seeks, moving the window, then peeks', (
+      tester,
+    ) async {
+      phone(tester);
+      final moves = <Map<String, String>>[];
+      await tester.pumpWidget(app('sneak', onMove: moves.add));
+      await tester.pump();
+      // He starts at the opposite corner.
+      expect(moves, [
+        {'stage': 'corner', 'corner': 'bottomRight'},
+      ]);
+      await after(tester, 900);
+      expect(corner(tester).left, isFalse);
+      expect(corner(tester).ojoIn, inExclusiveRange(0, 1), reason: 'ears');
+      expect(corner(tester).bubbleIn, 0);
+      expect(
+        tester.getBottomRight(find.byType(PeekComposition)).dx,
+        360,
+        reason: 'drawn in the opposite corner',
+      );
+      await after(tester, 800); // 1.7 s: the edge on the user's side
+      expect(moves.last, {'stage': 'edge', 'corner': 'bottomLeft'});
+      expect(find.byType(SpotComposition), findsOneWidget);
+      await after(tester, 500); // 2.2 s
+      final spot = tester.widget<SpotComposition>(find.byType(SpotComposition));
+      expect(spot.spot, OjoStage.edge);
+      expect(spot.left, isTrue);
+      expect(spot.ojoIn, inExclusiveRange(0, 1), reason: 'eyes only');
+      expect(spot.bubbleIn, 0);
+      await after(tester, 900); // 3.1 s: the real peek in his own corner
+      expect(moves.last, {'stage': 'corner', 'corner': 'bottomLeft'});
+      expect(moves, hasLength(3));
+      expect(corner(tester).left, isTrue);
+      expect(corner(tester).bubbleIn, 0, reason: 'the bubble comes at 3.4 s');
+      await after(tester, 700); // 3.8 s
+      expect(corner(tester).ojoIn, closeTo(1, 1e-6));
+      expect(corner(tester).bubbleIn, closeTo(1, 1e-6));
+      expect(find.text('Had some water lately?'), findsOneWidget);
+      await after(tester, 6000); // 9.8 s
+      expect(corner(tester).ojoIn, closeTo(0, 1e-6));
+      expect(moves, hasLength(3));
+    });
+
+    testWidgets('comes in with a cheeky face, then his own mood', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(app('sneak'));
+      await after(tester, 3300);
+      expect(corner(tester).pose, OjoPose.wave);
+      await after(tester, 2000);
+      expect(corner(tester).pose, OjoPose.talk);
+    });
+
+    testWidgets('a tap during the hide-and-seek jumps to the peek', (
+      tester,
+    ) async {
+      phone(tester);
+      final moves = <Map<String, String>>[];
+      var taps = 0;
+      await tester.pumpWidget(
+        app('sneak', onMove: moves.add, onAction: () => taps++),
+      );
+      await after(tester, 800);
+      await tester.tap(find.byType(PeekComposition));
+      await tester.pump();
+      expect(moves.last, {'stage': 'corner', 'corner': 'bottomLeft'});
+      await after(tester, 800); // 1.6 s
+      expect(corner(tester).left, isTrue);
+      expect(corner(tester).bubbleIn, closeTo(1, 1e-6));
+      expect(moves, hasLength(2), reason: 'no more hops');
+      expect(taps, 0, reason: 'that tap only skipped the game');
+      await tester.tap(find.text('In a bit'));
+      await after(tester, 800);
+      expect(taps, 1, reason: 'the final peek is a normal peek');
+    });
+
+    testWidgets('the right corner hides on the left first', (tester) async {
+      phone(tester);
+      final moves = <Map<String, String>>[];
+      await tester.pumpWidget(
+        app('sneak', alignment: Alignment.bottomRight, onMove: moves.add),
+      );
+      await tester.pump();
+      await after(tester, 1700);
+      expect(moves, [
+        {'stage': 'corner', 'corner': 'bottomLeft'},
+        {'stage': 'edge', 'corner': 'bottomRight'},
+      ]);
+    });
+
+    testWidgets('reduce motion: no hops, a corner fade', (tester) async {
+      reduceMotion(tester);
+      phone(tester);
+      final moves = <Map<String, String>>[];
+      await tester.pumpWidget(app('sneak', onMove: moves.add));
+      await after(tester, 4000);
+      expect(moves, isEmpty);
+      expect(corner(tester).left, isTrue);
+      expect(corner(tester).ojoIn, 1);
+      expect(find.byKey(const ValueKey('overlay-fade')), findsOneWidget);
     });
   });
 }

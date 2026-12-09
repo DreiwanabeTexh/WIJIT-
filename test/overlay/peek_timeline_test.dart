@@ -134,4 +134,28 @@ void main() {
       expect(p.fade(p.exitStart + ms(200)), 0);
     });
   });
+
+  group('a late start (spec 015 sneak)', () {
+    test('the enter starts late, the timeout exit does not move', () {
+      final p = PeekTimeline(
+        retract: const Duration(seconds: 10),
+        start: ms(3000),
+      );
+      expect(p.ojoIn(ms(2900)), 0);
+      expect(p.bubbleIn(ms(3399)), 0);
+      expect(p.ojoIn(ms(3650)), closeTo(1, 1e-9));
+      expect(p.bubbleIn(ms(3700)), closeTo(1, 1e-9));
+      expect(p.isSteady(ms(3500)), isFalse);
+      expect(p.isSteady(ms(3800)), isTrue);
+      expect(p.exitStart, plan().exitStart);
+      expect(p.ojoIn(ms(9800)), closeTo(0, 1e-9));
+    });
+
+    test('a tap after the late start hops as usual', () {
+      final p = PeekTimeline(start: ms(3000), tappedAt: ms(5000));
+      expect(p.hops, isTrue);
+      expect(p.hop(ms(5100)), isNotNull);
+      expect(p.ojoIn(ms(5650)), closeTo(0, 1e-9));
+    });
+  });
 }
