@@ -306,6 +306,22 @@ slider (8–12 s) really works; the bubble fits about 2 short lines.
 - **Why:** the home screen and the peek should sound like the same OJO. The grumpy lines are teasing,
   never blaming.
 
+## Experimental build: OJO chats (2026-12-09, for Dev 2 to review)
+
+### D38. Chats between reminders (spec 014, proposed by Dev 3)
+- **Proposed by Dev 3, not yet chosen by Dev 2.** Built in the experimental "WIJIT exp" build, which
+  installs next to v1.0. Dev 2 can change any rule or line; the lines are in
+  `lib/domain/ojo_chat_lines.dart` and the rules in `specs/014-ojo-companion/spec.md`.
+- **What:** now and then, when the phone is free and OJO has nothing to do, he peeks in with a
+  well-being check, a pep talk or short quote, a two-beat joke ("Why?" then the punchline), a witty
+  one-liner, a movie-night line, or a screen-time fact ("1h 20m straight on screen! Eyes ok? 👀").
+  Each kind has a pose and a small emote (heart, sparkles, star, laugh).
+- **Rules:** a chat is never stored, queued, snoozed or retried; reminders always win; none for
+  20 min after a reminder; about every 2 h (Sometimes, the default) or 45 min (Often), or Off; none
+  from 22:00 to 07:00; minimal tone means no chats; no line repeats within 20 chats.
+- **Why:** OJO felt like a timer that only talks about water. Chats make him a companion without
+  adding pressure: no guilt, nothing to dismiss twice, nothing online.
+
 ## Hand-offs from D33–D37 (2026-12-09)
 - **Dev 3:** replace `_reactions` and `_pokedLines` in `lib/ui/screens/sanctuary_screen.dart` with the
   "Home tap lines" in `dev2-ojo-lines.md` (D37). Keep `OjoDialogue.dayLines[water].first` as the

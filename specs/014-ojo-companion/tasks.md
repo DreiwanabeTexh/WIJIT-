@@ -4,12 +4,12 @@ Each task: write the failing test first, watch it fail for the right reason, the
 No AI co-author trailers in commits.
 
 ## A. Contracts (platform, pure Dart) — Dev 3
-- [ ] A1 `OverlayRequest` gets optional `emote` (String?), `reveal` (String?: the punchline),
+- [x] A1 `OverlayRequest` gets optional `emote` (String?), `reveal` (String?: the punchline),
   `revealLabel` (String?), `revealEmote` (String?). In copyWith, toMap (only when set), ==, hashCode.
   Test: `test/platform/overlay_request_test.dart`.
-- [ ] A2 `ContextSnapshot` gets `screenOnToday` (Duration?) from `screenOnTodayMs`.
+- [x] A2 `ContextSnapshot` gets `screenOnToday` (Duration?) from `screenOnTodayMs`.
   Test: `test/platform/context_snapshot_test.dart`.
-- [ ] A3 `NudgeSettings` gets `chats` (`ChatFrequency { off, sometimes, often }`, default sometimes),
+- [x] A3 `NudgeSettings` gets `chats` (`ChatFrequency { off, sometimes, often }`, default sometimes),
   parsed from `ui_prefs.json` key `chats`. Test: `test/platform/nudge_settings_test.dart`.
 
 ## B. Domain — Dev 3 for Dev 2's folder (review by Dev 2)
@@ -29,12 +29,16 @@ No AI co-author trailers in commits.
 - [x] C4 Settings > OJO & peek: "OJO chats" Off/Sometimes/Often (saved in ui_prefs) and "Try a chat".
 
 ## D. Native and build — Dev 3 (as Dev 1)
-- [ ] D1 `ScreenSession.todayTotal(events, startOfDay, now, interactiveNow)` + snapshot
+- [x] D1 `ScreenSession.todayTotal(events, startOfDay, now, interactiveNow)` + snapshot
   `screenOnTodayMs`. Test: `ScreenSessionTest.kt`.
-- [ ] D2 `wijitExp` project arg: `.exp` id suffix and "WIJIT exp" label (AC10).
+- [x] D2 `wijitExp` project arg: `.exp` id suffix and "WIJIT exp" label (AC10).
 
 ## E. Wrap-up
-- [ ] E1 `dart analyze` clean, `flutter test` green, `./gradlew test` green.
-- [ ] E2 On the phone: Try a chat (joke reveal, heart), a real chat after the cadence, exp app
+- [x] E1 `dart analyze` clean, `flutter test` green, `./gradlew test` green.
+- [~] E2 On the phone: Try a chat (joke reveal, heart), a real chat after the cadence, exp app
   installs next to v1.0.
-- [ ] E3 `dev2-notes.md` D38 (chats, for Dev 2 to review), ROADMAP entry.
+- [x] E3 `dev2-notes.md` D38 (chats, for Dev 2 to review), ROADMAP entry.
+  E2 on the test phone (2026-12-09, build 2028): WIJIT exp installs next to v1.0; Try a chat shows
+  check-ins with a heart, pep talks with sparkles, movie lines with a star, a one-liner with a laugh,
+  a screen fact (7h 44m today, matching the phone's own usage log) and a joke whose "Why?" tap
+  reveals the punchline. Still to see: a chat arriving by itself after the cadence.

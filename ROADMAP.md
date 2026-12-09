@@ -40,6 +40,12 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - [ ] Slides tying to class schemas, SDG 3, privacy *(Assets 1 + Assets 2)*
 - [x] Freeze, final APK — tagged `v1.0` at #64 (signed arm64 + armv7 release APKs, wjt launcher icon). Fresh-install run-through on the test phone 2026-12-09 (build 2022): onboarding with both permissions, a water nudge held during Roblox and queued ("Suppressed: Mobile game"), then a real peek over the launcher with the puppet OJO holding the cup.
 
+## Experimental: OJO companion (after the freeze)
+- [~] Spec 014 OJO chats: well-being checks, quotes, two-beat jokes, movie-night lines, screen-time
+  facts and emotes, as a side-by-side "WIJIT exp" build (`--android-project-arg=wijitExp=true`).
+  Presented at the defense only if solid by 2026-12-11; otherwise `v1.0` is presented. Lines and
+  rules for Dev 2 to review (D38).
+
 ## Spec index
 | ID | Name | Depends on | Owner | Status |
 |---|---|---|---|---|
@@ -56,4 +62,5 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 | 011 | background service (OJO keeps watch with the app closed) | 004, 005 | Dev 1 | done |
 | 012 | alarms ring with the app closed + background mode after reboot | 004, 011 | Dev 1 | done |
 | 013 | installed apps list for Quiet Apps (native method + contract) | 004 | Dev 1 (screen: Assets 1, storage: Dev 3, rule: Dev 2) | done |
+| 014 | OJO companion chats (experimental) | 003, 004, 005 | Dev 3 (lines: Dev 2 to review) | in progress |
 | — | brain inputs: "screen on since" fact (D6) + read-only nudge settings (`lib/platform/nudge_settings.dart`) | 004, 007 | Dev 1 | done |
