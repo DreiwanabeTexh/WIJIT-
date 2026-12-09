@@ -359,11 +359,15 @@ class _Figure extends StatelessWidget {
   // The arms ride up a little with the head as OJO breathes in.
   double get _lift => frame.headDy * .8;
 
+  /// The arms sit this far (drawing units) in from the rig's shoulders, so
+  /// they read as attached rather than floating off his sides.
+  static const _tuck = 14.0;
+
   Widget _arm(bool left) {
     final p = left ? puppetArmLeft : puppetArmRight;
     return _part(
       p,
-      dx: left ? frame.armLDx : frame.armRDx,
+      dx: left ? frame.armLDx + _tuck : frame.armRDx - _tuck,
       dy: (left ? frame.armLDy : frame.armRDy) + _lift,
       deg: left ? frame.armLDeg : frame.armRDeg,
     );
@@ -373,7 +377,7 @@ class _Figure extends StatelessWidget {
   /// the arm has turned to.
   Widget _prop(PuppetPropArt art) {
     final p = puppetArmRight;
-    final pivotX = (p.anchorX + frame.armRDx) * puppetScale;
+    final pivotX = (p.anchorX + frame.armRDx - _tuck) * puppetScale;
     final pivotY = (p.anchorY + frame.armRDy + _lift) * puppetScale;
     final vx = puppetPawRight.x - p.pivotX, vy = puppetPawRight.y - p.pivotY;
     final rad = frame.armRDeg * math.pi / 180;
@@ -414,6 +418,10 @@ class _Figure extends StatelessWidget {
       children: [
         _part(puppetLegLeft),
         _part(puppetLegRight),
+        // The arms come out from behind the body, so their cut shoulder edges
+        // hide under it. A held prop needs the right arm in front of the chest.
+        _arm(true),
+        if (prop == null) _arm(false),
         // The chest swells with the breath, its feet planted.
         _part(
           puppetTorso,
@@ -421,9 +429,7 @@ class _Figure extends StatelessWidget {
           scaleY: 1 + .03 * f.breath,
           around: Alignment.bottomCenter,
         ),
-        _arm(true),
-        _arm(false),
-        if (prop != null) _prop(puppetPropArt[prop]!),
+        if (prop != null) ...[_arm(false), _prop(puppetPropArt[prop]!)],
         Positioned.fill(
           child: Transform(
             origin: neck,
