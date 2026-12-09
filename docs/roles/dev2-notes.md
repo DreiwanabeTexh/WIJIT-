@@ -332,6 +332,13 @@ slider (8–12 s) really works; the bubble fits about 2 short lines.
   night peeks always use the corner. Weights are in `specs/015-ojo-stages/spec.md` and
   `lib/domain/ojo_stage.dart`; no two trips within 2 hours.
 
+### D40. Batch 2 of lines; pools grow to 12
+- **Chosen by Dev 2:** a second batch of lines (pop culture, OPM, Taglish jokes, new Home taps and
+  pokes). Dev 3 cleaned up spelling and the 40-character cap and placed them; the list is in
+  [`dev2-ojo-lines.md`](dev2-ojo-lines.md), "Batch 2".
+- **Rule change:** a pool may now hold **2–12 lines** (was 2–4, D36). The 40-character cap stays.
+- **Left out:** "Pax Silica ayaw, tubig din ayaw?" for Dev 2 to decide.
+
 ## Hand-offs from D33–D37 (2026-12-09)
 - **Dev 3:** replace `_reactions` and `_pokedLines` in `lib/ui/screens/sanctuary_screen.dart` with the
   "Home tap lines" in `dev2-ojo-lines.md` (D37). Keep `OjoDialogue.dayLines[water].first` as the

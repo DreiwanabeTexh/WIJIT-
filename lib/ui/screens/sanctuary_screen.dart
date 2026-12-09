@@ -59,19 +59,21 @@ final _greet = <TimeOfDayPart, (String, String, OjoPose)>{
 /// docs/roles/dev2-notes.md), each 40 characters or fewer. The third part is
 /// the emote he pops beside his hand (an `EmoteBurst` name), if any.
 const _reactions = <(OjoPose, String, String?)>[
-  (OjoPose.wave, 'Hi hi! Boop received! 👋', 'sparkles'),
-  (OjoPose.curious, 'Ooh, ano gagawin natin? 👀', null),
-  (OjoPose.talk, 'Psst! Sip ka muna ng tubig? 💦', null),
-  (OjoPose.shh, 'Shh... I peek lang pag tahimik.', null),
-  (OjoPose.neutral, 'Andito lang ako, bes. 💛', 'heart'),
-  (OjoPose.sleep, 'Zzz... huh? Gising na ako! 😴', null),
+  (OjoPose.wave, 'Boop! Hello, gerl! 👋', 'sparkles'),
+  (OjoPose.curious, 'Ooh, may chika ka ba? 👀', null),
+  (OjoPose.talk, 'Psst! Kape na naman? Tubig! 💦', null),
+  (OjoPose.shh, 'Shh... nagtatago tayo sa bashers. 🥷', null),
+  (OjoPose.neutral, 'Always here for you, bes. 💛', 'heart'),
+  (OjoPose.sleep, 'Zzz... five more minutes, please. 😴', null),
 ];
 
-/// What OJO says when he is poked too fast (D37): playful, never a guilt trip.
+/// What OJO says when he is poked too fast (D37, D40): playful, never a guilt trip.
 const _pokedLines = [
-  'Hoy! Ticklish ako! 😤',
-  'Hmph. Gentle pokes lang po.',
-  'Okay okay, gising na ako! 😾',
+  'Hoy! Hindi ako stress ball! 😤',
+  'Hmph! Gentle taps lang po, baby.',
+  'Sige, poke pa. Gising na ako! 😾',
+  'Hala, personal space please! 🙈',
+  'Stawp poking! Nakikiliti ako, hihi 🤭',
 ];
 
 /// Taps closer together than this count as one burst of poking.

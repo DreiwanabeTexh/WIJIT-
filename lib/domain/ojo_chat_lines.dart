@@ -91,6 +91,11 @@ const jokeLines = [
     'Anong sabi ng kape sa asukal?',
     punchline: 'Ikaw ang tamis ng buhay ko. ☕',
   ),
+  ChatLine('Anong tanong kapag nauuhaw?', punchline: 'Edi what-er! 💦'),
+  ChatLine('Why did the banana stretch?', punchline: 'To split! 🍌'),
+  ChatLine('Anong hayop laging inaantok?', punchline: 'Edi ant-ok! 🐜'),
+  ChatLine('Anong number ang hobby matulog?', punchline: 'Edi an-2-k! 😴'),
+  ChatLine('Paano ka pinapainom ng ocean?', punchline: 'Edi nag-wave! 🌊'),
 ];
 
 /// Witty one-liners: no tap needed.

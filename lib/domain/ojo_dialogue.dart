@@ -25,6 +25,12 @@ class OjoDialogue {
     'Sleepy yet? Tulog na tayo bes. 😴',
     'Good job today, rest ka na baby ❤️',
     'Screens off soon? Sweet dreams. 🌝',
+    'Go to sleep, little mockingjay. 🐦',
+    'Puyat is not the way, bes. 😴',
+    'Kahit si Spider-Man natutulog, teh. 🕷️',
+    'Matulog ka na, hindi ka si Batman. 🦇',
+    'Hi gerl. Pikit na, seryoso pls. 🥺',
+    'Sleep or ma-evict ka sa bahay ni Kuya! 🏠',
   ];
 
   static const dayLines = <ReminderKind, List<String>>{
@@ -33,12 +39,26 @@ class OjoDialogue {
       'Sip sip, hooray! Drink up? 🌊',
       'Your body says: water, please! 💦',
       "Cup's ready! Sip with me? 🥤",
+      'Even Thanos needs a water break. 💜',
+      'Snow lands on top. Drink water. ❄️',
+      'Tubig muna, hindi puro iced coffee! ☕',
+      'Tubig check! Stay fresh, bes! 💦',
+      'Sabi ng baso mo, inom ka na raw, bes. 🥛',
+      'Pantropiko oh, drink a bit naman oh ☀️',
+      'Tubig muna bago mag-relapse, hey! 💧',
     ],
     ReminderKind.stretch: [
       'Stretch break! Up up up!',
       'Shake it out, gerl 💃',
       'Wiggle time! Quick stretch?',
       'Hi hi! Wave those arms up! 👋',
+      'I volunteer as stretch tribute! ✌️',
+      'Hulk stretch! Unfold that spine! 💚',
+      "Stand up, 'wag puro shrimp posture! 🦐",
+      'Posture check! Hindi ka letter C. 🧍',
+      'Tala, tala, tala! Stretch arms up! ⭐',
+      'Gento, gento, mag-stretch! 💪',
+      'Stretch ka muna like Dingdong Dantes 🕺',
     ],
     ReminderKind.bedtime: _bedtime,
     ReminderKind.screenTime: [
@@ -46,6 +66,11 @@ class OjoDialogue {
       'Eyes up! Phone down! 👁️👁️',
       "You've been scrolling a while!",
       "I'll hold the phone. Break ka muna!",
+      'I can do this all day... ikaw, hindi! 📱',
+      'Your eyes are begging for mercy na. 👁️',
+      "Tama na scroll, 'di siya magcha-chat. 📵",
+      'Time to recharge your batteries! 🔋',
+      'Eyes up! Look at something green! 🌿',
     ],
   };
 
@@ -67,6 +92,8 @@ class OjoDialogue {
       'Sabi ni lolo: tingin ka sa malayo.',
       "Eyes can't lie baby, rest mo muna 'yan.",
       "I'll hold the phone. Sleep na? 📱",
+      'Doomscrolling at this hour? Jail. 🚔',
+      'Rest those pretty eyes muna! 👀',
     ],
   };
 
@@ -98,11 +125,14 @@ class OjoDialogue {
       'Good game! Now, some water?',
       "You're back! Grab a drink?",
       "GG! Here's your cup. 🥤",
+      'Welcome back! Isang shot ng tubig! 🥤',
     ],
     ReminderKind.stretch: [
       'Welcome back! Stretch it out?',
       'Nice one! Time to stretch?',
       "You're back! Stand up a bit?",
+      'Nice game! Un-shrimp your back! 🦐',
+      'Victory! Now stand and stretch! 🏆',
     ],
     ReminderKind.bedtime: [
       'Welcome back. Pikit na please! 🥺',

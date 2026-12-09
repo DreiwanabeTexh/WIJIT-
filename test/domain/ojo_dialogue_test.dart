@@ -66,14 +66,14 @@ void main() {
       );
     }
 
-    test('every pool has 2-3 non-empty lines', () {
+    test('every pool has 2-12 non-empty lines', () {
       for (final pools in [
         OjoDialogue.dayLines,
         OjoDialogue.nightLines,
         OjoDialogue.welcomeBackLines,
       ]) {
         for (final lines in pools.values) {
-          expect(lines.length, inInclusiveRange(2, 4)); // D36
+          expect(lines.length, inInclusiveRange(2, 12)); // D36, D40
           expect(lines.every((l) => l.trim().isNotEmpty), isTrue);
         }
       }
@@ -446,7 +446,7 @@ void main() {
       OjoNudge n,
       DateTime when, {
       NudgeTone tone = NudgeTone.cheerful,
-      int count = 40,
+      int count = 200, // pools hold up to 12 lines (D40)
     }) => {
       for (var i = 0; i < count; i++)
         dialogue.bubbleFor(n, when, corner, tone: tone).text,

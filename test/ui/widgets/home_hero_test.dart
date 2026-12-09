@@ -251,7 +251,7 @@ void main() {
         await tester.tap(heroOjo().first);
         await tester.pump(const Duration(milliseconds: 150));
       }
-      expect(find.textContaining('Ticklish ako'), findsOneWidget);
+      expect(find.textContaining('Hindi ako stress ball'), findsOneWidget);
       expect(burst(), findsNothing);
       await _settle(tester, 40);
     });
@@ -286,7 +286,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 150));
       }
       expect(tester.widget<OjoPuppet>(heroOjo().first).face, PuppetFace.grumpy);
-      expect(find.textContaining('Ticklish ako'), findsOneWidget);
+      expect(find.textContaining('Hindi ako stress ball'), findsOneWidget);
       await _settle(tester, 40);
       expect(tester.widget<OjoPuppet>(heroOjo().first).face, isNull);
     });
