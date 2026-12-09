@@ -15,12 +15,14 @@ import 'wj_widgets.dart';
 ///
 /// Graded hierarchy kept recognisable: `Container -> Row -> (Text, Button)`.
 /// [prominent] is the purple variant for firm reminders (meds). After [tapped]
-/// it shows a check and OJO's [reply].
+/// it shows a check and OJO's [reply]. Without an [actionLabel] it is text
+/// only (a walk-by window takes no taps); [showTail] false leaves the tail to
+/// the caller (see `StageBubble`).
 class SpeechBubble extends StatelessWidget {
   const SpeechBubble({
     super.key,
     required this.text,
-    required this.actionLabel,
+    this.actionLabel,
     this.onAction,
     this.prominent = false,
     this.tapped = false,
@@ -33,6 +35,7 @@ class SpeechBubble extends StatelessWidget {
     this.maxLines,
     this.hug = false,
     this.tailInset = 32,
+    this.showTail = true,
   });
 
   /// Over other apps there is nothing to blur, so the bubble is solid and
@@ -42,7 +45,13 @@ class SpeechBubble extends StatelessWidget {
   /// Distance of the tail from the bubble's corner side.
   final double tailInset;
 
-  final String text, actionLabel, reply;
+  /// Draws the tail under the bubble; false: no tail.
+  final bool showTail;
+
+  final String text, reply;
+
+  /// The button's label; null: no button.
+  final String? actionLabel;
   final VoidCallback? onAction;
   final bool prominent, tapped, tailLeft;
   final String? header;
@@ -55,12 +64,22 @@ class SpeechBubble extends StatelessWidget {
   /// Cuts a longer message with an ellipsis (the real overlay window is small).
   final int? maxLines;
 
+  /// The bubble's fill (and its tail's).
+  static Color fillOf(
+    BuildContext context, {
+    bool prominent = false,
+    bool hug = false,
+  }) {
+    final c = context.wj;
+    return prominent
+        ? WjColors.purple.withValues(alpha: .92)
+        : (hug ? c.surface : c.glass);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.wj;
-    final bg = prominent
-        ? WjColors.purple.withValues(alpha: .92)
-        : (hug ? c.surface : c.glass);
+    final bg = fillOf(context, prominent: prominent, hug: hug);
     final fg = prominent ? Colors.white : c.ink;
     final ring = prominent
         ? Colors.white.withValues(alpha: .25)
@@ -124,7 +143,7 @@ class SpeechBubble extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(
                   16,
                   prominent && header != null ? 6 : 10,
-                  8,
+                  actionLabel == null ? 16 : 8,
                   10,
                 ),
                 child: Row(
@@ -141,20 +160,24 @@ class SpeechBubble extends StatelessWidget {
                         style: WjText.label.copyWith(color: fg),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: onAction,
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(0, 36),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        backgroundColor: prominent ? Colors.white : c.tint2,
-                        foregroundColor: prominent ? WjColors.purple : c.onTint,
-                        shape: const StadiumBorder(),
-                        textStyle: WjText.label.copyWith(fontSize: 14.5),
-                        tapTargetSize: MaterialTapTargetSize.padded,
+                    if (actionLabel case final label?) ...[
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: onAction,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 36),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          backgroundColor: prominent ? Colors.white : c.tint2,
+                          foregroundColor: prominent
+                              ? WjColors.purple
+                              : c.onTint,
+                          shape: const StadiumBorder(),
+                          textStyle: WjText.label.copyWith(fontSize: 14.5),
+                          tapTargetSize: MaterialTapTargetSize.padded,
+                        ),
+                        child: Text(label, maxLines: 1),
                       ),
-                      child: Text(actionLabel, maxLines: 1),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -169,23 +192,13 @@ class SpeechBubble extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Tail (a rotated rounded square under the bubble).
-          Positioned(
-            bottom: -7,
-            left: tailLeft ? tailInset : null,
-            right: tailLeft ? null : tailInset,
-            child: Transform.rotate(
-              angle: .785,
-              child: Container(
-                width: 16,
-                height: 16,
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
+          if (showTail)
+            Positioned(
+              bottom: -7,
+              left: tailLeft ? tailInset : null,
+              right: tailLeft ? null : tailInset,
+              child: BubbleTail(color: bg),
             ),
-          ),
           ClipRRect(
             borderRadius: BorderRadius.circular(22),
             child: BackdropFilter(
@@ -235,6 +248,29 @@ class SpeechBubble extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The bubble's tail: a rotated rounded square drawn under the bubble, so only
+/// its point shows. Its tip is about 10 dp past the edge it straddles.
+class BubbleTail extends StatelessWidget {
+  const BubbleTail({super.key, required this.color});
+  final Color color;
+
+  /// Its box's size (the point is about 10 dp past the box's centre).
+  static const size = 16.0;
+
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+    angle: .785,
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(4),
+      ),
+    ),
+  );
 }
 
 /// OJO's puppet peeking in from the bottom corner of its parent, facing the
