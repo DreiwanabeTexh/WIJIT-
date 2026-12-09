@@ -288,7 +288,7 @@ class OjoBrain {
     for (final effect in effects) {
       final nudge = effect.nudge;
       switch (effect) {
-        case ShowBubble():
+        case ShowBubble(:final retry):
           try {
             await _gate.showOverlay(
               _dialogue.bubbleFor(
@@ -297,6 +297,7 @@ class OjoBrain {
                 _corner,
                 tone: _user.tone,
                 pose: _user.poseFor(nudge.reminderId),
+                retry: retry,
               ),
             );
           } catch (_) {

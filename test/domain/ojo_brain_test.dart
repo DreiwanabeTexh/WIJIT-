@@ -145,7 +145,8 @@ void main() {
         expect(gate.shownRequests, hasLength(1));
         final bubble = gate.shownRequests.single;
         expect(OjoDialogue.dayLines[ReminderKind.water], contains(bubble.text));
-        expect(bubble.pose, 'peek');
+        expect(bubble.pose, 'talk');
+        expect(bubble.prop, 'cup');
         expect(bubble.actionLabel, 'On it!');
         expect(await statusOf(water), ReminderInstanceStatus.shown);
       },
@@ -175,6 +176,11 @@ void main() {
         clock.advance(Duration(minutes: snooze));
         await brain.tick();
         expect(gate.shownRequests, hasLength(2), reason: 'one retry');
+        expect(
+          OjoDialogue.retryLines[ReminderKind.water],
+          contains(gate.shownRequests.last.text),
+          reason: 'the retry says "no rush" (D34)',
+        );
 
         await overlay(OverlayEvent.retracted);
         expect(await statusOf(water), ReminderInstanceStatus.retracted);
@@ -572,6 +578,7 @@ void main() {
     final screenLines = {
       ...OjoDialogue.dayLines[ReminderKind.screenTime]!,
       ...OjoDialogue.nightLines[ReminderKind.screenTime]!,
+      ...OjoDialogue.retryLines[ReminderKind.screenTime]!,
     };
     int screenBubbles() =>
         gate.shownRequests.where((b) => screenLines.contains(b.text)).length;

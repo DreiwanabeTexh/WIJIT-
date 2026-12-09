@@ -72,7 +72,7 @@ void main() {
         OjoDialogue.welcomeBackLines,
       ]) {
         for (final lines in pools.values) {
-          expect(lines.length, inInclusiveRange(2, 3));
+          expect(lines.length, inInclusiveRange(2, 4)); // D36
           expect(lines.every((l) => l.trim().isNotEmpty), isTrue);
         }
       }
@@ -129,15 +129,16 @@ void main() {
     String pose(OjoNudge n, DateTime t) =>
         dialogue.bubbleFor(n, t, corner).pose;
 
-    test('water, stretch, screen time and custom peek by day', () {
-      for (final kind in [
-        ReminderKind.water,
-        ReminderKind.stretch,
-        ReminderKind.screenTime,
-        ReminderKind.custom,
-      ]) {
-        expect(pose(nudge(kind), day), 'peek', reason: kind.name);
-      }
+    test('by day each type has its pose (D35)', () {
+      final table = {
+        ReminderKind.water: 'talk',
+        ReminderKind.screenTime: 'talk',
+        ReminderKind.stretch: 'happy', // the wave
+        ReminderKind.custom: 'peek',
+      };
+      table.forEach((kind, p) {
+        expect(pose(nudge(kind), day), p, reason: kind.name);
+      });
     });
 
     test('bedtime is sleepy even by day', () {
@@ -145,10 +146,10 @@ void main() {
     });
 
     final boundaries = <String, (DateTime, String)>{
-      '20:59 is day': (DateTime(2026, 12, 8, 20, 59), 'peek'),
+      '20:59 is day': (DateTime(2026, 12, 8, 20, 59), 'talk'),
       '21:00 is night': (DateTime(2026, 12, 8, 21), 'sleepy'),
       '05:59 is night': (DateTime(2026, 12, 9, 5, 59), 'sleepy'),
-      '06:00 is day': (DateTime(2026, 12, 9, 6), 'peek'),
+      '06:00 is day': (DateTime(2026, 12, 9, 6), 'talk'),
     };
     boundaries.forEach((name, c) {
       test(name, () {
@@ -184,7 +185,7 @@ void main() {
     });
 
     test('every pose used is one of the real pose pictures', () {
-      for (final p in ['peek', 'sleepy', 'happy']) {
+      for (final p in ['peek', 'sleepy', 'happy', 'talk']) {
         expect(ojoPoses, contains(p));
       }
     });
@@ -328,7 +329,111 @@ void main() {
     });
 
     test('with no pick the pose table applies', () {
-      expect(pose(nudge(ReminderKind.water), day, null), 'peek');
+      expect(pose(nudge(ReminderKind.water), day, null), 'talk');
+    });
+  });
+
+  group('what OJO holds (D35)', () {
+    String? prop(OjoNudge n, DateTime when, {String? pick}) =>
+        dialogue.bubbleFor(n, when, corner, pose: pick).prop;
+
+    test('water holds the cup, screen time the phone, the rest nothing', () {
+      expect(prop(nudge(ReminderKind.water), day), 'cup');
+      expect(prop(nudge(ReminderKind.screenTime), day), 'phone');
+      for (final kind in [
+        ReminderKind.stretch,
+        ReminderKind.bedtime,
+        ReminderKind.custom,
+      ]) {
+        expect(prop(nudge(kind), day), isNull, reason: kind.name);
+      }
+    });
+
+    test(
+      'the prop stays at night, for welcome back and with a picked pose',
+      () {
+        expect(prop(nudge(ReminderKind.water), night), 'cup');
+        expect(prop(nudge(ReminderKind.water, welcomeBack: true), day), 'cup');
+        expect(
+          prop(nudge(ReminderKind.screenTime), day, pick: 'idle'),
+          'phone',
+        );
+      },
+    );
+
+    test('every prop is one the overlay knows', () {
+      for (final kind in [...lineKinds, ReminderKind.custom]) {
+        expect([null, 'cup', 'phone'], contains(prop(nudge(kind), day)));
+      }
+    });
+  });
+
+  group('the retry after an ignored bubble says "no rush" (D34)', () {
+    String line(OjoNudge n, DateTime when, {NudgeTone? tone}) => dialogue
+        .bubbleFor(
+          n,
+          when,
+          corner,
+          tone: tone ?? NudgeTone.cheerful,
+          retry: true,
+        )
+        .text;
+
+    for (final kind in lineKinds) {
+      test('${kind.name} uses its retry lines, by day and at night', () {
+        expect(OjoDialogue.retryLines[kind], contains(line(nudge(kind), day)));
+        expect(
+          OjoDialogue.retryLines[kind],
+          contains(line(nudge(kind), night)),
+        );
+      });
+    }
+
+    test("the retry keeps the pose and does not mix in the user's line", () {
+      final n = nudge(ReminderKind.water, message: 'Had some water lately?');
+      final seen = {for (var i = 0; i < 30; i++) line(n, day)};
+      expect(seen, OjoDialogue.retryLines[ReminderKind.water]!.toSet());
+      expect(
+        dialogue.bubbleFor(n, day, corner, retry: true).pose,
+        dialogue.bubbleFor(n, day, corner).pose,
+      );
+    });
+
+    test('minimal stays minimal on the retry', () {
+      expect(
+        OjoDialogue.minimalLines[ReminderKind.water],
+        contains(line(nudge(ReminderKind.water), day, tone: NudgeTone.minimal)),
+      );
+    });
+
+    test('a custom reminder still says its own line', () {
+      expect(
+        line(nudge(ReminderKind.custom, message: 'Feed Mingming!'), day),
+        'Feed Mingming!',
+      );
+    });
+  });
+
+  group('every line fits the bubble, about 2 lines (D36)', () {
+    test('no line is longer than 40 characters', () {
+      for (final pools in [
+        OjoDialogue.dayLines,
+        OjoDialogue.nightLines,
+        OjoDialogue.welcomeBackLines,
+        OjoDialogue.retryLines,
+        OjoDialogue.minimalLines,
+      ]) {
+        for (final line in pools.values.expand((l) => l)) {
+          expect(line.runes.length, lessThanOrEqualTo(40), reason: line);
+        }
+      }
+    });
+
+    test('water and screen time each have a line about the cup or phone', () {
+      bool mentions(ReminderKind k, String word) =>
+          OjoDialogue.dayLines[k]!.any((l) => l.toLowerCase().contains(word));
+      expect(mentions(ReminderKind.water, 'cup'), isTrue);
+      expect(mentions(ReminderKind.screenTime, 'phone'), isTrue);
     });
   });
 
