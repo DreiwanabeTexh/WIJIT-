@@ -117,6 +117,7 @@ class WalkByTimeline {
     if (f <= 1e-6) return 0;
     return f >= 1 - 1e-6 ? 1 : f;
   }
+
   static double _lerp(double a, double b, double f) => a + (b - a) * f;
   static double _ease(double x) => x * x * (3 - 2 * x);
 
