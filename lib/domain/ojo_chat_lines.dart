@@ -55,18 +55,42 @@ const motivationLines = [
 
 /// Two-beat jokes: the setup, then the punchline after a tap.
 const jokeLines = [
-  ChatLine('Why did the phone wear glasses?', punchline: 'It lost its contacts! 😂'),
-  ChatLine("Why don't eggs tell jokes?", punchline: "They'd crack each other up! 🥚"),
+  ChatLine(
+    'Why did the phone wear glasses?',
+    punchline: 'It lost its contacts! 😂',
+  ),
+  ChatLine(
+    "Why don't eggs tell jokes?",
+    punchline: "They'd crack each other up! 🥚",
+  ),
   ChatLine('What do you call a sleeping bull?', punchline: 'A bulldozer! 😴'),
   ChatLine('Why was the math book sad?', punchline: 'Too many problems. 📚'),
   ChatLine('What do you call fake spaghetti?', punchline: 'An impasta! 🍝'),
-  ChatLine("Why can't a bike stand on its own?", punchline: "It's two tired! 🚲"),
-  ChatLine('What did the ocean say to the shore?', punchline: 'Nothing. It just waved! 👋'),
-  ChatLine('Why did the scarecrow get an award?', punchline: 'Outstanding in his field! 🌾'),
+  ChatLine(
+    "Why can't a bike stand on its own?",
+    punchline: "It's two tired! 🚲",
+  ),
+  ChatLine(
+    'What did the ocean say to the shore?',
+    punchline: 'Nothing. It just waved! 👋',
+  ),
+  ChatLine(
+    'Why did the scarecrow get an award?',
+    punchline: 'Outstanding in his field! 🌾',
+  ),
   ChatLine('What do you call a bear, no teeth?', punchline: 'A gummy bear! 🧸'),
-  ChatLine('Why do bees have sticky hair?', punchline: 'They use honeycombs! 🐝'),
-  ChatLine('Bakit malungkot ang kalendaryo?', punchline: 'Bilang na ang araw niya! 📅'),
-  ChatLine('Anong sabi ng kape sa asukal?', punchline: 'Ikaw ang tamis ng buhay ko. ☕'),
+  ChatLine(
+    'Why do bees have sticky hair?',
+    punchline: 'They use honeycombs! 🐝',
+  ),
+  ChatLine(
+    'Bakit malungkot ang kalendaryo?',
+    punchline: 'Bilang na ang araw niya! 📅',
+  ),
+  ChatLine(
+    'Anong sabi ng kape sa asukal?',
+    punchline: 'Ikaw ang tamis ng buhay ko. ☕',
+  ),
 ];
 
 /// Witty one-liners: no tap needed.
