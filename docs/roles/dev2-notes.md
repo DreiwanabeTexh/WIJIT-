@@ -322,6 +322,16 @@ slider (8–12 s) really works; the bubble fits about 2 short lines.
 - **Why:** OJO felt like a timer that only talks about water. Chats make him a companion without
   adding pressure: no guilt, nothing to dismiss twice, nothing online.
 
+### D39. Where OJO shows up (spec 015, proposed by Dev 3)
+- **Proposed by Dev 3, not yet chosen by Dev 2.** Experimental build only.
+- **What:** besides the corner, OJO can lean in from the side edge, hang upside down from the top, pop
+  up from the bottom middle, play hide-and-seek (peeks at the other corner, then the edge, then comes
+  in), or walk / run / trip across the bottom (chats only: the walk-by window lets taps through, so it
+  has no button).
+- **Rules:** setting "Peek spots": Corner only or Mix it up (default). Retries, welcome-backs and
+  night peeks always use the corner. Weights are in `specs/015-ojo-stages/spec.md` and
+  `lib/domain/ojo_stage.dart`; no two trips within 2 hours.
+
 ## Hand-offs from D33–D37 (2026-12-09)
 - **Dev 3:** replace `_reactions` and `_pokedLines` in `lib/ui/screens/sanctuary_screen.dart` with the
   "Home tap lines" in `dev2-ojo-lines.md` (D37). Keep `OjoDialogue.dayLines[water].first` as the
