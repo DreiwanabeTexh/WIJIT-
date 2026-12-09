@@ -13,7 +13,7 @@ import 'package:wijit/platform/fake_context_gate.dart';
 import 'package:wijit/platform/fake_installed_apps.dart';
 import 'package:wijit/platform/installed_app.dart';
 import 'package:wijit/ui/app/ui_prefs.dart';
-import 'package:wijit/ui/widgets/ojo.dart';
+import 'package:wijit/ui/widgets/ojo_puppet.dart';
 import 'package:wijit/ui/widgets/wj_widgets.dart';
 
 class _MemStore implements PrefsStore {
@@ -128,9 +128,27 @@ void main() {
     await settle(tester);
   }
 
-  Future<void> openTab(WidgetTester tester, String nav, String sub) async {
-    await tester.tap(find.bySemanticsLabel(nav).last);
+  /// Taps a tab in the Material [BottomNavigationBar] by its label.
+  Future<void> tapTab(WidgetTester tester, String label) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomNavigationBar),
+        matching: find.text(label),
+      ),
+    );
     await settle(tester);
+  }
+
+  Future<void> openTab(WidgetTester tester, String nav, String sub) async {
+    if (nav == 'Settings') {
+      // Settings sections are drawer links.
+      await tester.tap(find.byTooltip('Open menu'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(ListTile, sub));
+      await settle(tester);
+      return;
+    }
+    await tapTab(tester, nav);
     await tapText(tester, sub);
   }
 
@@ -172,7 +190,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await openTab(tester, 'Notes & Timers', 'Timers');
+      await openTab(tester, 'Notes', 'Timers');
       expect(find.textContaining('wait in the queue'), findsNothing);
       expect(find.textContaining('cheer you on'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
@@ -182,7 +200,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await openTab(tester, 'Notes & Timers', 'Timers');
+      await openTab(tester, 'Notes', 'Timers');
       await tapText(tester, 'Start');
       expect(find.textContaining('Nudges will wait'), findsNothing);
       expect(
@@ -196,34 +214,32 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await tester.tap(find.bySemanticsLabel('Reminders').last);
-      await settle(tester);
+      await tapTab(tester, 'Reminders');
       await tapText(tester, 'Add reminder');
       await tapText(tester, 'Alarm');
-      await tapText(tester, 'Next');
+      await tapText(tester, 'Next: choose a message');
       await tapText(tester, 'Save reminder');
-      expect(find.textContaining('Your alarm is set for'), findsOneWidget);
-      expect(find.textContaining('will ring firmly'), findsOneWidget);
+      expect(
+        find.text('Your alarm will ring at 7:00 AM (Weekdays).'),
+        findsOneWidget,
+      );
       await tapText(tester, 'Back to reminders');
-      await tester.tap(find.bySemanticsLabel('Notes & Timers').last);
-      await settle(tester);
-      await tapText(tester, 'Alarms');
-      expect(find.bySemanticsLabel('Alarm alarm'), findsNothing);
-      expect(find.bySemanticsLabel('Alarm'), findsWidgets);
+      await tapText(tester, 'Schedule');
+      expect(find.bySemanticsLabel('Alarm alarm enabled'), findsNothing);
+      expect(find.bySemanticsLabel('Alarm enabled'), findsWidgets);
       await tester.pump(const Duration(seconds: 4));
     });
 
     testWidgets(
-      'refused alarm shows scheduling warning instead of will ring firmly',
+      'refused alarm shows the scheduling warning instead of promising a ring',
       (tester) async {
         await pumpApp(tester, alarmScheduler: _RefusingAlarmScheduler(clock));
-        await tester.tap(find.bySemanticsLabel('Reminders').last);
-        await settle(tester);
+        await tapTab(tester, 'Reminders');
         await tapText(tester, 'Add reminder');
         await tapText(tester, 'Alarm');
-        await tapText(tester, 'Next');
+        await tapText(tester, 'Next: choose a message');
         await tapText(tester, 'Save reminder');
-        expect(find.textContaining('will ring firmly'), findsNothing);
+        expect(find.textContaining('Your alarm will ring'), findsNothing);
         expect(find.text('Saved, with a heads-up'), findsOneWidget);
         expect(
           find.textContaining('exact alarm permission is disabled'),
@@ -240,7 +256,7 @@ void main() {
       await tapText(tester, 'Get started');
       expect(find.text('Join OJO in the corner.'), findsOneWidget);
       final text = tester.getRect(find.text('Join OJO in the corner.'));
-      final ojo = tester.getRect(find.byType(Ojo));
+      final ojo = tester.getRect(find.byType(OjoPuppet));
       expect(text.right, lessThan(ojo.left));
       expect(tester.takeException(), isNull);
     });
@@ -255,13 +271,22 @@ void main() {
             w is Text && w.style?.fontSize == 15 && w.style?.height == 20 / 15,
       );
       for (var i = 0; i < 8; i++) {
-        final ojo = tester.getRect(find.byType(Ojo).first);
+        // What can be tapped is his figure (not the empty corners of his
+        // picture, which reach over the words).
+        final ojo = tester.getRect(
+          find
+              .ancestor(
+                of: find.byType(OjoPuppet).first,
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        );
         final bubbleRight = tester.getRect(bubbleText.first).right + 14;
         expect(bubbleRight, lessThanOrEqualTo(ojo.left));
         await tester.tap(
           find
               .ancestor(
-                of: find.byType(Ojo).first,
+                of: find.byType(OjoPuppet).first,
                 matching: find.byType(GestureDetector),
               )
               .first,
@@ -281,7 +306,7 @@ void main() {
       tester.view.viewPadding = const FakeViewPadding(top: 36);
       await openTab(tester, 'Reminders', 'Schedule');
       final fabRect = tester.getRect(
-        find.widgetWithText(WjButton, 'Add reminder'),
+        find.widgetWithText(FloatingActionButton, 'Add reminder'),
       );
       final adds = find.widgetWithText(WjButton, 'Add');
       expect(adds, findsNWidgets(4), reason: 'every empty card offers Add');
@@ -300,7 +325,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await openTab(tester, 'Notes & Timers', 'Timers');
+      await openTab(tester, 'Notes', 'Timers');
       expect(find.text('25m · Pomo'), findsOneWidget);
       await tapText(tester, '25m · Pomo');
       final chip = tester.getRect(

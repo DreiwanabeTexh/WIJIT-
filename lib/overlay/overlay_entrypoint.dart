@@ -2,9 +2,14 @@
 // (ADR-0001, spec 005). `lib/main.dart` imports this library so the entrypoint
 // survives release tree-shaking.
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../ui/theme/wj_theme.dart';
+import '../ui/widgets/ojo.dart';
+import '../ui/widgets/ojo_puppet_parts.dart';
+import '../ui/widgets/peek_composition.dart';
+import 'peek_timeline.dart';
 
 /// Private channel between the overlay engine and native; it only exists in the
 /// overlay engine. Methods: `getRequest` (native replies with the request map)
@@ -14,9 +19,12 @@ const _overlayChannel = MethodChannel('com.wijit/overlay');
 @pragma('vm:entry-point')
 Future<void> overlayMain() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The native retract timer starts about now; count the animation from here.
+  final sinceStart = Stopwatch()..start();
   final request =
       await _overlayChannel.invokeMapMethod<String, Object?>('getRequest') ??
       const <String, Object?>{};
+  final retractSeconds = request['retractSeconds'];
   runApp(
     OverlayApp(
       text: request['text'] as String? ?? '',
@@ -25,13 +33,25 @@ Future<void> overlayMain() async {
           ? Alignment.bottomRight
           : Alignment.bottomLeft,
       pose: request['pose'] as String? ?? 'idle',
+      // The user's auto-retract time; native keeps the window for the same
+      // (clamped, 8-12 s) time and the exit is timed to end just before it.
+      retract: retractSeconds is num
+          ? Duration(seconds: retractSeconds.round())
+          : PeekTimeline.defaultRetract,
+      headStart: sinceStart.elapsed,
       onAction: () => _overlayChannel.invokeMethod<void>('action'),
+      prop: request['prop'] as String?,
     ),
   );
 }
 
-/// Transparent app that hosts the bubble inside the overlay window
-/// (340 x 132 dp, never focusable; see OverlayController.kt).
+/// Transparent app that hosts one peek inside the overlay window (272 x 204 dp,
+/// flush to the screen corner, never focusable; see OverlayController.kt).
+///
+/// It draws the same [PeekComposition] as the Settings preview: OJO peeks in
+/// from the corner, the bubble pops in above him, and on a tap or at the
+/// timeout the bubble shrinks and he slides back out. [PeekTimeline] holds the
+/// timing; the exit ends just before native removes the window at [retract].
 class OverlayApp extends StatelessWidget {
   const OverlayApp({
     super.key,
@@ -40,19 +60,33 @@ class OverlayApp extends StatelessWidget {
     required this.alignment,
     required this.onAction,
     this.pose = 'idle',
+    this.prop,
+    this.retract = PeekTimeline.defaultRetract,
+    this.headStart = Duration.zero,
   });
 
   final String text;
   final String actionLabel;
   final Alignment alignment;
 
-  /// Which OJO picture to show beside the bubble (`assets/ojo/ojo_<pose>.png`).
+  /// Which mood OJO peeks in with (an `ojoPoses` name, see [OjoPose]).
   final String pose;
+
+  /// What OJO holds up ('cup', 'phone'); null or an unknown name, nothing.
+  final String? prop;
+
+  /// When native removes the window (8-12 s after it was shown).
+  final Duration retract;
+
+  /// Time already spent before the first frame, so the exit lines up with the
+  /// native timer.
+  final Duration headStart;
+
+  /// Called once, when the action was tapped and OJO is on his way out.
   final VoidCallback onAction;
 
   @override
   Widget build(BuildContext context) {
-    final right = alignment == Alignment.bottomRight;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       color: Colors.transparent,
@@ -61,17 +95,15 @@ class OverlayApp extends StatelessWidget {
         type: MaterialType.transparency,
         child: Align(
           alignment: alignment,
-          child: _PeekIn(
-            fromRight: right,
-            child: _PeekOverBubble(
-              fromRight: right,
-              pose: pose,
-              bubble: PlaceholderBubble(
-                text: text,
-                actionLabel: actionLabel,
-                onAction: onAction,
-              ),
-            ),
+          child: _OverlayStage(
+            text: text,
+            actionLabel: actionLabel,
+            left: alignment != Alignment.bottomRight,
+            pose: OjoPose.fromAssetPose(pose),
+            prop: PuppetProp.values.asNameMap()[prop],
+            retract: retract,
+            headStart: headStart,
+            onAction: onAction,
           ),
         ),
       ),
@@ -79,223 +111,116 @@ class OverlayApp extends StatelessWidget {
   }
 }
 
-/// OJO peeks over the top of the bubble, at its screen-edge end: he stands
-/// behind it, so only his head and shoulders show. The `peek` pose is just his
-/// head and paws, so it goes in front instead, paws resting on the bubble.
-class _PeekOverBubble extends StatelessWidget {
-  const _PeekOverBubble({
-    required this.fromRight,
-    required this.pose,
-    required this.bubble,
-  });
-  final bool fromRight;
-  final String pose;
-  final Widget bubble;
-
-  static const _ojo = 80.0;
-
-  /// How far the bubble's top sits below OJO's top.
-  static const _behindTop = 46.0, _frontTop = 62.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final front = pose == 'peek';
-    final top = front ? _frontTop : _behindTop;
-    final ojo = Positioned(
-      top: 0,
-      left: fromRight ? null : 10,
-      right: fromRight ? 10 : null,
-      width: _ojo,
-      height: _ojo,
-      child: _PeekUp(
-        child: _OjoAvatar(pose: pose, size: _ojo),
-      ),
-    );
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        if (!front) ojo,
-        Padding(
-          padding: EdgeInsets.only(top: top, bottom: 6),
-          child: bubble,
-        ),
-        if (front) ojo,
-      ],
-    );
-  }
-}
-
-/// OJO rises from behind the bubble a moment after it lands.
-class _PeekUp extends StatefulWidget {
-  const _PeekUp({required this.child});
-  final Widget child;
-
-  @override
-  State<_PeekUp> createState() => _PeekUpState();
-}
-
-class _PeekUpState extends State<_PeekUp> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 820),
-  )..forward();
-  late final Animation<double> _t = CurvedAnimation(
-    parent: _c,
-    curve: const Interval(.35, 1, curve: WjCurves.springy),
-  );
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _t,
-    builder: (context, child) => Transform.translate(
-      offset: Offset(0, (1 - _t.value) * 40),
-      child: child,
-    ),
-    child: widget.child,
-  );
-}
-
-/// Slides and fades in from the screen edge (the design's `wj-peek-in`).
-class _PeekIn extends StatefulWidget {
-  const _PeekIn({required this.child, required this.fromRight});
-  final Widget child;
-  final bool fromRight;
-
-  @override
-  State<_PeekIn> createState() => _PeekInState();
-}
-
-class _PeekInState extends State<_PeekIn> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 520),
-  )..forward();
-  static const double _start = 0;
-  late final Animation<double> _fade = CurvedAnimation(
-    parent: _c,
-    curve: Interval(_start, 1),
-  );
-  late final Animation<double> _t = CurvedAnimation(
-    parent: _c,
-    curve: Interval(_start, 1, curve: WjCurves.springy),
-  );
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _t,
-      builder: (context, child) => Opacity(
-        opacity: _fade.value,
-        child: Transform.translate(
-          offset: Offset(
-            (1 - _t.value) * (widget.fromRight ? 40 : -40),
-            (1 - _t.value) * 24,
-          ),
-          child: child,
-        ),
-      ),
-      child: widget.child,
-    );
-  }
-}
-
-/// OJO's picture. A missing or oddly named pose shows nothing instead of crashing.
-class _OjoAvatar extends StatelessWidget {
-  const _OjoAvatar({required this.pose, this.size = 76});
-
-  final String pose;
-  final double size;
-
-  static final _plainName = RegExp(r'^[a-z][a-z0-9_]*$');
-
-  @override
-  Widget build(BuildContext context) {
-    if (!_plainName.hasMatch(pose)) return const SizedBox.shrink();
-    return Image.asset(
-      'assets/ojo/ojo_$pose.png',
-      width: size,
-      height: size,
-      errorBuilder: (context, error, stack) => const SizedBox.shrink(),
-    );
-  }
-}
-
-/// The overlay's speech bubble, styled to the Figma design: frosted lavender glass,
-/// rounded 22, purple pill reply. Keep the graded hierarchy
-/// `Container -> Row -> (Text, Button)` and the three inputs. (The in-app preview
-/// twin with countdown and replies is `SpeechBubble` in `lib/ui/widgets/`.)
-class PlaceholderBubble extends StatelessWidget {
-  const PlaceholderBubble({
-    super.key,
+/// Runs the clock of one peek and draws the composition from it.
+class _OverlayStage extends StatefulWidget {
+  const _OverlayStage({
     required this.text,
     required this.actionLabel,
+    required this.left,
+    required this.pose,
+    this.prop,
+    required this.retract,
+    required this.headStart,
     required this.onAction,
   });
 
-  final String text;
-  final String actionLabel;
+  final String text, actionLabel;
+  final bool left;
+  final OjoPose pose;
+  final PuppetProp? prop;
+  final Duration retract, headStart;
   final VoidCallback onAction;
 
   @override
+  State<_OverlayStage> createState() => _OverlayStageState();
+}
+
+class _OverlayStageState extends State<_OverlayStage>
+    with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+  late final _clock = ValueNotifier<Duration>(widget.headStart);
+
+  Duration? _tappedAt;
+  bool _reduce = false, _started = false, _actionSent = false;
+
+  PeekTimeline get _plan =>
+      PeekTimeline(retract: widget.retract, tappedAt: _tappedAt);
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_onTick);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (_started) return;
+    _started = true;
+    _ticker.start();
+  }
+
+  void _onTick(Duration elapsed) {
+    final t = widget.headStart + elapsed;
+    final plan = _plan;
+    final at = plan.actionAt;
+    if (at != null && t >= at) _sendAction();
+    // While everything holds still the clock need not redraw anything.
+    if (!(plan.isSteady(t) && plan.isSteady(_clock.value))) _clock.value = t;
+    if (t >= plan.exitEnd) _ticker.stop(); // everything is gone
+  }
+
+  void _sendAction() {
+    if (_actionSent) return;
+    _actionSent = true;
+    widget.onAction();
+  }
+
+  void _onTap() {
+    if (_actionSent || _tappedAt != null) return;
+    if (_reduce) return _sendAction();
+    final at = _clock.value;
+    // Too late for the hop: the timeout exit is already under way.
+    if (!PeekTimeline(retract: widget.retract, tappedAt: at).hops) {
+      return _sendAction();
+    }
+    setState(() => _tappedAt = at);
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    const c = WjColors.light;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-      decoration: BoxDecoration(
-        color: Colors.white, // solid: OJO can stand behind it
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: c.lav.withValues(alpha: .7)),
-        boxShadow: [
-          BoxShadow(
-            color: WjColors.purple.withValues(alpha: .28),
-            blurRadius: 18,
-            spreadRadius: -6,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              text,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: WjText.label.copyWith(
-                fontSize: 14.5,
-                height: 1.2,
-                color: c.ink,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: onAction,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(0, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              backgroundColor: WjColors.purple,
-              foregroundColor: Colors.white,
-              shape: const StadiumBorder(),
-              textStyle: WjText.label.copyWith(fontSize: 14),
-            ),
-            child: Text(actionLabel, maxLines: 1),
-          ),
-        ],
-      ),
+    return ValueListenableBuilder<Duration>(
+      valueListenable: _clock,
+      builder: (context, t, _) {
+        final plan = _plan;
+        final peek = PeekComposition(
+          // A tap makes him happy for the hop and the way out.
+          pose: _tappedAt == null ? widget.pose : OjoPose.wave,
+          prop: widget.prop,
+          left: widget.left,
+          text: widget.text,
+          actionLabel: widget.actionLabel,
+          onAction: _onTap,
+          ojoIn: _reduce ? 1 : plan.ojoIn(t),
+          bubbleIn: _reduce ? 1 : plan.bubbleIn(t),
+          hop: _reduce ? null : plan.hop(t),
+        );
+        if (!_reduce) return peek;
+        // Reduce motion: nothing slides or hops, the peek just fades.
+        return Opacity(
+          key: const ValueKey('overlay-fade'),
+          opacity: plan.fade(t),
+          child: peek,
+        );
+      },
     );
   }
 }

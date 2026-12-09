@@ -7,18 +7,13 @@ import '../../data/models/note.dart';
 import '../../data/models/timer_entry.dart';
 import '../app/app_controller.dart';
 import '../app/format.dart';
-import '../app/reminder_drafts.dart';
-import '../app/reminder_types.dart';
 import '../app/ui_prefs.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
+import '../widgets/ojo_puppet.dart';
 import '../widgets/wj_widgets.dart';
-import 'add_reminder_screen.dart';
 import 'home_shell.dart';
-import 'reminder_editor.dart';
 import 'reminders_screen.dart';
-
-enum _Tab { notes, timers, alarms }
 
 Color noteColor(WjColors c, NoteTint t) => switch (t) {
   NoteTint.lav => c.tint2,
@@ -27,74 +22,49 @@ Color noteColor(WjColors c, NoteTint t) => switch (t) {
 };
 
 /// Notes & Timers: little helpers, all local.
-class NotesTimersScreen extends StatefulWidget {
+///
+/// The sub-tab lives in [AppController.notesSection] so the Scaffold's
+/// floatingActionButton ("New note") can follow it.
+class NotesTimersScreen extends StatelessWidget {
   const NotesTimersScreen({super.key});
-
-  @override
-  State<NotesTimersScreen> createState() => _NotesTimersScreenState();
-}
-
-class _NotesTimersScreenState extends State<NotesTimersScreen> {
-  _Tab _tab = _Tab.notes;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
+    final tab = app.notesSection;
     return SafeArea(
       bottom: false,
-      child: Stack(
+      child: Column(
         children: [
-          Column(
-            children: [
-              const WjAppBar(
-                title: 'Notes & Timers',
-                subtitle: 'Little helpers, all local',
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: WjSegmented<_Tab>(
-                  value: _tab,
-                  options: const [
-                    (_Tab.notes, 'Notes'),
-                    (_Tab.timers, 'Timers'),
-                    (_Tab.alarms, 'Alarms'),
-                  ],
-                  onChanged: (v) => setState(() => _tab = v),
-                ),
-              ),
-              Expanded(
-                child: DataGuard(
-                  builder: (context, m) => SingleChildScrollView(
-                    key: ValueKey(_tab),
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
-                    child: Appear(
-                      child: switch (_tab) {
-                        _Tab.notes => const _NotesTab(),
-                        _Tab.timers => const _TimersTab(),
-                        _Tab.alarms => const _AlarmsTab(),
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          const WjAppBar(
+            title: 'Notes & Timers',
+            subtitle: 'Little helpers, all local',
           ),
-          if (_tab == _Tab.notes &&
-              app.models != null &&
-              app.models!.notes.notes.isNotEmpty)
-            Positioned(
-              right: 16,
-              bottom: 16,
-              child: WjButton(
-                label: 'New note',
-                icon: LucideIcons.plus,
-                size: WjButtonSize.lg,
-                radius: 22,
-                onPressed: () => Navigator.of(
-                  context,
-                ).push(wjRoute(const NoteEditorScreen())),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: WjSegmented<NotesSection>(
+              value: tab,
+              options: const [
+                (NotesSection.notes, 'Notes'),
+                (NotesSection.timers, 'Timers'),
+              ],
+              onChanged: app.goNotesSection,
+            ),
+          ),
+          Expanded(
+            child: DataGuard(
+              builder: (context, m) => SingleChildScrollView(
+                key: ValueKey(tab),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
+                child: Appear(
+                  child: switch (tab) {
+                    NotesSection.notes => const _NotesTab(),
+                    NotesSection.timers => const _TimersTab(),
+                  },
+                ),
               ),
             ),
+          ),
         ],
       ),
     );
@@ -471,7 +441,7 @@ class _RunningTimer extends StatelessWidget {
                   top: -24,
                   child: Transform.rotate(
                     angle: .244,
-                    child: Ojo(
+                    child: OjoPuppet(
                       pose: done
                           ? OjoPose.wave
                           : running
@@ -479,7 +449,6 @@ class _RunningTimer extends StatelessWidget {
                           : OjoPose.sleep,
                       size: 104,
                       bounceKey: done ? 'd' : null,
-                      float: running,
                     ),
                   ),
                 ),
@@ -581,120 +550,6 @@ class _RunningTimer extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _AlarmsTab extends StatelessWidget {
-  const _AlarmsTab();
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final c = context.wj;
-    final alarms = app.models!.alarms.alarms;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 12),
-          child: Text(
-            "Alarms ring firmly at a set time. They are separate from OJO's soft nudges.",
-            style: WjText.caption.copyWith(color: c.ink2),
-          ),
-        ),
-        if (alarms.isEmpty)
-          const EmptyState(title: 'No alarms', body: 'Sleep in? OJO approves.'),
-        for (final a in alarms)
-          Builder(
-            builder: (context) {
-              final d = EditDraft.fromReminder(a, app.prefs);
-              final parts = fmtTime(d.time).split(' ');
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 200),
-                  opacity: a.enabled ? 1 : .65,
-                  child: WjCard(
-                    onTap: () => showEditSheet(context, d),
-                    padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: parts[0],
-                                      style: TextStyle(
-                                        fontFamily: WjFonts.display,
-                                        fontSize: 40,
-                                        height: 44 / 40,
-                                        color: c.ink,
-                                      ),
-                                    ),
-                                    TextSpan(
-                                      text: ' ${parts[1]}',
-                                      style: WjText.label.copyWith(
-                                        color: c.ink2,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: a.title,
-                                      style: WjText.label.copyWith(
-                                        fontSize: 14.5,
-                                        color: c.ink,
-                                      ),
-                                    ),
-                                    TextSpan(
-                                      text: '  · ${fmtDays(a.repeatDays)}',
-                                      style: WjText.caption.copyWith(
-                                        color: c.ink3,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              DayDots(days: a.repeatDays),
-                            ],
-                          ),
-                        ),
-                        WjToggle(
-                          on: a.enabled,
-                          label: a.title.toLowerCase().contains('alarm')
-                              ? a.title
-                              : '${a.title} alarm',
-                          onChanged: (v) =>
-                              app.models!.alarms.toggleAlarm(a.id, v),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        WjButton(
-          label: 'Add alarm',
-          icon: LucideIcons.alarmClock,
-          full: true,
-          variant: WjButtonVariant.secondary,
-          onPressed: () => Navigator.of(
-            context,
-          ).push(wjRoute(const AddReminderScreen(preset: WjType.alarm))),
-        ),
-      ],
     );
   }
 }

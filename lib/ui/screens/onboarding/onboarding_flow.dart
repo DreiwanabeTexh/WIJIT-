@@ -9,6 +9,7 @@ import '../../onboarding/permission_view_model.dart';
 import '../../theme/wj_theme.dart';
 import '../../widgets/confetti.dart';
 import '../../widgets/ojo.dart';
+import '../../widgets/ojo_puppet.dart';
 import '../../widgets/speech_bubble.dart';
 import '../../widgets/wj_widgets.dart';
 import '../home_shell.dart';
@@ -266,7 +267,7 @@ class _Splash extends StatelessWidget {
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 280),
                         child: Text(
-                          'Your corner-peeking companion pet reminder app.',
+                          'A little companion for your reminders.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontFamily: WjFonts.sans,
@@ -415,13 +416,13 @@ class _Meet extends StatelessWidget {
               colors: [c.tint2, c.tint],
             ),
           ),
-          child: const Ojo(pose: OjoPose.wave, size: 196, float: true),
+          child: const OjoPuppet(pose: OjoPose.wave, size: 196),
         ),
         const SizedBox(height: 20),
         Text("Hi, I'm OJO!", style: WjText.display.copyWith(color: c.ink)),
         const SizedBox(height: 8),
         Text(
-          "I'm your corner-peeking buddy. I pop in with tiny, friendly reminders so you can take care of yourself without breaking your flow.",
+          "I peek in from a corner with a tiny reminder, then I get out of your way.",
           textAlign: TextAlign.center,
           style: WjText.body.copyWith(color: c.ink2),
         ),
@@ -493,13 +494,13 @@ class _Choose extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Pick as many as you like. You can change these anytime.',
+                    'Pick what you want help with, or start without any. You can add reminders later.',
                     style: WjText.body.copyWith(color: c.ink2),
                   ),
                 ],
               ),
             ),
-            const Ojo(pose: OjoPose.curious, size: 84),
+            const OjoPuppet(pose: OjoPose.curious, size: 84),
           ],
         ),
         const SizedBox(height: 20),
@@ -859,7 +860,7 @@ class _PermScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Ojo(pose: OjoPose.sleep, size: 92, zzz: true),
+                      const OjoPuppet(pose: OjoPose.sleep, size: 92),
                     ],
                   ),
                 ),
@@ -892,7 +893,7 @@ class _PermScreen extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                overlay ? 'Can I peek in?' : "Tell me when you're gaming",
+                overlay ? 'Can I peek in?' : "Can I tell when you're gaming?",
                 style: WjText.titleLg.copyWith(color: c.ink),
               ),
               const SizedBox(height: 8),
@@ -900,7 +901,6 @@ class _PermScreen extends StatelessWidget {
                 overlay
                     ? TextSpan(
                         children: [
-                          const TextSpan(text: 'Android calls this '),
                           TextSpan(
                             text: 'Display over other apps',
                             style: TextStyle(
@@ -910,7 +910,7 @@ class _PermScreen extends StatelessWidget {
                           ),
                           const TextSpan(
                             text:
-                                '. It lets me pop up in the corner of your screen. I never read what is on screen.',
+                                " lets me peek while you use other apps. Without it, I can't peek over other apps.",
                           ),
                         ],
                       )
@@ -925,7 +925,7 @@ class _PermScreen extends StatelessWidget {
                           ),
                           const TextSpan(
                             text:
-                                ' shows me which app is open, so I can stay quiet during games, fullscreen videos and calls.',
+                                ' tells me which app is open so I can wait while you play. Without it, I might peek during a game.',
                           ),
                         ],
                       ),
@@ -1056,7 +1056,7 @@ class _Privacy extends StatelessWidget {
                   ),
                 ),
               ),
-              const Ojo(pose: OjoPose.neutral, size: 176, float: true),
+              const OjoPuppet(pose: OjoPose.neutral, size: 176),
               Positioned(
                 right: 8,
                 bottom: 12,
@@ -1088,7 +1088,7 @@ class _Privacy extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'I live right here on your device. Your reminders, notes and app checks never leave it.',
+          'Your reminders and notes stay here. Uninstalling WIJIT removes its local data.',
           textAlign: TextAlign.center,
           style: WjText.body.copyWith(color: c.ink2),
         ),
@@ -1097,8 +1097,8 @@ class _Privacy extends StatelessWidget {
           children: [
             for (final (icon, t) in const [
               (LucideIcons.hardDrive, '100% local'),
-              (LucideIcons.lock, 'Zero data leaves'),
-              (LucideIcons.trash, 'Delete anytime'),
+              (LucideIcons.wifiOff, 'No internet'),
+              (LucideIcons.userX, 'No account'),
             ])
               Expanded(
                 child: Padding(
@@ -1206,7 +1206,7 @@ class _ReadyState extends State<_Ready> {
                               ),
                             ),
                             const Confetti(),
-                            const Ojo(
+                            const OjoPuppet(
                               pose: OjoPose.wave,
                               size: 210,
                               bounceKey: 'ready',
@@ -1221,7 +1221,9 @@ class _ReadyState extends State<_Ready> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'I will peek in from the corner when it is time. See you there!',
+                        canPeek
+                            ? 'You can adjust your reminders anytime.'
+                            : 'You can turn on peeks later in Settings.',
                         textAlign: TextAlign.center,
                         style: WjText.body.copyWith(color: c.ink2),
                       ),
@@ -1268,7 +1270,7 @@ class _ReadyState extends State<_Ready> {
                           ),
                           title: 'Keep OJO running',
                           subtitle:
-                              'So I can peek in after you close the app. A small notice shows while it is on.',
+                              'Leave this on for peeks after you close WIJIT. Turn it off to pause peeks outside the app.',
                           trailing: WjToggle(
                             on: _keep,
                             label: 'Keep OJO running after setup',

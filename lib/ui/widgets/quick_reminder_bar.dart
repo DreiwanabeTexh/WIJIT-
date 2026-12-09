@@ -65,23 +65,26 @@ class QuickReminderBar extends StatelessWidget {
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
+                          horizontal: 6,
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
                           color: item.on ? c.tint : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Text(
-                          item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: WjFonts.sans,
-                            fontFamilyFallback: WjFonts.sansFallback,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: item.on ? c.onTint : c.ink3,
+                        // Shrinks a long label ("Screen time") instead of cutting it.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            item.label,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontFamily: WjFonts.sans,
+                              fontFamilyFallback: WjFonts.sansFallback,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: item.on ? c.onTint : c.ink3,
+                            ),
                           ),
                         ),
                       ),

@@ -30,16 +30,20 @@ class OverlayLifecycle(
     private val scheduler: Scheduler,
     private val surface: OverlaySurface,
     private val onEnded: (EndReason) -> Unit,
-    requestedRetractMs: Long = DEFAULT_RETRACT_MS,
+    private val defaultRetractMs: Long = DEFAULT_RETRACT_MS,
 ) {
-    val retractMs: Long = requestedRetractMs.coerceIn(MIN_RETRACT_MS, MAX_RETRACT_MS)
+    /** The retract time of the bubble showing now (or of the last one), always inside 8-12 s. */
+    var retractMs: Long = clampRetract(defaultRetractMs)
+        private set
 
     var isShowing = false
         private set
 
     private var timer: Cancelable? = null
 
-    fun show() {
+    /** [requestedRetractMs] is this bubble's own time (the user's setting); it is clamped to 8-12 s. */
+    fun show(requestedRetractMs: Long = defaultRetractMs) {
+        retractMs = clampRetract(requestedRetractMs)
         if (isShowing) {
             timer?.cancel()
             surface.detach()
@@ -72,5 +76,17 @@ class OverlayLifecycle(
         const val MIN_RETRACT_MS = 8_000L
         const val MAX_RETRACT_MS = 12_000L
         const val DEFAULT_RETRACT_MS = 10_000L
+
+        fun clampRetract(ms: Long): Long = ms.coerceIn(MIN_RETRACT_MS, MAX_RETRACT_MS)
+
+        /**
+         * The retract time a peek request asks for: its `retractSeconds` (any number), clamped to 8-12 s;
+         * [DEFAULT_RETRACT_MS] when it is missing or not a number.
+         */
+        fun retractMsFrom(request: Map<String, Any?>): Long {
+            val seconds = (request["retractSeconds"] as? Number)?.toDouble() ?: return DEFAULT_RETRACT_MS
+            if (seconds.isNaN()) return DEFAULT_RETRACT_MS
+            return clampRetract((seconds * 1000).coerceIn(-1e15, 1e15).toLong())
+        }
     }
 }

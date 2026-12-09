@@ -2,7 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/models/reminder.dart';
+import '../../domain/ojo_dialogue.dart';
 import '../widgets/ojo.dart';
+import '../widgets/ojo_puppet_parts.dart';
 
 /// OJO's voice (Settings > OJO personality).
 enum OjoTone { cheerful, chill, minimal }
@@ -11,6 +13,11 @@ enum OjoTone { cheerful, chill, minimal }
 enum WjType { water, stretch, screen, bedtime, meds, alarm, event, birthday }
 
 /// Display metadata for one [WjType] (the design's `TYPES` catalog).
+///
+/// Types with a [dialogue] kind (the four wellness ones) show OJO's real lines
+/// from `lib/domain/ojo_dialogue.dart`, Dev 2's own, so previews, quick picks
+/// and "Test a peek" read the same as the real peeks. The other types keep the
+/// short example lines given here.
 class WjTypeInfo {
   const WjTypeInfo({
     required this.label,
@@ -20,18 +27,44 @@ class WjTypeInfo {
     required this.pose,
     required this.pill,
     required this.reply,
-    required this.lines,
-    required this.presets,
     required this.blurb,
+    this.dialogue,
+    Map<OjoTone, String> lines = const {},
+    List<String> presets = const [],
     this.prominent = false,
-  });
+  }) : // Private fields can't be named parameters; the getters below read them.
+       // ignore: prefer_initializing_formals
+       _lines = lines,
+       // ignore: prefer_initializing_formals
+       _presets = presets;
 
   final String label, long, pill, reply, blurb;
   final IconData icon;
   final bool soft, prominent;
   final OjoPose pose;
-  final Map<OjoTone, String> lines;
-  final List<String> presets;
+
+  /// The kind whose domain dialogue this type reads, or null to use its own.
+  final ReminderKind? dialogue;
+  final Map<OjoTone, String> _lines;
+  final List<String> _presets;
+
+  /// One line per tone. Cheerful is the daytime line, chill the calm one
+  /// (D27) and minimal the short one (D26).
+  Map<OjoTone, String> get lines {
+    final kind = dialogue;
+    if (kind == null) return _lines;
+    return {
+      OjoTone.cheerful: OjoDialogue.dayLines[kind]!.first,
+      OjoTone.chill: OjoDialogue.nightLines[kind]!.first,
+      OjoTone.minimal: OjoDialogue.minimalLines[kind]!.first,
+    };
+  }
+
+  /// The "What OJO says" quick picks; the first is the default message.
+  List<String> get presets {
+    final kind = dialogue;
+    return kind == null ? _presets : OjoDialogue.dayLines[kind]!;
+  }
 }
 
 const wjTypes = <WjType, WjTypeInfo>{
@@ -40,19 +73,10 @@ const wjTypes = <WjType, WjTypeInfo>{
     long: 'Water',
     icon: LucideIcons.glassWater,
     soft: true,
-    pose: OjoPose.curious,
+    dialogue: ReminderKind.water,
+    pose: OjoPose.talk,
     pill: 'On it!',
     reply: 'Nice! Hydro buddy.',
-    lines: {
-      OjoTone.cheerful: 'Had some water lately?',
-      OjoTone.chill: 'Sip break? No rush.',
-      OjoTone.minimal: 'Water time.',
-    },
-    presets: [
-      'Had some water lately?',
-      'Sip sip! Grab your bottle?',
-      'Tiny water break?',
-    ],
     blurb: 'Little sips through the day',
   ),
   WjType.stretch: WjTypeInfo(
@@ -60,19 +84,10 @@ const wjTypes = <WjType, WjTypeInfo>{
     long: 'Stand up & stretch',
     icon: LucideIcons.personStanding,
     soft: true,
-    pose: OjoPose.curious,
+    dialogue: ReminderKind.stretch,
+    pose: OjoPose.wave,
     pill: 'On it!',
     reply: 'Nice! Roll those shoulders.',
-    lines: {
-      OjoTone.cheerful: "Psst, you've been sitting a while.",
-      OjoTone.chill: 'Maybe a little stretch?',
-      OjoTone.minimal: 'Stand and stretch.',
-    },
-    presets: [
-      "Psst, you've been sitting a while.",
-      'Tiny stretch break?',
-      'Wiggle those toes with me?',
-    ],
     blurb: 'When you sit too long',
   ),
   WjType.screen: WjTypeInfo(
@@ -80,19 +95,10 @@ const wjTypes = <WjType, WjTypeInfo>{
     long: 'Doomscroll check',
     icon: LucideIcons.smartphone,
     soft: true,
-    pose: OjoPose.curious,
+    dialogue: ReminderKind.screenTime,
+    pose: OjoPose.talk,
     pill: 'In a bit',
     reply: "I'll remind you in a bit!",
-    lines: {
-      OjoTone.cheerful: 'That was a long scroll. Eye break?',
-      OjoTone.chill: 'Rest your eyes for a sec?',
-      OjoTone.minimal: '45 min of scrolling.',
-    },
-    presets: [
-      'That was a long scroll. Eye break?',
-      'Look at something far away?',
-      'Phone nap time?',
-    ],
     blurb: 'A check after long scrolls',
   ),
   WjType.bedtime: WjTypeInfo(
@@ -100,19 +106,10 @@ const wjTypes = <WjType, WjTypeInfo>{
     long: 'Bedtime wind-down',
     icon: LucideIcons.moon,
     soft: true,
+    dialogue: ReminderKind.bedtime,
     pose: OjoPose.sleep,
     pill: 'In a bit',
     reply: 'Okay! Sweet dreams soon.',
-    lines: {
-      OjoTone.cheerful: 'Getting sleepy? Wind-down time.',
-      OjoTone.chill: 'Lights low soon?',
-      OjoTone.minimal: 'Bedtime in 30 min.',
-    },
-    presets: [
-      'Getting sleepy? Wind-down time.',
-      'Cozy time. Screens down soon?',
-      'I am yawning already...',
-    ],
     blurb: 'A sleepy nudge before bed',
   ),
   WjType.meds: WjTypeInfo(
@@ -120,7 +117,7 @@ const wjTypes = <WjType, WjTypeInfo>{
     long: 'Medication',
     icon: LucideIcons.pill,
     soft: false,
-    pose: OjoPose.curious,
+    pose: OjoPose.talk,
     pill: 'Taken',
     reply: 'Nice! Logged for today.',
     lines: {
@@ -207,6 +204,15 @@ const intervalOptions = <WjType, (String, List<String>)>{
 
 extension WjTypeX on WjType {
   WjTypeInfo get info => wjTypes[this]!;
+
+  /// What OJO holds up when he peeks for this type: a glass of water, the
+  /// phone for screen time. Null for the rest. (Drawn once the props' art is
+  /// bundled, see `OjoPuppet.prop`.)
+  PuppetProp? get prop => switch (this) {
+    WjType.water => PuppetProp.cup,
+    WjType.screen => PuppetProp.phone,
+    _ => null,
+  };
 
   /// The data-layer kind a soft type is stored as.
   ReminderKind get kind => switch (this) {

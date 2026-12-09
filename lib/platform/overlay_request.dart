@@ -8,6 +8,8 @@ class OverlayRequest {
     required this.text,
     required this.actionLabel,
     required this.corner,
+    this.retractSeconds,
+    this.prop,
   });
 
   final String pose;
@@ -15,12 +17,31 @@ class OverlayRequest {
   final String actionLabel;
   final OverlayCorner corner;
 
+  /// How long this bubble stays before it leaves by itself (the user's
+  /// auto-retract setting). Native clamps it to 8-12 s; null means its default.
+  final int? retractSeconds;
+
+  /// What OJO holds up in the peek ('cup', 'phone'), or null for nothing. The
+  /// overlay ignores names it does not know.
+  final String? prop;
+
+  OverlayRequest copyWith({int? retractSeconds}) => OverlayRequest(
+    pose: pose,
+    text: text,
+    actionLabel: actionLabel,
+    corner: corner,
+    retractSeconds: retractSeconds ?? this.retractSeconds,
+    prop: prop,
+  );
+
   Map<String, Object?> toMap() => {
-        'pose': pose,
-        'text': text,
-        'actionLabel': actionLabel,
-        'corner': corner.name,
-      };
+    'pose': pose,
+    'text': text,
+    'actionLabel': actionLabel,
+    'corner': corner.name,
+    if (retractSeconds != null) 'retractSeconds': retractSeconds,
+    if (prop != null) 'prop': prop,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -28,13 +49,16 @@ class OverlayRequest {
       other.pose == pose &&
       other.text == text &&
       other.actionLabel == actionLabel &&
-      other.corner == corner;
+      other.corner == corner &&
+      other.retractSeconds == retractSeconds &&
+      other.prop == prop;
 
   @override
-  int get hashCode => Object.hash(pose, text, actionLabel, corner);
+  int get hashCode =>
+      Object.hash(pose, text, actionLabel, corner, retractSeconds, prop);
 
   @override
   String toString() =>
       'OverlayRequest(pose: $pose, text: $text, actionLabel: $actionLabel, '
-      'corner: $corner)';
+      'corner: $corner, retractSeconds: $retractSeconds, prop: $prop)';
 }

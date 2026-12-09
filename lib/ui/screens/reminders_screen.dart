@@ -35,91 +35,62 @@ class _RemindersScreenState extends State<RemindersScreen> {
               m.events.events.where((r) => r.enabled).length;
     return SafeArea(
       bottom: false,
-      child: Stack(
+      child: Column(
         children: [
-          Column(
-            children: [
-              WjAppBar(
-                title: 'Reminders',
-                subtitle: '$active active · OJO is on it',
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: WjSegmented<bool>(
-                  value: _schedule,
-                  options: const [
-                    (false, 'Wellness Nudges'),
-                    (true, 'Schedule'),
-                  ],
-                  onChanged: (v) => setState(() => _schedule = v),
-                ),
-              ),
-              Expanded(
-                child: DataGuard(
-                  builder: (context, m) => ListView(
-                    key: ValueKey(_schedule),
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
-                    children: [
-                      Appear(
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 4, bottom: 12),
-                          child: Text(
-                            _schedule
-                                ? 'Firm reminders at set times. These still get through the Gaming Gate.'
-                                : 'Soft nudges. Tap one to change timing, message or pose.',
-                            style: WjText.caption.copyWith(color: c.ink3),
-                          ),
-                        ),
-                      ),
-                      if (!_schedule)
-                        Appear(child: _wellness(context, app))
-                      else ...[
-                        _group(context, app, WjType.alarm, 'Alarms', [
-                          for (final a in m.alarms.alarms)
-                            EditDraft.fromReminder(a, app.prefs),
-                        ]),
-                        _group(context, app, WjType.meds, 'Medications', [
-                          for (final x in m.meds.medications)
-                            EditDraft.fromMed(x),
-                        ]),
-                        _group(
-                          context,
-                          app,
-                          WjType.event,
-                          'Events & schedules',
-                          [
-                            for (final e in m.events.events.where(
-                              (e) => !e.isBirthday,
-                            ))
-                              EditDraft.fromEvent(e),
-                          ],
-                        ),
-                        _group(context, app, WjType.birthday, 'Birthdays', [
-                          for (final e in m.events.events.where(
-                            (e) => e.isBirthday,
-                          ))
-                            EditDraft.fromEvent(e),
-                        ]),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ],
+          WjAppBar(
+            title: 'Reminders',
+            subtitle: '$active active · OJO is on it',
           ),
-          Positioned(
-            right: 16,
-            bottom: 16,
-            child: WjButton(
-              label: 'Add reminder',
-              icon: LucideIcons.plus,
-              size: WjButtonSize.lg,
-              radius: 22,
-              onPressed: app.models == null
-                  ? null
-                  : () => Navigator.of(
-                      context,
-                    ).push(wjRoute(const AddReminderScreen())),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: WjSegmented<bool>(
+              value: _schedule,
+              options: const [(false, 'Wellness Nudges'), (true, 'Schedule')],
+              onChanged: (v) => setState(() => _schedule = v),
+            ),
+          ),
+          Expanded(
+            child: DataGuard(
+              builder: (context, m) => ListView(
+                key: ValueKey(_schedule),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
+                children: [
+                  Appear(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 12),
+                      child: Text(
+                        _schedule
+                            ? 'Firm reminders at set times. These still get through the Gaming Gate.'
+                            : 'Soft nudges. Tap one to change timing, message or pose.',
+                        style: WjText.caption.copyWith(color: c.ink3),
+                      ),
+                    ),
+                  ),
+                  if (!_schedule)
+                    Appear(child: _wellness(context, app))
+                  else ...[
+                    _group(context, app, WjType.alarm, 'Alarms', [
+                      for (final a in m.alarms.alarms)
+                        EditDraft.fromReminder(a, app.prefs),
+                    ]),
+                    _group(context, app, WjType.meds, 'Medications', [
+                      for (final x in m.meds.medications) EditDraft.fromMed(x),
+                    ]),
+                    _group(context, app, WjType.event, 'Events & schedules', [
+                      for (final e in m.events.events.where(
+                        (e) => !e.isBirthday,
+                      ))
+                        EditDraft.fromEvent(e),
+                    ]),
+                    _group(context, app, WjType.birthday, 'Birthdays', [
+                      for (final e in m.events.events.where(
+                        (e) => e.isBirthday,
+                      ))
+                        EditDraft.fromEvent(e),
+                    ]),
+                  ],
+                ],
+              ),
             ),
           ),
         ],
@@ -184,7 +155,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                                     ),
                                     Text(
                                       r.enabled ? d.summary : 'Paused',
-                                      maxLines: 1,
+                                      maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: WjText.caption.copyWith(
                                         color: c.ink2,
@@ -252,7 +223,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Nothing here yet.',
+                              _emptyHint(type),
                               style: WjText.caption.copyWith(color: c.ink2),
                             ),
                           ),
@@ -279,6 +250,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
       ),
     );
   }
+
+  /// A concrete example instead of a generic "Nothing here yet." on every card.
+  static String _emptyHint(WjType type) => switch (type) {
+    WjType.alarm => 'No alarms. Wake-ups, class bells.',
+    WjType.meds => 'No meds. OJO can ask if you took them.',
+    WjType.birthday => 'No birthdays. Never miss a cake day.',
+    _ => 'No events. Exams, plans, deadlines.',
+  };
 
   Widget _scheduleRow(BuildContext context, AppController app, EditDraft d) {
     final c = context.wj;
@@ -354,7 +333,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                           ),
                           Text(
                             sub,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: WjText.caption.copyWith(color: c.ink2),
                           ),

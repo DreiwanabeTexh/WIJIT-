@@ -1,0 +1,90 @@
+{
+  "scale": 0.36,
+  "canvas1254": 1254,
+  "parts": {
+    "eye_sad_l": {
+      "file": "eye_sad_l.webp",
+      "w": 46,
+      "h": 60,
+      "pivotLocal": [
+        23.0,
+        35.21
+      ],
+      "anchor1254": [
+        489.0,
+        610.0
+      ],
+      "bytes": 1532
+    },
+    "eye_sad_r": {
+      "file": "eye_sad_r.webp",
+      "w": 46,
+      "h": 60,
+      "pivotLocal": [
+        23.0,
+        35.21
+      ],
+      "anchor1254": [
+        761.0,
+        610.0
+      ],
+      "bytes": 1542
+    },
+    "eye_grumpy_l": {
+      "file": "eye_grumpy_l.webp",
+      "w": 46,
+      "h": 36,
+      "pivotLocal": [
+        23.09,
+        12.36
+      ],
+      "anchor1254": [
+        489.0,
+        610.0
+      ],
+      "bytes": 1018
+    },
+    "eye_grumpy_r": {
+      "file": "eye_grumpy_r.webp",
+      "w": 46,
+      "h": 36,
+      "pivotLocal": [
+        22.91,
+        12.36
+      ],
+      "anchor1254": [
+        761.0,
+        610.0
+      ],
+      "bytes": 1012
+    },
+    "mouth_pout": {
+      "file": "mouth_pout.webp",
+      "w": 25,
+      "h": 12,
+      "pivotLocal": [
+        12.5,
+        6.0
+      ],
+      "anchor1254": [
+        625.0,
+        646.0
+      ],
+      "bytes": 410
+    },
+    "blush": {
+      "file": "blush.webp",
+      "w": 149,
+      "h": 20,
+      "pivotLocal": [
+        74.5,
+        10.0
+      ],
+      "anchor1254": [
+        625.0,
+        666.0
+      ],
+      "bytes": 752
+    }
+  }
+}

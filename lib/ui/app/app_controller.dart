@@ -92,6 +92,9 @@ class AppModels {
   }
 }
 
+/// Sub-tabs of the Notes & Timers screen.
+enum NotesSection { notes, timers }
+
 /// One toast at a time (the design's `ToastLayer`).
 typedef Toast = ({String text, OjoPose pose, int id});
 
@@ -148,6 +151,15 @@ class AppController extends ChangeNotifier {
   void goTab(int i) {
     if (i == _tab) return;
     _tab = i;
+    notifyListeners();
+  }
+
+  /// The Notes & Timers sub-tab, kept here so the Scaffold's FAB can follow it.
+  NotesSection _notesSection = NotesSection.notes;
+  NotesSection get notesSection => _notesSection;
+  void goNotesSection(NotesSection s) {
+    if (s == _notesSection) return;
+    _notesSection = s;
     notifyListeners();
   }
 
@@ -212,6 +224,8 @@ class AppController extends ChangeNotifier {
           text: line ?? type.info.lines[prefs.tone]!,
           actionLabel: type.info.pill,
           corner: corner,
+          retractSeconds: _models?.hub.settings.retractSeconds,
+          prop: type.prop?.name,
         ),
       );
       return null;

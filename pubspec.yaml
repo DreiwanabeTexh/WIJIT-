@@ -71,34 +71,20 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # OJO's poses (provisional placeholders, replaced by Assets 2 under the same file names).
+  # OJO's six pose pictures (assets/ojo/), his animation frames (assets/ojo/frames/)
+  # and the parts of his front-facing puppet rig (assets/ojo/puppet/).
   assets:
     - assets/ojo/
+    - assets/ojo/frames/
+    - assets/ojo/puppet/
+    - assets/ojo/puppet/props/
     - assets/brand/
 
-  # Fonts from the Assets team's design (licences in assets/fonts/). Sinar Grotesk Condensed
-  # is a trial for personal use with only 74 characters; Barlow Semi Condensed (OFL) fills
-  # in the missing ones (WjFonts.sansFallback).
+  # Concert One for display and Barlow Semi Condensed for body text (OFL).
   fonts:
     - family: Concert One
       fonts:
         - asset: assets/fonts/ConcertOne-Regular.ttf
-    - family: Sinar Grotesk
-      fonts:
-        - asset: assets/fonts/SinarGroteskCondensed-Light.otf
-          weight: 300
-        - asset: assets/fonts/SinarGroteskCondensed-Regular.otf
-          weight: 400
-        - asset: assets/fonts/SinarGroteskCondensed-Medium.otf
-          weight: 500
-        - asset: assets/fonts/SinarGroteskCondensed-MediumItalic.otf
-          weight: 500
-          style: italic
-        - asset: assets/fonts/SinarGroteskCondensed-SemiBold.otf
-          weight: 600
-        - asset: assets/fonts/SinarGroteskCondensed-SemiBoldItalic.otf
-          weight: 600
-          style: italic
     - family: Barlow Semi Condensed
       fonts:
         - asset: assets/fonts/BarlowSemiCondensed-Light.ttf

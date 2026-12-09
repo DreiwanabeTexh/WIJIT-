@@ -1,0 +1,23 @@
+{
+  "scale": 0.36,
+  "props": {
+    "cup": {
+      "file": "cup.webp",
+      "w": 51,
+      "h": 70,
+      "gripLocal": [
+        24.48,
+        43.4
+      ]
+    },
+    "phone": {
+      "file": "phone.webp",
+      "w": 46,
+      "h": 72,
+      "gripLocal": [
+        22.08,
+        43.2
+      ]
+    }
+  }
+}

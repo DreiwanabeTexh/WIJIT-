@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../app/format.dart';
 import '../theme/wj_theme.dart';
 import 'ojo.dart';
+import 'ojo_puppet.dart';
 
 // The design's component kit (`components/ui.tsx`, `brand.tsx`, `phone.tsx`).
 
@@ -1220,7 +1221,11 @@ class EmptyState extends StatelessWidget {
               height: 176,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle),
-              child: Ojo(pose: pose, size: 140, zzz: pose == OjoPose.sleep),
+              child: OjoPuppet(
+                pose: pose,
+                size: 140,
+                zzz: pose == OjoPose.sleep,
+              ),
             ),
             const SizedBox(height: 16),
             Text(
@@ -1387,6 +1392,9 @@ class WjAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.wj;
+    // Top-level tabs sit in a Scaffold with a drawer: show the menu button.
+    final menu =
+        onBack == null && (Scaffold.maybeOf(context)?.hasDrawer ?? false);
     return SizedBox(
       height: 64,
       child: Padding(
@@ -1398,10 +1406,21 @@ class WjAppBar extends StatelessWidget {
                 icon: LucideIcons.chevronLeft,
                 label: 'Back',
                 onPressed: onBack,
+              )
+            else if (menu)
+              // Builder gives a context below the Scaffold for Scaffold.of.
+              Builder(
+                builder: (context) => WjIconButton(
+                  icon: LucideIcons.menu,
+                  label: 'Open menu',
+                  onPressed: () => Scaffold.of(context).openDrawer(),
+                ),
               ),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(left: onBack == null ? 12 : 0),
+                padding: EdgeInsets.only(
+                  left: onBack == null && !menu ? 12 : 4,
+                ),
                 child: logo
                     ? const Align(
                         alignment: Alignment.centerLeft,
