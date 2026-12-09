@@ -68,5 +68,32 @@ void main() {
       expect(holding, isNot(req));
       expect(holding.copyWith(retractSeconds: 9).prop, 'cup');
     });
+    test(
+      'toMap adds the chat extras (emote, reveal) only when set (spec 014)',
+      () {
+        const joke = OverlayRequest(
+          pose: 'peek',
+          text: 'Why did the phone wear glasses?',
+          actionLabel: 'Why?',
+          corner: OverlayCorner.bottomLeft,
+          emote: 'heart',
+          reveal: 'It lost its contacts!',
+          revealLabel: 'Haha',
+          revealEmote: 'laugh',
+        );
+        final map = joke.toMap();
+        expect(map['emote'], 'heart');
+        expect(map['reveal'], 'It lost its contacts!');
+        expect(map['revealLabel'], 'Haha');
+        expect(map['revealEmote'], 'laugh');
+        for (final key in ['emote', 'reveal', 'revealLabel', 'revealEmote']) {
+          expect(req.toMap().containsKey(key), isFalse, reason: key);
+        }
+        expect(joke, isNot(req));
+        expect(joke.copyWith(retractSeconds: 9), isNot(joke));
+        expect(joke.copyWith(retractSeconds: 9).reveal, joke.reveal);
+        expect(joke.copyWith(retractSeconds: 9).revealEmote, 'laugh');
+      },
+    );
   });
 }

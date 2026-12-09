@@ -12,6 +12,7 @@ class ContextSnapshot {
     required this.isInCall,
     required this.isDnd,
     this.screenOnSince,
+    this.screenOnToday,
   });
 
   /// Every fact unknown.
@@ -21,7 +22,8 @@ class ContextSnapshot {
       isFullscreenLandscapeVideo = null,
       isInCall = null,
       isDnd = null,
-      screenOnSince = null;
+      screenOnSince = null,
+      screenOnToday = null;
 
   factory ContextSnapshot.fromMap(Map<Object?, Object?> map) {
     return ContextSnapshot(
@@ -31,6 +33,7 @@ class ContextSnapshot {
       isInCall: _bool(map['isInCall']),
       isDnd: _bool(map['isDnd']),
       screenOnSince: _time(map['screenOnSinceMs']),
+      screenOnToday: _duration(map['screenOnTodayMs']),
     );
   }
 
@@ -47,6 +50,10 @@ class ContextSnapshot {
   /// the minutes are worked out in Dart, never stored.
   final DateTime? screenOnSince;
 
+  /// How long the screen was on (unlocked) since local midnight, for OJO's
+  /// screen-time facts (spec 014). Null when unknown. Used in memory only.
+  final Duration? screenOnToday;
+
   Map<String, Object?> toMap() => {
     'foregroundPackage': foregroundPackage,
     'isGameLikely': isGameLikely,
@@ -54,10 +61,13 @@ class ContextSnapshot {
     'isInCall': isInCall,
     'isDnd': isDnd,
     'screenOnSinceMs': screenOnSince?.millisecondsSinceEpoch,
+    'screenOnTodayMs': screenOnToday?.inMilliseconds,
   };
 
   static String? _string(Object? v) => v is String ? v : null;
   static bool? _bool(Object? v) => v is bool ? v : null;
+  static Duration? _duration(Object? v) =>
+      v is int ? Duration(milliseconds: v) : null;
   static DateTime? _time(Object? v) =>
       v is int ? DateTime.fromMillisecondsSinceEpoch(v) : null;
 
@@ -69,7 +79,8 @@ class ContextSnapshot {
       other.isFullscreenLandscapeVideo == isFullscreenLandscapeVideo &&
       other.isInCall == isInCall &&
       other.isDnd == isDnd &&
-      other.screenOnSince == screenOnSince;
+      other.screenOnSince == screenOnSince &&
+      other.screenOnToday == screenOnToday;
 
   @override
   int get hashCode => Object.hash(
@@ -79,6 +90,7 @@ class ContextSnapshot {
     isInCall,
     isDnd,
     screenOnSince,
+    screenOnToday,
   );
 
   @override
@@ -87,5 +99,5 @@ class ContextSnapshot {
       'isGameLikely: $isGameLikely, '
       'isFullscreenLandscapeVideo: $isFullscreenLandscapeVideo, '
       'isInCall: $isInCall, isDnd: $isDnd, '
-      'screenOnSince: $screenOnSince)';
+      'screenOnSince: $screenOnSince, screenOnToday: $screenOnToday)';
 }

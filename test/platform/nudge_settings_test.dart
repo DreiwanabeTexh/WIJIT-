@@ -111,4 +111,17 @@ void main() {
       expect(await FixedNudgeSettings(s).read(), s);
     },
   );
+  test('chats default to sometimes and read off/often (spec 014)', () {
+    expect(nudgeSettingsFromJson(const {}).chats, ChatFrequency.sometimes);
+    expect(nudgeSettingsFromJson({'chats': 'off'}).chats, ChatFrequency.off);
+    expect(
+      nudgeSettingsFromJson({'chats': 'often'}).chats,
+      ChatFrequency.often,
+    );
+    expect(nudgeSettingsFromJson({'chats': 7}).chats, ChatFrequency.sometimes);
+    expect(
+      nudgeSettingsFromJson({'chats': 'off'}),
+      isNot(const NudgeSettings.defaults()),
+    );
+  });
 }

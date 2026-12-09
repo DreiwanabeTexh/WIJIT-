@@ -10,6 +10,10 @@ class OverlayRequest {
     required this.corner,
     this.retractSeconds,
     this.prop,
+    this.emote,
+    this.reveal,
+    this.revealLabel,
+    this.revealEmote,
   });
 
   final String pose;
@@ -25,6 +29,14 @@ class OverlayRequest {
   /// overlay ignores names it does not know.
   final String? prop;
 
+  /// A little emoji OJO pops out ('heart', 'sparkles', 'star', 'laugh'), or
+  /// null. The overlay ignores names it does not know (spec 014).
+  final String? emote;
+
+  /// A two-beat chat (spec 014): the first tap swaps the bubble to [reveal]
+  /// with [revealLabel] and [revealEmote] instead of closing it. Null: one beat.
+  final String? reveal, revealLabel, revealEmote;
+
   OverlayRequest copyWith({int? retractSeconds}) => OverlayRequest(
     pose: pose,
     text: text,
@@ -32,6 +44,10 @@ class OverlayRequest {
     corner: corner,
     retractSeconds: retractSeconds ?? this.retractSeconds,
     prop: prop,
+    emote: emote,
+    reveal: reveal,
+    revealLabel: revealLabel,
+    revealEmote: revealEmote,
   );
 
   Map<String, Object?> toMap() => {
@@ -41,6 +57,10 @@ class OverlayRequest {
     'corner': corner.name,
     if (retractSeconds != null) 'retractSeconds': retractSeconds,
     if (prop != null) 'prop': prop,
+    if (emote != null) 'emote': emote,
+    if (reveal != null) 'reveal': reveal,
+    if (revealLabel != null) 'revealLabel': revealLabel,
+    if (revealEmote != null) 'revealEmote': revealEmote,
   };
 
   @override
@@ -51,14 +71,29 @@ class OverlayRequest {
       other.actionLabel == actionLabel &&
       other.corner == corner &&
       other.retractSeconds == retractSeconds &&
-      other.prop == prop;
+      other.prop == prop &&
+      other.emote == emote &&
+      other.reveal == reveal &&
+      other.revealLabel == revealLabel &&
+      other.revealEmote == revealEmote;
 
   @override
-  int get hashCode =>
-      Object.hash(pose, text, actionLabel, corner, retractSeconds, prop);
+  int get hashCode => Object.hash(
+    pose,
+    text,
+    actionLabel,
+    corner,
+    retractSeconds,
+    prop,
+    emote,
+    reveal,
+    revealLabel,
+    revealEmote,
+  );
 
   @override
   String toString() =>
       'OverlayRequest(pose: $pose, text: $text, actionLabel: $actionLabel, '
-      'corner: $corner, retractSeconds: $retractSeconds, prop: $prop)';
+      'corner: $corner, retractSeconds: $retractSeconds, prop: $prop, '
+      'emote: $emote, reveal: $reveal)';
 }

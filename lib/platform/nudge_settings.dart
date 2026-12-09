@@ -9,6 +9,9 @@ library;
 /// OJO's voice, picked in Settings > OJO & peek (selects a line pool, D2).
 enum NudgeTone { cheerful, chill, minimal }
 
+/// How often OJO drops in with a chat between reminders (spec 014).
+enum ChatFrequency { off, sometimes, often }
+
 /// A soft reminder's active hours, in minutes after midnight. The start is
 /// inside, the end is not. A window may pass midnight (22:00 to 06:00); the
 /// same start and end means all day.
@@ -50,6 +53,7 @@ class NudgeSettings {
     required this.tone,
     this.activeHours = const {},
     this.poses = const {},
+    this.chats = ChatFrequency.sometimes,
   });
 
   /// The app's defaults (also used when the file is missing or unreadable).
@@ -61,7 +65,8 @@ class NudgeSettings {
       suppressWhenDnd = true,
       tone = NudgeTone.cheerful,
       activeHours = const {},
-      poses = const {};
+      poses = const {},
+      chats = ChatFrequency.sometimes;
 
   /// Master switch in Quiet Apps.
   final bool gamingGate;
@@ -79,6 +84,9 @@ class NudgeSettings {
 
   /// Overlay pose key (`idle`, `peek`, `happy`, `sleepy`...) by reminder id.
   final Map<int, String> poses;
+
+  /// How often OJO chats between reminders (spec 014).
+  final ChatFrequency chats;
 
   bool get suppressesGames => gamingGate && suppressWhenGaming;
   bool get suppressesVideo => gamingGate && suppressWhenVideo;
@@ -101,7 +109,8 @@ class NudgeSettings {
       other.suppressWhenDnd == suppressWhenDnd &&
       other.tone == tone &&
       _mapEq(other.activeHours, activeHours) &&
-      _mapEq(other.poses, poses);
+      _mapEq(other.poses, poses) &&
+      other.chats == chats;
 
   @override
   int get hashCode => Object.hash(
@@ -117,6 +126,7 @@ class NudgeSettings {
     Object.hashAllUnordered(
       poses.entries.map((e) => Object.hash(e.key, e.value)),
     ),
+    chats,
   );
 
   static bool _mapEq<K, V>(Map<K, V> a, Map<K, V> b) =>
@@ -126,7 +136,8 @@ class NudgeSettings {
   String toString() =>
       'NudgeSettings(gate: $gamingGate, game: $suppressWhenGaming, '
       'video: $suppressWhenVideo, call: $suppressWhenCall, dnd: $suppressWhenDnd, '
-      'tone: ${tone.name}, activeHours: $activeHours, poses: $poses)';
+      'tone: ${tone.name}, activeHours: $activeHours, poses: $poses, '
+      'chats: ${chats.name})';
 }
 
 /// Where the brain gets the settings. Tests use [FixedNudgeSettings].
@@ -186,5 +197,10 @@ NudgeSettings nudgeSettingsFromJson(Map<String, Object?> json) {
         d.tone,
     activeHours: hours,
     poses: poses,
+    chats:
+        ChatFrequency.values
+            .where((c) => c.name == json['chats'])
+            .firstOrNull ??
+        d.chats,
   );
 }

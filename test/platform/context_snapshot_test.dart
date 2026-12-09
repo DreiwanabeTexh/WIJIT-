@@ -107,5 +107,22 @@ void main() {
         );
       });
     });
+    group('screenOnToday (spec 014: the screen-on total today)', () {
+      test('reads milliseconds as a Duration and round-trips', () {
+        final s = ContextSnapshot.fromMap({'screenOnTodayMs': 5400000});
+        expect(s.screenOnToday, const Duration(minutes: 90));
+        expect(ContextSnapshot.fromMap(s.toMap()), s);
+        expect(s, isNot(const ContextSnapshot.unavailable()));
+      });
+
+      test('is unknown when missing or malformed', () {
+        expect(ContextSnapshot.fromMap(const {}).screenOnToday, isNull);
+        expect(
+          ContextSnapshot.fromMap({'screenOnTodayMs': 'lots'}).screenOnToday,
+          isNull,
+        );
+        expect(const ContextSnapshot.unavailable().screenOnToday, isNull);
+      });
+    });
   });
 }
