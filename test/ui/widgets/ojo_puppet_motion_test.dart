@@ -127,14 +127,14 @@ void main() {
     });
 
     test(
-      'each beat lasts 80 to 450 ms, so it reads as talking, not flicker',
+      'each beat lasts 160 to 700 ms, so it reads as calm talking, not chatter',
       () {
         var last = puppetFrameAt(OjoPose.talk, Duration.zero).mouth;
         var since = 0;
         for (var t = 10; t < puppetTalkLoop.inMilliseconds * 2; t += 10) {
           final m = puppetFrameAt(OjoPose.talk, ms(t)).mouth;
           if (m != last) {
-            expect(since, inInclusiveRange(70, 450), reason: 'at $t');
+            expect(since, inInclusiveRange(160, 700), reason: 'at $t');
             last = m;
             since = 0;
           }

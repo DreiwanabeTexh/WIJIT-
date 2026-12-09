@@ -108,20 +108,17 @@ double puppetEyeOpenness(Duration elapsed, {int seed = 0}) {
 
 // --- talking --------------------------------------------------------------
 
+// About 4 mouth shapes a second, a relaxed speaking pace (faster read as
+// chatter on the phone).
 const _talkBeats = <(PuppetMouth, int)>[
-  (PuppetMouth.talk, 140),
-  (PuppetMouth.w, 90),
-  (PuppetMouth.o, 110),
-  (PuppetMouth.talk, 150),
-  (PuppetMouth.w, 80),
-  (PuppetMouth.talk, 120),
-  (PuppetMouth.o, 100),
-  (PuppetMouth.w, 160),
-  (PuppetMouth.talk, 140),
-  (PuppetMouth.w, 90),
-  (PuppetMouth.talk, 130),
-  (PuppetMouth.o, 90),
-  (PuppetMouth.w, 420), // a breath between phrases
+  (PuppetMouth.talk, 240),
+  (PuppetMouth.w, 180),
+  (PuppetMouth.o, 220),
+  (PuppetMouth.talk, 260),
+  (PuppetMouth.w, 200),
+  (PuppetMouth.talk, 240),
+  (PuppetMouth.o, 200),
+  (PuppetMouth.w, 600), // a breath between phrases
 ];
 
 /// One phrase of speech; the mouth repeats it while OJO talks.
