@@ -231,7 +231,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 150));
       }
       expect(tester.widget<OjoPuppet>(heroOjo().first).face, PuppetFace.grumpy);
-      expect(find.textContaining('ticklish'), findsOneWidget);
+      expect(find.textContaining('Ticklish ako'), findsOneWidget);
       await _settle(tester, 40);
       expect(tester.widget<OjoPuppet>(heroOjo().first).face, isNull);
     });
