@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wijit/ui/screens/onboarding/profile_screen.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/main.dart';
@@ -119,6 +120,21 @@ void main() {
       await settle(tester);
     }
   });
+
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('the name screen subtitle stays above the white sheet at '
+        '360 dp, text x$scale', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpScreen(tester, ProfileScreen(onDone: (_) {}));
+      final subtitle = tester.getRect(
+        find.text('Tell me what to call you, or continue as a guest.'),
+      );
+      final sheet = tester.getRect(find.byType(ListView).first);
+      expect(subtitle.bottom, lessThanOrEqualTo(sheet.top));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('onboarding explains skipping permissions and data removal', (
     tester,
