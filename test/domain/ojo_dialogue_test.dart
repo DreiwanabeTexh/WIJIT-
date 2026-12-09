@@ -563,4 +563,73 @@ void main() {
       expect(dialogue.bubbleFor(chatNudge(movie), day, corner).emote, 'star');
     });
   });
+
+  group('the stage (spec 015)', () {
+    const movie = OjoChat(
+      kind: ChatKind.movie,
+      text: 'May the focus be with you.',
+    );
+    const joke = OjoChat(
+      kind: ChatKind.joke,
+      text: 'Why was the math book sad?',
+      punchline: 'Too many problems.',
+    );
+    OjoNudge chatNudge(OjoChat chat) => OjoNudge(
+      reminderId: 0,
+      kind: ReminderKind.custom,
+      title: chat.text,
+      chat: chat,
+    );
+
+    Set<String?> stages(
+      OjoDialogue d,
+      OjoNudge n,
+      DateTime t, {
+      bool retry = false,
+    }) => {
+      for (var i = 0; i < 300; i++)
+        d.bubbleFor(n, t, corner, spots: SpotsMode.mix, retry: retry).stage,
+    };
+
+    test(
+      'corner-only mode (the default) leaves the stage unset (old look)',
+      () {
+        final b = dialogue.bubbleFor(nudge(ReminderKind.water), day, corner);
+        expect(b.stage, isNull);
+        expect(dialogue.bubbleFor(chatNudge(movie), day, corner).stage, isNull);
+      },
+    );
+
+    test('mix: a day reminder uses the spots, never a walk-by', () {
+      final s = stages(OjoDialogue(Random(2)), nudge(ReminderKind.water), day);
+      expect(s, {'corner', 'edge', 'top', 'bottom', 'sneak'});
+    });
+
+    test('mix: retry, welcome back and night reminders stay in the corner', () {
+      final d = OjoDialogue(Random(3));
+      expect(stages(d, nudge(ReminderKind.water), day, retry: true), {
+        'corner',
+      });
+      expect(stages(d, nudge(ReminderKind.water, welcomeBack: true), day), {
+        'corner',
+      });
+      expect(stages(d, nudge(ReminderKind.water), night), {'corner'});
+    });
+
+    test('mix: a joke with a punchline never walks; a plain chat can', () {
+      final d = OjoDialogue(Random(4));
+      final jokes = stages(d, chatNudge(joke), day);
+      expect(jokes, isNot(contains('walk')));
+      expect(jokes, isNot(contains('run')));
+      expect(jokes, isNot(contains('trip')));
+      expect(stages(d, chatNudge(movie), day), contains('walk'));
+    });
+
+    test('a staged chat is still chatBubble plus the stage', () {
+      final b = OjoDialogue(
+        Random(5),
+      ).bubbleFor(chatNudge(movie), day, corner, spots: SpotsMode.mix);
+      expect(b, chatBubble(movie, corner).copyWith(stage: b.stage));
+    });
+  });
 }

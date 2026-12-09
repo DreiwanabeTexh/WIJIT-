@@ -349,6 +349,7 @@ class OjoBrain {
                 tone: _user.tone,
                 pose: _user.poseFor(nudge.reminderId),
                 retry: retry,
+                spots: _user.spots,
               ),
             );
           } catch (_) {

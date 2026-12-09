@@ -4,12 +4,15 @@ import '../data/models/reminder.dart';
 import '../platform/nudge_settings.dart';
 import '../platform/overlay_request.dart';
 import 'ojo_chat.dart';
+import 'ojo_stage.dart';
 import 'ojo_state_machine.dart';
 
 /// Picks what OJO says (spec 003, checkpoint 4). Lines are Dev 2's own
 /// (`docs/roles/dev2-ojo-lines.md`, D19): change them there and here together.
 class OjoDialogue {
-  OjoDialogue(this._random);
+  OjoDialogue(this._random) : _stages = StagePicker(_random);
+
+  final StagePicker _stages;
 
   /// Injected so tests can use a fixed seed (constitution II).
   final Random _random;
@@ -130,16 +133,35 @@ class OjoDialogue {
     NudgeTone tone = NudgeTone.cheerful,
     String? pose,
     bool retry = false,
+    SpotsMode spots = SpotsMode.corner,
   }) {
+    // Corner-only keeps the old request, with no stage (spec 015 AC1, AC4).
+    final mix = spots == SpotsMode.mix;
     // A chat has its own looks (spec 014 AC6); there are no chats at night.
     final chat = nudge.chat;
-    if (chat != null) return chatBubble(chat, corner);
-    return OverlayRequest(
+    if (chat != null) {
+      final bubble = chatBubble(chat, corner);
+      if (!mix) return bubble;
+      return bubble.copyWith(
+        stage: _stages.pick(
+          chat: true,
+          needsTap: chat.punchline != null,
+          mode: spots,
+          now: now,
+        ),
+      );
+    }
+    final request = OverlayRequest(
       pose: _pose(nudge, now, pose),
       text: _line(nudge, now, tone, retry),
       actionLabel: tapMeansDone(nudge.kind) ? 'On it!' : 'In a bit',
       corner: corner,
       prop: props[nudge.kind],
+    );
+    if (!mix) return request;
+    final calm = retry || nudge.welcomeBack || isNight(now);
+    return request.copyWith(
+      stage: _stages.pick(chat: false, calm: calm, mode: spots, now: now),
     );
   }
 
