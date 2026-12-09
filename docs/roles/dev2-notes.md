@@ -248,6 +248,72 @@ Each entry gives the decision, the options considered, and why.
   reminders have one), so "the user's line wins" would hide OJO's lines almost all the time. Mixing it
   in means the pick is heard often and OJO still varies.
 
+## OJO moves: timing, retry, poses and lines (2026-12-09)
+Context: OJO now blinks, breathes, waves, talks and sleeps; he can hold a cup or a phone; the retract
+slider (8–12 s) really works; the bubble fits about 2 short lines.
+
+### D33. Timing: keep today's defaults
+- **Options:** keep today's · snappier (8 s, retry 5 min, water 45, stretch 30) · calmer (12 s, retry
+  15 min, water 90, stretch 60).
+- **Chosen:** retract **10 s** (the middle of 8–12), retry after the user's snooze setting (**10 min**
+  by default), water every **60 min**, stretch and screen time every **45 min**, bedtime at **23:00**.
+- **Why:** already checked on the test phone, and a shorter retry would feel like nagging. The brain
+  already uses whatever the user sets, so no code changed. (These defaults are Dev 3's, in
+  `AppSettings` and the seeds.)
+
+### D34. An ignored bubble's retry: same face, a "no rush" line
+- **Options:** neutral face + "no rush" line · fully neutral · a mild "aw, okay" face · a sad face.
+- **Chosen:** the one retry (D14) keeps the normal pose but says a line from a short **retry pool**
+  ("Still here! No rush 💧"). The user's own line is not mixed in on the retry (D32), and minimal stays
+  minimal. A re-peek after an "In a bit" tap is **not** a retry; it uses the normal lines.
+- **Why:** WIJIT never guilt-trips. A sad face reads as blame, and it would also need a new overlay
+  field (Dev 1). The line alone tells the user it is a second try.
+- **Code:** `ShowBubble.retry` (state machine) → `bubbleFor(retry:)` → `OjoDialogue.retryLines`.
+
+### D35. A pose and a prop for each reminder, matching the app
+- **Options:** match the app · the same but no props at night · keep `peek`, add props only.
+- **Chosen:**
+
+  | Reminder | Pose by day | Prop |
+  |---|---|---|
+  | Water | `talk` | cup |
+  | Screen time | `talk` | phone |
+  | Stretch | `happy` (the wave) | none |
+  | Bedtime | `sleepy` | none |
+  | Custom | `peek` | none |
+  | Welcome back | `happy` | the type's prop |
+
+  From 21:00 to 06:00 OJO is `sleepy` (D5, D28) but **keeps** the cup or phone. A pose the user
+  picked still wins by day (D28), and the prop stays with it.
+- **Why:** the real overlay now looks like the app's previews. Before this, it always got `peek` with
+  no prop.
+
+### D36. Motion lines, and a 40-character cap
+- **Options:** add motion lines + cap at 40 · replace the pools · cap only.
+- **Chosen:** Dev 2's lines stay. New lines that match the motion were added (cup for water, phone for
+  screen time, a wave for stretch, calm night ones), so a pool now has **2–4 lines** (was 2–3, D2). A
+  test caps every line at **40 characters**, which is about 2 lines in the bubble. Two lines were over
+  40 and were shortened (Dev 2 to check):
+  - "Gonna be gonna be golden, gonna be stretchen! 😻" → "Gonna be golden, gonna be stretchen! 😻"
+  - "Sabi ng lolo ko, tumingin ka muna sa malayo." → "Sabi ni lolo: tingin ka sa malayo."
+- **Why:** the bubble cuts off longer lines, and a test stops anyone adding one again.
+- The full list is in [`dev2-ojo-lines.md`](dev2-ojo-lines.md).
+
+### D37. Home tap lines: Taglish, like the bubble
+- **Options:** Taglish like D19 · plain English · keep today's and add one grumpy line.
+- **Chosen:** new Taglish lines for the 6 tap reactions and 3 playful grumpy lines (5 quick pokes).
+  They live in the UI, so they are a **hand-off to Dev 3** (list in `dev2-ojo-lines.md`, "Home tap lines").
+- **Why:** the home screen and the peek should sound like the same OJO. The grumpy lines are teasing,
+  never blaming.
+
+## Hand-offs from D33–D37 (2026-12-09)
+- **Dev 3:** replace `_reactions` and `_pokedLines` in `lib/ui/screens/sanctuary_screen.dart` with the
+  "Home tap lines" in `dev2-ojo-lines.md` (D37). Keep `OjoDialogue.dayLines[water].first` as the
+  afternoon greeting; it did not change.
+- **Dev 3:** no default changes (D33).
+- **Dev 1 / Assets:** nothing needed. The overlay already reads `pose: 'talk'` and `prop: 'cup' | 'phone'`.
+  A sad or "aw, okay" face on the retry was not chosen (D34), so `OverlayRequest` gets no face field.
+
 ## Agreements and hand-offs (checkpoint 1)
 - **Assets 2** agreed the pose mapping in `dev2-state-diagram.md` (2026-12-07). The pose keys stay
   `idle, peek, talk, happy, sleepy, shh`.
