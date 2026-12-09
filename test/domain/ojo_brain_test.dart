@@ -78,6 +78,7 @@ NudgeSettings userSettings({
   activeHours: hours,
   poses: poses,
   chats: chats,
+  spots: SpotsMode.corner, // spec 015 stages have their own tests
 );
 
 late FakeClock clock;
@@ -133,6 +134,36 @@ void main() {
   tearDown(() => brain.dispose());
 
   group('the everyday loop (US3, FR-006)', () {
+    test(
+      'corner-only (the harness default): the bubble has no stage',
+      () async {
+        await addSoft(ReminderKind.water, interval: 60);
+        clock.advance(const Duration(minutes: 60));
+        await brain.tick();
+        expect(gate.shownRequests.single.stage, isNull);
+      },
+    );
+
+    test('spots mix: the bubble carries a stage', () async {
+      await brain.dispose();
+      settings.value = const NudgeSettings.defaults(); // spots: mix
+      brain = OjoBrain(
+        gate: gate,
+        reminders: data.reminders,
+        queue: data.deferredQueue,
+        quietApps: data.quietApps,
+        settings: data.settings,
+        clock: clock,
+        random: Random(1),
+        userSettings: settings,
+      );
+      await brain.start();
+      await addSoft(ReminderKind.water, interval: 60);
+      clock.advance(const Duration(minutes: 60));
+      await brain.tick();
+      expect(gate.shownRequests.single.stage, isNotNull);
+    });
+
     test('nothing due: no bubble', () async {
       await addSoft(ReminderKind.water, interval: 60);
       clock.advance(const Duration(minutes: 59));

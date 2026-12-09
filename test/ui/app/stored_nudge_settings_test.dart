@@ -59,6 +59,23 @@ void main() {
     },
   );
 
+  test('Peek spots: mix by default, what Settings saves is read', () async {
+    final store = _MemStore();
+    final prefs = await UiPrefs.load(store);
+    expect(prefs.spots, SpotsMode.mix);
+    await prefs.flush();
+    expect(store.data['spots'], 'mix');
+    for (final m in SpotsMode.values) {
+      prefs.update((p) => p.spots = m);
+      await prefs.flush();
+      expect(store.data['spots'], m.name);
+      expect((await StoredNudgeSettings(store).read()).spots, m);
+      expect((await UiPrefs.load(store)).spots, m);
+    }
+    store.data['spots'] = 'bogus';
+    expect((await UiPrefs.load(store)).spots, SpotsMode.mix);
+  });
+
   test('every tone and pose in the app has a match for the brain', () {
     for (final t in OjoTone.values) {
       expect(nudgeSettingsFromJson({'tone': t.name}).tone.name, t.name);

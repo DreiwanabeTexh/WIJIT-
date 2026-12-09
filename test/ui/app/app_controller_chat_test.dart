@@ -123,10 +123,7 @@ void main() {
       isDnd: false,
       screenOnToday: Duration(hours: 7),
     );
-    final gate = FakeContextGate(
-      List.filled(12, busyDay),
-      hasOverlay: true,
-    );
+    final gate = FakeContextGate(List.filled(12, busyDay), hasOverlay: true);
     final app = await build(gate);
     for (var i = 0; i < 12; i++) {
       expect(await app.testChat(), isNull);
@@ -137,5 +134,50 @@ void main() {
       texts.where((t) => t.toLowerCase().contains('screen')),
       hasLength(lessThanOrEqualTo(1)),
     );
+  });
+
+  group('Try a move (spec 015)', () {
+    test('shows one chat bubble in the chosen stage', () async {
+      final gate = FakeContextGate(const [], hasOverlay: true);
+      final app = await build(gate, retract: 10);
+      expect(await app.testMove('trip'), isNull);
+      final r = gate.shownRequests.single;
+      expect(r.stage, 'trip');
+      expect(r.text, isNotEmpty);
+      expect(r.retractSeconds, 10);
+      expect(r.corner, app.corner);
+    });
+
+    test('without the permission it explains and shows nothing', () async {
+      final gate = FakeContextGate(const []);
+      final app = await build(gate);
+      expect(await app.testMove('walk'), contains('Display over other apps'));
+      expect(gate.shownRequests, isEmpty);
+    });
+
+    test(
+      'a refused overlay says so; other failures say could not show',
+      () async {
+        final refused = _BrokenGate.refusing('no_overlay_permission');
+        expect(
+          await (await build(refused)).testMove('edge'),
+          contains('Display over other apps'),
+        );
+        final broken = _BrokenGate.refusing('boom');
+        expect(
+          await (await build(broken)).testMove('edge'),
+          'Could not show OJO.',
+        );
+      },
+    );
+
+    test('repeated tries vary the line', () async {
+      final gate = FakeContextGate(const [], hasOverlay: true);
+      final app = await build(gate);
+      for (var i = 0; i < 8; i++) {
+        expect(await app.testMove('run'), isNull);
+      }
+      expect({for (final r in gate.shownRequests) r.text}, hasLength(8));
+    });
   });
 }
