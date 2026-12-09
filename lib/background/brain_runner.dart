@@ -7,6 +7,7 @@ import '../domain/clock.dart';
 import '../domain/ojo_brain.dart';
 import '../platform/context_gate.dart';
 import '../platform/nudge_settings.dart';
+import '../platform/retract_stamping_gate.dart';
 import '../ui/app/ui_prefs.dart';
 
 /// Builds Dev 2's brain (spec 006) from the shared data and the phone bridge.
@@ -17,7 +18,12 @@ OjoBrain buildOjoBrain({
   Clock clock = const SystemClock(),
   NudgeSettingsSource? userSettings,
 }) => OjoBrain(
-  gate: gate,
+  // The brain builds its bubbles in lib/domain/; the gate adds the user's
+  // auto-retract time to each one on its way to the overlay.
+  gate: RetractStampingGate(
+    gate,
+    () async => (await data.settings.getSettings()).retractSeconds,
+  ),
   reminders: data.reminders,
   queue: data.deferredQueue,
   quietApps: data.quietApps,

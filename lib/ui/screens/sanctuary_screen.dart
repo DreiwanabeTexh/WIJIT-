@@ -1,13 +1,19 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/models/reminder.dart';
+import '../../domain/ojo_dialogue.dart';
 import '../app/app_controller.dart';
 import '../app/format.dart';
 import '../app/reminder_types.dart';
 import '../app/today.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
+import '../widgets/ojo_puppet.dart';
+import '../widgets/ojo_puppet_motion.dart';
 import '../widgets/quick_reminder_bar.dart';
 import '../widgets/wj_widgets.dart';
 import 'home_shell.dart';
@@ -22,7 +28,10 @@ const _weekdays = [
   'Sunday',
 ];
 
-const _greet = <TimeOfDayPart, (String, String, OjoPose)>{
+/// The hero greeting and OJO's pose by time of day: awake and happy in the
+/// morning, talking through the afternoon, sleepy from the evening on. The
+/// afternoon line is one of Dev 2's real water lines.
+final _greet = <TimeOfDayPart, (String, String, OjoPose)>{
   TimeOfDayPart.morning: (
     'Good morning, {n}!',
     'Fresh start. Fresh glass of water?',
@@ -30,13 +39,13 @@ const _greet = <TimeOfDayPart, (String, String, OjoPose)>{
   ),
   TimeOfDayPart.afternoon: (
     'Afternoon, {n}!',
-    'Had some water lately?',
-    OjoPose.neutral,
+    OjoDialogue.dayLines[ReminderKind.water]!.first,
+    OjoPose.talk,
   ),
   TimeOfDayPart.evening: (
     'Evening, {n}!',
     'Time to slow down a little.',
-    OjoPose.neutral,
+    OjoPose.sleep,
   ),
   TimeOfDayPart.night: (
     'Still up, {n}?',
@@ -48,9 +57,25 @@ const _greet = <TimeOfDayPart, (String, String, OjoPose)>{
 const _reactions = [
   (OjoPose.wave, 'Hehe, hi there! Boop received.'),
   (OjoPose.curious, 'Ooh, what are we doing next?'),
+  (OjoPose.talk, 'Psst, got a sec? Quick sip of water?'),
+  (OjoPose.shh, 'Shh... I only peek when it is quiet.'),
   (OjoPose.neutral, 'I am right here if you need me.'),
   (OjoPose.sleep, 'Zzz... oh! I was resting my eyes.'),
 ];
+
+/// What OJO says when he is poked too fast: playful, never a guilt trip.
+const _pokedLines = [
+  'Hey! I am ticklish.',
+  'Okay, okay, I am awake!',
+  'Hmph. Poke me gently.',
+];
+
+/// Taps closer together than this count as one burst of poking.
+const _pokeGap = Duration(milliseconds: 320);
+
+/// This many quick pokes in a row make OJO grumpy for [_grumpyFor].
+const _pokesToGrumpy = 5;
+const _grumpyFor = Duration(milliseconds: 2600);
 
 /// Sanctuary: the home hub (spec 007).
 class SanctuaryScreen extends StatelessWidget {
@@ -58,24 +83,15 @@ class SanctuaryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
     return SafeArea(
       bottom: false,
       child: Column(
         children: [
-          WjAppBar(
-            logo: true,
-            actions: [
-              WjIconButton(
-                icon: LucideIcons.settings,
-                label: 'Settings',
-                onPressed: () => app.goTab(4),
-              ),
-            ],
-          ),
+          const WjAppBar(logo: true),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 32),
+              // Room so the last Today row can scroll clear of the FAB.
+              padding: const EdgeInsets.only(bottom: 96),
               children: const [
                 Appear(child: _Hero()),
                 SizedBox(height: 24),
@@ -102,6 +118,34 @@ class _Hero extends StatefulWidget {
 class _HeroState extends State<_Hero> {
   int _taps = 0;
 
+  /// Quick pokes in the current burst, and how many times he went grumpy.
+  int _burst = 0, _grumps = 0;
+  bool _grumpy = false;
+  Timer? _burstEnd, _calmDown;
+
+  void _poke() {
+    if (_grumpy) return;
+    _burstEnd?.cancel();
+    _burstEnd = Timer(_pokeGap, () => _burst = 0);
+    setState(() {
+      _taps++;
+      if (++_burst < _pokesToGrumpy) return;
+      _burst = 0;
+      _grumpy = true;
+      _grumps++;
+      _calmDown = Timer(_grumpyFor, () {
+        if (mounted) setState(() => _grumpy = false);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _burstEnd?.cancel();
+    _calmDown?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -115,7 +159,9 @@ class _HeroState extends State<_Hero> {
         : g.$1.replaceAll('{n}', name);
     final r = _taps > 0 ? _reactions[(_taps - 1) % _reactions.length] : null;
     final pose = r?.$1 ?? g.$3;
-    final line = r?.$2 ?? g.$2;
+    final line = _grumpy
+        ? _pokedLines[(_grumps - 1) % _pokedLines.length]
+        : r?.$2 ?? g.$2;
     final day = _weekdays[now.weekday - 1];
     final label = part == TimeOfDayPart.night
         ? 'Late $day'
@@ -127,7 +173,6 @@ class _HeroState extends State<_Hero> {
       TimeOfDayPart.night => LucideIcons.moon,
     };
     return Container(
-      height: 208,
       margin: const EdgeInsets.symmetric(horizontal: 16),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -139,109 +184,183 @@ class _HeroState extends State<_Hero> {
         ),
       ),
       child: LayoutBuilder(
-        builder: (context, box) => Stack(
-          children: [
-            Positioned(
-              right: -40,
-              top: -48,
-              child: Blob(
-                color: Colors.white.withValues(alpha: c.isDark ? .05 : .5),
-                size: 208,
-              ),
-            ),
-            Positioned(
-              right: 16,
-              bottom: -80,
-              child: Blob(
-                color: WjColors.lavender.withValues(alpha: .35),
-                size: 176,
-                width: 256,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(icon, size: 14, color: c.primary),
-                      const SizedBox(width: 6),
-                      Text(
-                        label.toUpperCase(),
-                        style: WjText.overline.copyWith(color: c.primary),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 220),
-                    child: Text(
-                      hello,
-                      style: WjText.title.copyWith(
-                        fontSize: 24,
-                        height: 28 / 24,
-                        color: c.ink,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Appear(
-                    key: ValueKey(line),
-                    pop: true,
-                    child: Container(
-                      constraints: BoxConstraints(
-                        // Stop left of OJO's headphone: 360 dp -> 140, 412 dp -> 192.
-                        maxWidth: (box.maxWidth - 188).clamp(136.0, 200.0),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.surface,
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(18),
-                          topRight: Radius.circular(18),
-                          bottomLeft: Radius.circular(18),
-                          bottomRight: Radius.circular(6),
-                        ),
-                        boxShadow: c.soft,
-                      ),
-                      child: Text(
-                        line,
-                        style: WjText.label.copyWith(
-                          fontSize: 15,
-                          height: 20 / 15,
-                          color: c.ink,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Positioned(
-              right: 4,
-              bottom: 0,
-              child: Semantics(
-                button: true,
-                label: 'Tap OJO',
-                child: GestureDetector(
-                  onTap: () => setState(() => _taps++),
-                  child: Ojo(
-                    pose: pose,
-                    size: pose == OjoPose.sleep ? 150 : 164,
-                    bounceKey: _taps,
-                    float: true,
-                    zzz: pose == OjoPose.sleep,
+        builder: (context, box) {
+          // OJO is the star: waist-up, his legs hidden behind the card's bottom
+          // edge, as big as the width allows (320 dp -> 190, 412 dp -> 244).
+          // The words get what is left beside his figure.
+          final size = (box.maxWidth * .66).clamp(190.0, 244.0);
+          final figure = size * _figureShare;
+          final leftWidth = (box.maxWidth - figure - 40).clamp(120.0, 260.0);
+          final fontSize = leftWidth < 140 ? 22.0 : 24.0;
+          // A longer reaction line makes the card grow; it eases instead of
+          // jumping.
+          return AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            alignment: Alignment.topCenter,
+            child: Stack(
+              children: [
+                Positioned(
+                  right: -20,
+                  bottom: -size * .3,
+                  child: Blob(
+                    color: WjColors.lavender.withValues(alpha: .3),
+                    size: size * .9,
+                    width: size * 1.1,
                   ),
                 ),
+                // Its height follows the words; never shorter than OJO's visible
+                // part, so he is never squeezed. Short words sit in the middle.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+                  child: Container(
+                    constraints: BoxConstraints(
+                      minHeight: size * _visibleShare - 34,
+                    ),
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(icon, size: 14, color: c.primary),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                label.toUpperCase(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: WjText.overline.copyWith(
+                                  color: c.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: leftWidth),
+                          // A headline: it grows with the text size setting, but
+                          // not so far that a name no longer fits beside OJO.
+                          child: MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: 1.15,
+                            child: Text(
+                              hello,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: WjText.title.copyWith(
+                                fontSize: fontSize,
+                                height: 28 / 24,
+                                color: c.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Appear(
+                          key: ValueKey(line),
+                          pop: true,
+                          child: _HeroBubble(text: line, maxWidth: leftWidth),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // Only OJO's figure is the tap target, not the empty corners of
+                // his picture, which reach over the words.
+                Positioned(
+                  right: 12 - (size - figure) / 2,
+                  bottom: -size * (1 - _visibleShare),
+                  width: size,
+                  height: size,
+                  child: Align(
+                    child: Semantics(
+                      button: true,
+                      label: 'Tap OJO',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _poke,
+                        child: SizedBox(
+                          width: figure + 8,
+                          height: size,
+                          child: OverflowBox(
+                            maxWidth: size,
+                            // The front-facing puppet: it blinks, breathes and
+                            // gestures without ever swapping whole drawings; a
+                            // tap makes it hop and smile, a burst of pokes
+                            // makes it grumpy for a moment.
+                            child: OjoPuppet(
+                              pose: pose,
+                              size: size,
+                              bounceKey: _taps,
+                              face: _grumpy ? PuppetFace.grumpy : null,
+                              zzz: pose == OjoPose.sleep,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// OJO's figure is this share of his picture's width, and the card shows this
+/// share of its height (the legs stay behind the card's bottom edge).
+const _figureShare = .615, _visibleShare = .86;
+
+/// The greeting bubble. Its tail points right, at OJO.
+class _HeroBubble extends StatelessWidget {
+  const _HeroBubble({required this.text, required this.maxWidth});
+  final String text;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.wj;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: c.soft,
+          ),
+          child: Text(
+            text,
+            style: WjText.label.copyWith(
+              fontSize: 15,
+              height: 20 / 15,
+              color: c.ink,
+            ),
+          ),
+        ),
+        Positioned(
+          right: -4,
+          top: 18, // level with OJO's face
+          child: Transform.rotate(
+            angle: math.pi / 4,
+            child: Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -269,7 +388,12 @@ class _DeferredCard extends StatelessWidget {
                 color: c.tint,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Ojo(pose: OjoPose.sleep, size: 54, shadow: false),
+              child: const Ojo(
+                pose: OjoPose.sleep,
+                size: 54,
+                shadow: false,
+                float: true,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -308,14 +432,6 @@ class _DeferredCard extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Positioned(
-                right: -40,
-                top: -50,
-                child: Blob(
-                  color: WjColors.lavender.withValues(alpha: .3),
-                  size: 128,
-                ),
-              ),
               Row(
                 children: [
                   SizedBox(
@@ -330,10 +446,12 @@ class _DeferredCard extends StatelessWidget {
                             color: Colors.white.withValues(alpha: .15),
                             borderRadius: BorderRadius.circular(20),
                           ),
+                          // Held nudges wait quietly: OJO asks for hush.
                           child: const Ojo(
-                            pose: OjoPose.sleep,
+                            pose: OjoPose.shh,
                             size: 56,
                             shadow: false,
+                            float: true,
                           ),
                         ),
                         Positioned(

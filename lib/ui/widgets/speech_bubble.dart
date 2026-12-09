@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/wj_theme.dart';
 import 'ojo.dart';
+import 'ojo_puppet.dart';
+import 'ojo_puppet_parts.dart';
 import 'wj_widgets.dart';
 
 /// OJO's speech bubble (the design's `OjoBubble/Overlay`).
@@ -26,7 +29,17 @@ class SpeechBubble extends StatelessWidget {
     this.tailLeft = true,
     this.countdown,
     this.width,
+    this.maxLines,
+    this.hug = false,
+    this.tailInset = 32,
   });
+
+  /// Over other apps there is nothing to blur, so the bubble is solid and
+  /// only as wide as its words ([width] is then the maximum).
+  final bool hug;
+
+  /// Distance of the tail from the bubble's corner side.
+  final double tailInset;
 
   final String text, actionLabel, reply;
   final VoidCallback? onAction;
@@ -38,10 +51,15 @@ class SpeechBubble extends StatelessWidget {
   final Animation<double>? countdown;
   final double? width;
 
+  /// Cuts a longer message with an ellipsis (the real overlay window is small).
+  final int? maxLines;
+
   @override
   Widget build(BuildContext context) {
     final c = context.wj;
-    final bg = prominent ? WjColors.purple.withValues(alpha: .92) : c.glass;
+    final bg = prominent
+        ? WjColors.purple.withValues(alpha: .92)
+        : (hug ? c.surface : c.glass);
     final fg = prominent ? Colors.white : c.ink;
     final ring = prominent
         ? Colors.white.withValues(alpha: .25)
@@ -109,10 +127,16 @@ class SpeechBubble extends StatelessWidget {
                   10,
                 ),
                 child: Row(
+                  mainAxisSize: hug ? MainAxisSize.min : MainAxisSize.max,
                   children: [
-                    Expanded(
+                    Flexible(
+                      fit: hug ? FlexFit.loose : FlexFit.tight,
                       child: Text(
                         text,
+                        maxLines: maxLines,
+                        overflow: maxLines == null
+                            ? null
+                            : TextOverflow.ellipsis,
                         style: WjText.label.copyWith(color: fg),
                       ),
                     ),
@@ -136,16 +160,19 @@ class SpeechBubble extends StatelessWidget {
             ],
           );
 
-    return SizedBox(
-      width: width ?? (prominent ? 268 : 252),
+    final box = hug
+        ? BoxConstraints(maxWidth: width ?? 252)
+        : BoxConstraints.tightFor(width: width ?? (prominent ? 268 : 252));
+    return ConstrainedBox(
+      constraints: box,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           // Tail (a rotated rounded square under the bubble).
           Positioned(
             bottom: -7,
-            left: tailLeft ? 32 : null,
-            right: tailLeft ? null : 32,
+            left: tailLeft ? tailInset : null,
+            right: tailLeft ? null : tailInset,
             child: Transform.rotate(
               angle: .785,
               child: Container(
@@ -209,16 +236,12 @@ class SpeechBubble extends StatelessWidget {
   }
 }
 
-/// Per-pose placement so OJO peeks in from a corner, cropped by the edge (the design's `PEEK`).
-const peekPlacement =
-    <OjoPose, ({double size, double x, double y, double rot})>{
-      OjoPose.curious: (size: 150, x: -44, y: -34, rot: 20),
-      OjoPose.neutral: (size: 160, x: -50, y: -46, rot: 18),
-      OjoPose.wave: (size: 150, x: -40, y: -30, rot: 14),
-      OjoPose.sleep: (size: 150, x: -34, y: -38, rot: 8),
-    };
-
-/// OJO cropped by the bottom corner of its parent (place inside a clipped Stack).
+/// OJO's puppet peeking in from the bottom corner of its parent, facing the
+/// screen: waist-up, the floor cropping him at the chest, leaning a little
+/// towards the middle of the screen (place inside a clipped Stack). Being the
+/// puppet, he blinks, breathes and sways his antenna; the pose picks his mood
+/// (talking moves his mouth, waving his arm). [scale] 1 is a 150 dp puppet, of
+/// which the top 78% shows: about 96 dp tall and 92 wide at the corner.
 class PeekingOjo extends StatelessWidget {
   const PeekingOjo({
     super.key,
@@ -226,28 +249,46 @@ class PeekingOjo extends StatelessWidget {
     this.left = true,
     this.scale = 1,
     this.bounceKey,
-    this.float = false,
+    this.prop,
   });
   final OjoPose pose;
-  final bool left, float;
+  final bool left;
   final double scale;
   final Object? bounceKey;
 
+  /// What he holds up (a cup of water, a phone), if anything.
+  final PuppetProp? prop;
+
+  /// His picture is [designSize] dp at scale 1, [shown] of it above the floor.
+  static const designSize = 150.0, shown = .78;
+
+  /// Holding a prop he shows more of his chest, so the prop is in sight; he is
+  /// drawn smaller then, so his antenna stays as high as without a prop.
+  static const shownWithProp = .90;
+  static const _propShrink = (shown - .137) / (shownWithProp - .137);
+
+  /// His figure's centre sits this share of his picture from the corner's side
+  /// (so his shoulder is nearly at the edge), and he leans this many degrees
+  /// in.
+  static const centre = .36, lean = 7.0;
+
   @override
   Widget build(BuildContext context) {
-    final p = peekPlacement[pose]!;
+    final showing = prop == null ? shown : shownWithProp;
+    final size = designSize * scale * (prop == null ? 1 : _propShrink);
+    final side = (centre - .5) * size; // negative: past the corner's side
     return Positioned(
-      bottom: p.y * scale,
-      left: left ? p.x * scale : null,
-      right: left ? null : p.x * scale,
+      bottom: -(1 - showing) * size,
+      left: left ? side : null,
+      right: left ? null : side,
       child: Transform.rotate(
-        angle: (left ? p.rot : -p.rot) * 3.14159 / 180,
+        angle: (left ? lean : -lean) * math.pi / 180,
         alignment: Alignment.bottomCenter,
-        child: Ojo(
+        child: OjoPuppet(
           pose: pose,
-          size: p.size * scale,
+          size: size,
           bounceKey: bounceKey,
-          float: float,
+          prop: prop,
         ),
       ),
     );
@@ -296,18 +337,38 @@ class _PeekInState extends State<PeekIn> with SingleTickerProviderStateMixin {
     final a = CurvedAnimation(parent: _c, curve: WjCurves.peekIn);
     return AnimatedBuilder(
       animation: a,
-      builder: (context, child) {
-        final t = a.value;
-        return Transform.translate(
-          offset: Offset((widget.left ? -1 : 1) * 60 * (1 - t), 90 * (1 - t)),
-          child: Transform.rotate(
-            angle: (widget.left ? -1 : 1) * .35 * (1 - t),
-            alignment: Alignment.bottomCenter,
-            child: child,
-          ),
-        );
-      },
+      builder: (context, child) =>
+          PeekSlide(progress: a.value, left: widget.left, child: child!),
       child: widget.child,
+    );
+  }
+}
+
+/// Where a corner-peeking child is while it slides in from below-left/right:
+/// [progress] 0 is out of the corner (shifted, tilted), 1 is in place. A curve
+/// that overshoots 1 springs a little past home. Used by [PeekIn] and by the
+/// real overlay, which drives it from its own clock.
+class PeekSlide extends StatelessWidget {
+  const PeekSlide({
+    super.key,
+    required this.progress,
+    required this.child,
+    this.left = true,
+  });
+  final double progress;
+  final bool left;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final rest = 1 - progress;
+    return Transform.translate(
+      offset: Offset((left ? -1 : 1) * 60 * rest, 90 * rest),
+      child: Transform.rotate(
+        angle: (left ? -1 : 1) * .35 * rest,
+        alignment: Alignment.bottomCenter,
+        child: child,
+      ),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/data/wijit_data.dart';
 import 'package:wijit/domain/clock.dart';
+import 'package:wijit/domain/ojo_dialogue.dart';
 import 'package:wijit/main.dart';
 import 'package:wijit/platform/fake_alarm_scheduler.dart';
 import 'package:wijit/platform/fake_context_gate.dart';
@@ -102,6 +103,17 @@ void main() {
     await settle(tester);
   }
 
+  /// Taps a tab in the Material [BottomNavigationBar] by its label.
+  Future<void> tapTab(WidgetTester tester, String label) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomNavigationBar),
+        matching: find.text(label),
+      ),
+    );
+    await settle(tester);
+  }
+
   Future<void> tapText(WidgetTester tester, String text) async {
     await tester.ensureVisible(find.text(text).first);
     await tester.pump();
@@ -175,7 +187,7 @@ void main() {
       await tapText(tester, 'Continue with 4');
       expect(find.text('Can I peek in?'), findsOneWidget);
       await tapText(tester, 'Not now');
-      expect(find.text("Tell me when you're gaming"), findsOneWidget);
+      expect(find.text("Can I tell when you're gaming?"), findsOneWidget);
       await tapText(tester, 'Not now');
       await tapText(tester, 'Sounds good');
       await tapText(tester, "Let's go");
@@ -302,24 +314,159 @@ void main() {
     await pumpApp(tester);
     for (final (tab, marker) in [
       ('Reminders', 'Wellness Nudges'),
-      ('Notes & Timers', 'Little helpers, all local'),
+      ('Notes', 'Little helpers, all local'),
       ('Queue', 'Nothing waiting. Nice and quiet.'),
-      ('Settings', 'Make OJO yours'),
       ('Home', 'Today'),
     ]) {
-      await tester.tap(find.bySemanticsLabel(tab).last);
-      await settle(tester);
+      await tapTab(tester, tab);
       expect(find.text(marker), findsWidgets, reason: tab);
     }
     await finish(tester);
+  });
+
+  group('app shell (course widgets)', () {
+    Scaffold homeScaffold(WidgetTester tester) => tester.widget<Scaffold>(
+      find
+          .ancestor(
+            of: find.byType(BottomNavigationBar),
+            matching: find.byType(Scaffold),
+          )
+          .first,
+    );
+
+    testWidgets(
+      'MyHomePage Scaffold carries drawer, FAB and bottomNavigationBar',
+      (tester) async {
+        await pumpApp(tester);
+        final s = homeScaffold(tester);
+        expect(s.drawer, isNotNull);
+        expect(s.bottomNavigationBar, isNotNull);
+        expect(find.byType(BottomNavigationBar), findsOneWidget);
+        expect(s.floatingActionButton, isNotNull);
+        expect(find.byType(FloatingActionButton), findsOneWidget);
+        await finish(tester);
+      },
+    );
+
+    testWidgets('the bottom bar highlights the tapped tab via currentIndex', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      BottomNavigationBar bar() =>
+          tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar));
+      expect(bar().currentIndex, 0);
+      await tapTab(tester, 'Queue');
+      expect(bar().currentIndex, 3);
+      await finish(tester);
+    });
+
+    testWidgets(
+      'the menu button opens the drawer and a ListTile navigates then closes it',
+      (tester) async {
+        await pumpApp(tester);
+        await tapTab(tester, 'Queue');
+        await tester.tap(find.byTooltip('Open menu').hitTestable());
+        await settle(tester);
+        expect(find.byType(DrawerHeader), findsOneWidget);
+        await tester.tap(find.widgetWithText(ListTile, 'Home'));
+        await settle(tester);
+        expect(find.byType(DrawerHeader), findsNothing);
+        expect(
+          tester
+              .widget<BottomNavigationBar>(find.byType(BottomNavigationBar))
+              .currentIndex,
+          0,
+        );
+        await finish(tester);
+      },
+    );
+
+    testWidgets('the drawer opens Settings straight at a section', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(find.byTooltip('Open menu'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(ListTile, 'Permissions'));
+      await settle(tester);
+      expect(find.text('Make OJO yours'), findsOneWidget);
+      expect(find.text('Notifications'), findsOneWidget);
+      await tester.pageBack();
+      await settle(tester);
+      expect(find.text('Make OJO yours'), findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('the drawer does not repeat the bottom bar tabs', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(find.byTooltip('Open menu'));
+      await settle(tester);
+      final drawer = find.byType(Drawer);
+      for (final t in ['Reminders', 'Notes & Timers', 'Queue']) {
+        expect(
+          find.descendant(
+            of: drawer,
+            matching: find.widgetWithText(ListTile, t),
+          ),
+          findsNothing,
+          reason: t,
+        );
+      }
+      await finish(tester);
+    });
+
+    testWidgets('the drawer dark mode switch flips the theme', (tester) async {
+      final store = await pumpApp(tester);
+      await tester.tap(find.byTooltip('Open menu'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(SwitchListTile, 'Dark mode'));
+      await settle(tester);
+      expect(
+        Theme.of(tester.element(find.byType(BottomNavigationBar))).brightness,
+        Brightness.dark,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(store.data['dark'], isTrue);
+      await finish(tester);
+    });
+
+    testWidgets('the FAB follows the tab: add reminder, new note, none', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      expect(find.byTooltip('Add reminder'), findsOneWidget);
+      await tapTab(tester, 'Queue');
+      expect(find.byType(FloatingActionButton), findsNothing);
+      await tapTab(tester, 'Reminders');
+      await tester.tap(
+        find.widgetWithText(FloatingActionButton, 'Add reminder'),
+      );
+      await settle(tester);
+      expect(find.text('What should OJO remind you about?'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('a 360 dp phone lays out the shell without overflow', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      tester.view.physicalSize = const Size(360 * 3, 780 * 3);
+      await settle(tester);
+      for (final tab in ['Reminders', 'Notes', 'Queue', 'Home']) {
+        await tapTab(tester, tab);
+        expect(tester.takeException(), isNull, reason: tab);
+      }
+      await finish(tester);
+    });
   });
 
   testWidgets('seeded wellness nudges are listed and can be paused', (
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.bySemanticsLabel('Reminders').last);
-    await settle(tester);
+    await tapTab(tester, 'Reminders');
     expect(find.text('Water'), findsWidgets);
     final water = (await data.reminders.getAll()).firstWhere(
       (r) => r.title == 'Water',
@@ -334,13 +481,12 @@ void main() {
     'adding an alarm saves it and arms it with the native scheduler',
     (tester) async {
       await pumpApp(tester);
-      await tester.tap(find.bySemanticsLabel('Reminders').last);
-      await settle(tester);
+      await tapTab(tester, 'Reminders');
       await tapText(tester, 'Add reminder');
       await tapText(tester, 'Alarm');
-      await tapText(tester, 'Next');
+      await tapText(tester, 'Next: choose a message');
       await tapText(tester, 'Save reminder');
-      expect(find.text('Yay, all set!'), findsOneWidget);
+      expect(find.text('Reminder saved'), findsOneWidget);
       final saved = (await data.reminders.getAll()).where(
         (r) => r.title == 'Alarm',
       );
@@ -352,8 +498,7 @@ void main() {
 
   testWidgets('notes can be written and are stored locally', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.bySemanticsLabel('Notes & Timers').last);
-    await settle(tester);
+    await tapTab(tester, 'Notes');
     await tapText(tester, 'Write a note');
     await tester.enterText(find.byType(TextField).first, 'Groceries');
     await tester.enterText(find.byType(TextField).last, 'Oat milk');
@@ -365,10 +510,12 @@ void main() {
   });
 
   group('settings', () {
+    /// Settings lives in the drawer: open it straight at [tab]'s section.
     Future<void> openSettings(WidgetTester tester, String tab) async {
-      await tester.tap(find.bySemanticsLabel('Settings').last);
+      await tester.tap(find.byTooltip('Open menu'));
       await settle(tester);
-      await tapText(tester, tab);
+      await tester.tap(find.widgetWithText(ListTile, tab));
+      await settle(tester);
     }
 
     testWidgets('a permission row explains before opening Android settings', (
@@ -397,18 +544,23 @@ void main() {
       await finish(tester);
     });
 
-    testWidgets('Test a peek shows one real bubble with the curious pose', (
-      tester,
-    ) async {
-      gate.hasOverlay = true;
-      await pumpApp(tester);
-      await openSettings(tester, 'OJO & peek');
-      await tapText(tester, 'Test a peek');
-      expect(gate.shownRequests, hasLength(1));
-      expect(gate.shownRequests.single.pose, 'peek');
-      expect(gate.shownRequests.single.text, 'Had some water lately?');
-      await finish(tester);
-    });
+    testWidgets(
+      'Test a peek shows one real bubble with a line from Dev 2 dialogue',
+      (tester) async {
+        gate.hasOverlay = true;
+        await pumpApp(tester);
+        await openSettings(tester, 'OJO & peek');
+        await tapText(tester, 'Test a peek');
+        expect(gate.shownRequests, hasLength(1));
+        expect(gate.shownRequests.single.pose, 'talk');
+        expect(gate.shownRequests.single.prop, 'cup');
+        expect(
+          OjoDialogue.dayLines[ReminderKind.water],
+          contains(gate.shownRequests.single.text),
+        );
+        await finish(tester);
+      },
+    );
 
     testWidgets(
       'Test a peek without the permission explains instead of failing',
@@ -464,7 +616,7 @@ void main() {
       final store = await pumpApp(tester);
       await openSettings(tester, 'General');
       await tapLabel(tester, 'Dark mode');
-      final ctx = tester.element(find.byType(MyHomePage));
+      final ctx = tester.element(find.byType(MyHomePage, skipOffstage: false));
       expect(Theme.of(ctx).extension<WjColors>()!.isDark, isTrue);
       await finish(tester);
       expect(store.data['dark'], isTrue);
