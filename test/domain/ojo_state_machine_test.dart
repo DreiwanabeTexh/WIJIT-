@@ -159,6 +159,32 @@ void main() {
       ]);
     });
 
+    test(
+      'the first peek is not a retry; the peek after an ignore is (D34)',
+      () {
+        expect(ojo.nudgeDue(water, null), [
+          isA<ShowBubble>().having((e) => e.retry, 'retry', isFalse),
+        ]);
+        ojo.overlayShown();
+        ojo.overlayEvent(OverlayEvent.retracted);
+        clock.advance(snooze);
+
+        expect(ojo.check(null), [
+          isA<ShowBubble>().having((e) => e.retry, 'retry', isTrue),
+        ]);
+      },
+    );
+
+    test('the peek after an "In a bit" tap is not a retry (D34)', () {
+      showBubble(bedtime);
+      ojo.overlayEvent(OverlayEvent.actionTapped);
+      clock.advance(snooze);
+
+      expect(ojo.check(null), [
+        isA<ShowBubble>().having((e) => e.retry, 'retry', isFalse),
+      ]);
+    });
+
     test('a second ignore gives up: retracted, then idle', () {
       showBubble(water);
       ojo.overlayEvent(OverlayEvent.retracted);
