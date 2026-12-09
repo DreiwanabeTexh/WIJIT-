@@ -38,7 +38,7 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 ## Milestone 5: Final Defense (PDF Phase 4) *(current)*
 - [ ] Demo script + rehearsed flow *(Assets 1 + Assets 2)*
 - [ ] Slides tying to class schemas, SDG 3, privacy *(Assets 1 + Assets 2)*
-- [~] Freeze, final APK — fresh-install run-through on the test phone 2026-12-09 (build 2022): onboarding with both permissions, a water nudge held during Roblox and queued ("Suppressed: Mobile game"), then a real peek over the launcher with the puppet OJO holding the cup. Tick once `fix/defense-freeze` is merged and `v1.0` is tagged.
+- [x] Freeze, final APK — tagged `v1.0` at #64 (signed arm64 + armv7 release APKs, wjt launcher icon). Fresh-install run-through on the test phone 2026-12-09 (build 2022): onboarding with both permissions, a water nudge held during Roblox and queued ("Suppressed: Mobile game"), then a real peek over the launcher with the puppet OJO holding the cup.
 
 ## Spec index
 | ID | Name | Depends on | Owner | Status |
