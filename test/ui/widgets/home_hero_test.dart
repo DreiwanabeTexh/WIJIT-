@@ -13,6 +13,7 @@ import 'package:wijit/platform/fake_installed_apps.dart';
 import 'package:wijit/ui/app/ui_prefs.dart';
 import 'package:wijit/ui/widgets/ojo.dart';
 import 'package:wijit/ui/widgets/ojo_puppet.dart';
+import 'package:wijit/ui/widgets/ojo_puppet_motion.dart';
 
 class _MemStore implements PrefsStore {
   _MemStore(this.data);
@@ -217,6 +218,31 @@ void main() {
             (w.image as AssetImage).assetName.contains('eye_happy_l'),
       );
       expect(happyEye, findsOneWidget);
+    });
+  });
+
+  group('poking OJO', () {
+    testWidgets('five quick pokes make him grumpy for a moment', (
+      tester,
+    ) async {
+      await pumpHome(tester, DateTime(2026, 12, 8, 14, 5));
+      for (var i = 0; i < 5; i++) {
+        await tester.tap(heroOjo().first);
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      expect(tester.widget<OjoPuppet>(heroOjo().first).face, PuppetFace.grumpy);
+      expect(find.textContaining('ticklish'), findsOneWidget);
+      await _settle(tester, 40);
+      expect(tester.widget<OjoPuppet>(heroOjo().first).face, isNull);
+    });
+
+    testWidgets('slow taps never make him grumpy', (tester) async {
+      await pumpHome(tester, DateTime(2026, 12, 8, 14, 5));
+      for (var i = 0; i < 8; i++) {
+        await tester.tap(heroOjo().first);
+        await _settle(tester, 4);
+        expect(tester.widget<OjoPuppet>(heroOjo().first).face, isNull);
+      }
     });
   });
 

@@ -215,6 +215,57 @@ const puppetMouthTalk = PuppetPart(
 
 const puppetMouthO = PuppetPart('mouth_o.webp', 8, 9, 4.0, 4.5, 625.0, 652.0);
 
+// Extra faces (faces_manifest.json): sad, grumpy and their pout.
+const puppetEyeSadL = PuppetPart(
+  'eye_sad_l.webp',
+  46,
+  60,
+  23.0,
+  35.21,
+  489.0,
+  610.0,
+);
+
+const puppetEyeSadR = PuppetPart(
+  'eye_sad_r.webp',
+  46,
+  60,
+  23.0,
+  35.21,
+  761.0,
+  610.0,
+);
+
+const puppetEyeGrumpyL = PuppetPart(
+  'eye_grumpy_l.webp',
+  46,
+  36,
+  23.09,
+  12.36,
+  489.0,
+  610.0,
+);
+
+const puppetEyeGrumpyR = PuppetPart(
+  'eye_grumpy_r.webp',
+  46,
+  36,
+  22.91,
+  12.36,
+  761.0,
+  610.0,
+);
+
+const puppetMouthPout = PuppetPart(
+  'mouth_pout.webp',
+  25,
+  12,
+  12.5,
+  6.0,
+  625.0,
+  646.0,
+);
+
 /// Every part, for bundling checks and preloading.
 const puppetParts = [
   puppetAntenna,
@@ -236,6 +287,11 @@ const puppetParts = [
   puppetMouthHappy,
   puppetMouthTalk,
   puppetMouthO,
+  puppetEyeSadL,
+  puppetEyeSadR,
+  puppetEyeGrumpyL,
+  puppetEyeGrumpyR,
+  puppetMouthPout,
 ];
 
 // --- props ----------------------------------------------------------------

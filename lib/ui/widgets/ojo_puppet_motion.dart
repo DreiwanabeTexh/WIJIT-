@@ -11,9 +11,13 @@ import 'dart:math' as math;
 
 import 'ojo.dart';
 
-enum PuppetEyes { open, closed, happy, sleepy }
+enum PuppetEyes { open, closed, happy, sleepy, sad, grumpy }
 
-enum PuppetMouth { w, happy, talk, o }
+enum PuppetMouth { w, happy, talk, o, pout }
+
+/// A face that overrides the mood's (and the tap's happy) face for a moment,
+/// such as grumpy after being poked too much. The body keeps moving.
+enum PuppetFace { sad, grumpy }
 
 /// One instant of the puppet.
 class PuppetFrame {
