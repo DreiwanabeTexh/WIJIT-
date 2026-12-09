@@ -235,7 +235,14 @@ class AppController extends ChangeNotifier {
 
   /// Shows one of OJO's chats now ("Try a chat"), at any time of day, using
   /// the screen facts the gate knows (none if it cannot tell).
-  Future<String?> testChat() => _showOverlay(() async {
+  Future<String?> testChat() => _showOverlay(_chatRequest);
+
+  /// Shows a chat in one stage now ("Try a move", spec 015): [stage] is an
+  /// overlay stage name such as `edge`, `walk` or `trip`.
+  Future<String?> testMove(String stage) =>
+      _showOverlay(() async => (await _chatRequest()).copyWith(stage: stage));
+
+  Future<OverlayRequest> _chatRequest() async {
     ContextSnapshot? facts;
     try {
       facts = await gate.snapshot();
@@ -253,7 +260,7 @@ class AppController extends ChangeNotifier {
       corner,
       retractSeconds: _models?.hub.settings.retractSeconds,
     );
-  });
+  }
 
   Future<String?> _showOverlay(Future<OverlayRequest> Function() build) async {
     if (!permissions.canShowOverlay) {

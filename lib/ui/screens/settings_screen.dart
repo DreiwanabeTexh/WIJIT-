@@ -518,6 +518,56 @@ class _PersonalitySection extends StatelessWidget {
               },
             ),
             const SizedBox(height: 16),
+            Text(
+              'Peek spots',
+              style: WjText.label.copyWith(fontSize: 16, color: c.ink),
+            ),
+            Text(
+              'Where OJO shows up: just the corner, or all over.',
+              style: WjText.caption.copyWith(color: c.ink2),
+            ),
+            const SizedBox(height: 12),
+            WjSegmented<SpotsMode>(
+              value: app.prefs.spots,
+              options: const [
+                (SpotsMode.corner, 'Corner only'),
+                (SpotsMode.mix, 'Mix it up'),
+              ],
+              onChanged: (v) => app.prefs.update((p) => p.spots = v),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Try a move',
+              style: WjText.label.copyWith(fontSize: 16, color: c.ink),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (label, stage) in const [
+                  ('Edge', 'edge'),
+                  ('Top', 'top'),
+                  ('Bottom', 'bottom'),
+                  ('Sneaky', 'sneak'),
+                  ('Walk', 'walk'),
+                  ('Run', 'run'),
+                  ('Trip', 'trip'),
+                ])
+                  WjChip(
+                    label: label,
+                    onTap: () async {
+                      final err = await app.testMove(stage);
+                      app.showToast(
+                        err ??
+                            'OJO is on the move. Switch to another app to see it.',
+                        err == null ? OjoPose.wave : OjoPose.curious,
+                      );
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
