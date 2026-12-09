@@ -229,6 +229,10 @@ class AppController extends ChangeNotifier {
     );
   }
 
+  /// One picker for the app's life, so repeated tries vary like real chats
+  /// (no repeats, at most one screen fact per 90 min).
+  final _chats = ChatPicker(Random());
+
   /// Shows one of OJO's chats now ("Try a chat"), at any time of day, using
   /// the screen facts the gate knows (none if it cannot tell).
   Future<String?> testChat() => _showOverlay(() async {
@@ -238,7 +242,7 @@ class AppController extends ChangeNotifier {
     } catch (_) {
       facts = null; // chat without screen facts
     }
-    final chat = ChatPicker(Random()).pick(
+    final chat = _chats.pick(
       DateTime.now(),
       anyTime: true,
       screenOnSince: facts?.screenOnSince,

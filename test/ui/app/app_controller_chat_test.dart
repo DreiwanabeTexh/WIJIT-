@@ -114,4 +114,28 @@ void main() {
       expect(await (await build(broken)).testChat(), 'Could not show OJO.');
     },
   );
+  test('repeated tries vary: no repeats, at most one screen fact', () async {
+    const busyDay = ContextSnapshot(
+      foregroundPackage: null,
+      isGameLikely: false,
+      isFullscreenLandscapeVideo: false,
+      isInCall: false,
+      isDnd: false,
+      screenOnToday: Duration(hours: 7),
+    );
+    final gate = FakeContextGate(
+      List.filled(12, busyDay),
+      hasOverlay: true,
+    );
+    final app = await build(gate);
+    for (var i = 0; i < 12; i++) {
+      expect(await app.testChat(), isNull);
+    }
+    final texts = [for (final r in gate.shownRequests) r.text];
+    expect(texts.toSet(), hasLength(12));
+    expect(
+      texts.where((t) => t.toLowerCase().contains('screen')),
+      hasLength(lessThanOrEqualTo(1)),
+    );
+  });
 }
