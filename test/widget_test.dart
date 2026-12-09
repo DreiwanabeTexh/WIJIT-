@@ -553,6 +553,7 @@ void main() {
         await tapText(tester, 'Test a peek');
         expect(gate.shownRequests, hasLength(1));
         expect(gate.shownRequests.single.pose, 'talk');
+        expect(gate.shownRequests.single.prop, 'cup');
         expect(
           OjoDialogue.dayLines[ReminderKind.water],
           contains(gate.shownRequests.single.text),

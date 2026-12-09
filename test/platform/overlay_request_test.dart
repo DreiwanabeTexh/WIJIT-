@@ -54,5 +54,19 @@ void main() {
       expect(timed, isNot(req));
       expect(timed.copyWith(retractSeconds: 8).retractSeconds, 8);
     });
+
+    test('toMap adds the prop name only when OJO holds one', () {
+      const holding = OverlayRequest(
+        pose: 'talk',
+        text: 'Water time.',
+        actionLabel: 'On it!',
+        corner: OverlayCorner.bottomLeft,
+        prop: 'cup',
+      );
+      expect(holding.toMap()['prop'], 'cup');
+      expect(req.toMap().containsKey('prop'), isFalse);
+      expect(holding, isNot(req));
+      expect(holding.copyWith(retractSeconds: 9).prop, 'cup');
+    });
   });
 }
