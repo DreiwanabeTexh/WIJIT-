@@ -55,7 +55,11 @@ sealed class OjoEffect {
 
 /// Build the bubble for [nudge] with the dialogue and show it.
 class ShowBubble extends OjoEffect {
-  const ShowBubble(super.nudge);
+  const ShowBubble(super.nudge, {this.retry = false});
+
+  /// True for the one peek after an ignored bubble (D14): the dialogue then
+  /// picks a "no rush" line (D34).
+  final bool retry;
 }
 
 /// Why OJO held a nudge.
@@ -128,6 +132,9 @@ class OjoStateMachine {
   /// D14: each nudge gets one retry after being ignored.
   bool _ignoredOnce = false;
 
+  /// The next peek follows an ignored bubble, not an "In a bit" tap (D34).
+  bool _retryNext = false;
+
   /// A soft nudge is due. [reason] is the suppression policy's answer (null = show).
   List<OjoEffect> nudgeDue(OjoNudge nudge, SuppressionReason? reason) {
     final current = _current;
@@ -139,6 +146,7 @@ class OjoStateMachine {
     if (reason != null) return [_hold(nudge, reason, HoldCause.busyPhone)];
     _current = nudge;
     _ignoredOnce = false;
+    _retryNext = false;
     _state = OjoState.peeking;
     return [ShowBubble(nudge)];
   }
@@ -167,6 +175,7 @@ class OjoStateMachine {
     if (event == OverlayEvent.retracted) {
       if (!_ignoredOnce) {
         _ignoredOnce = true;
+        _retryNext = true;
         return [_snoozeCurrent()];
       }
       _current = null;
@@ -178,6 +187,7 @@ class OjoStateMachine {
       _state = OjoState.idle; // passes through `acted`
       return [NudgeActed(nudge)];
     }
+    _retryNext = false;
     return [_snoozeCurrent()];
   }
 
@@ -200,7 +210,7 @@ class OjoStateMachine {
       return [_hold(nudge, reason, HoldCause.busyPhone)];
     }
     _state = OjoState.peeking;
-    return [ShowBubble(_current!)];
+    return [ShowBubble(_current!, retry: _retryNext)];
   }
 
   /// The phone was locked (or its screen-on time changed): a snoozed screen-time

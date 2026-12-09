@@ -28,17 +28,20 @@ class OjoDialogue {
       'Water time! You got this! 💦',
       'Sip sip, hooray! Drink up? 🌊',
       'Your body says: water, please! 💦',
+      "Cup's ready! Sip with me? 🥤",
     ],
     ReminderKind.stretch: [
       'Stretch break! Up up up!',
       'Shake it out, gerl 💃',
       'Wiggle time! Quick stretch?',
+      'Hi hi! Wave those arms up! 👋',
     ],
     ReminderKind.bedtime: _bedtime,
     ReminderKind.screenTime: [
       'Phone break! Look far away! 👀',
       'Eyes up! Phone down! 👁️👁️',
       "You've been scrolling a while!",
+      "I'll hold the phone. Break ka muna!",
     ],
   };
 
@@ -47,17 +50,40 @@ class OjoDialogue {
       'A little sip before bed?',
       '0big, 1big, 2big you drink! 😆',
       'Sabi ni Haymitch: Drink up! 😏',
+      'Little sip from my cup, then sleep. 🌙',
     ],
     ReminderKind.stretch: [
       'Gentle stretch, then rest?',
-      'Gonna be gonna be golden, gonna be stretchen! 😻',
+      'Gonna be golden, gonna be stretchen! 😻',
       'Hey, we do not want a CS neck! 🥺',
     ],
     ReminderKind.bedtime: _bedtime,
     ReminderKind.screenTime: [
       'Long scroll. Quick break for your eyes?',
-      'Sabi ng lolo ko, tumingin ka muna sa malayo.',
+      'Sabi ni lolo: tingin ka sa malayo.',
       "Eyes can't lie baby, rest mo muna 'yan.",
+      "I'll hold the phone. Sleep na? 📱",
+    ],
+  };
+
+  /// The one peek after an ignored bubble (D14): no guilt, no pressure (D34).
+  /// Every tone but minimal, by day and at night.
+  static const retryLines = <ReminderKind, List<String>>{
+    ReminderKind.water: [
+      'Still here! No rush 💧',
+      'Psst, your cup is waiting. 🥤',
+    ],
+    ReminderKind.stretch: [
+      'Still here! Stretch when ready.',
+      'No rush. Quick wiggle later? 👋',
+    ],
+    ReminderKind.bedtime: [
+      'No rush. Rest when you can. 🌙',
+      'Still here, whenever ready. 😴',
+    ],
+    ReminderKind.screenTime: [
+      'Still here. Break when ready. 📱',
+      'No rush. Eyes up in a bit? 👀',
     ],
   };
 
@@ -67,6 +93,7 @@ class OjoDialogue {
       'Welcome back! Water break?',
       'Good game! Now, some water?',
       "You're back! Grab a drink?",
+      "GG! Here's your cup. 🥤",
     ],
     ReminderKind.stretch: [
       'Welcome back! Stretch it out?',
@@ -101,35 +128,51 @@ class OjoDialogue {
     OverlayCorner corner, {
     NudgeTone tone = NudgeTone.cheerful,
     String? pose,
+    bool retry = false,
   }) {
     return OverlayRequest(
       pose: _pose(nudge, now, pose),
-      text: _line(nudge, now, tone),
+      text: _line(nudge, now, tone, retry),
       actionLabel: tapMeansDone(nudge.kind) ? 'On it!' : 'In a bit',
       corner: corner,
+      prop: props[nudge.kind],
     );
   }
 
+  /// What OJO holds up, always, whatever the pose or hour (D35).
+  static const props = {
+    ReminderKind.water: 'cup',
+    ReminderKind.screenTime: 'phone',
+  };
+
+  /// Each type's pose by day (D35). 'happy' is the wave picture.
+  static const _dayPoses = {
+    ReminderKind.water: 'talk',
+    ReminderKind.screenTime: 'talk',
+    ReminderKind.stretch: 'happy',
+  };
+
   /// The user's pick wins by day; at night it becomes sleepy (D28). With no
   /// pick: welcome back is happy (D8), bedtime and night are sleepy (D5),
-  /// otherwise OJO peeks.
+  /// otherwise the type's pose (D35), or a peek for custom reminders.
   static String _pose(OjoNudge nudge, DateTime now, String? picked) {
     if (picked != null) return isNight(now) ? 'sleepy' : picked;
     if (nudge.welcomeBack) return 'happy';
     if (nudge.kind == ReminderKind.bedtime || isNight(now)) return 'sleepy';
-    return 'peek';
+    return _dayPoses[nudge.kind] ?? 'peek';
   }
 
-  String _line(OjoNudge nudge, DateTime now, NudgeTone tone) {
+  String _line(OjoNudge nudge, DateTime now, NudgeTone tone, bool retry) {
     final mine = nudge.message.trim();
     if (nudge.kind == ReminderKind.custom) {
       return mine.isEmpty ? nudge.title : mine;
     }
-    final pool = _pools(nudge, now, tone)[nudge.kind]!;
+    final pool = _pools(nudge, now, tone, retry)[nudge.kind]!;
     // The user's line joins the pool by day in cheerful and chill (D32).
     final mixIn =
         mine.isNotEmpty &&
         tone != NudgeTone.minimal &&
+        !retry &&
         !nudge.welcomeBack &&
         !isNight(now);
     final last = _lastLine[nudge.kind];
@@ -140,14 +183,16 @@ class OjoDialogue {
     return _lastLine[nudge.kind] = choices[_random.nextInt(choices.length)];
   }
 
-  /// Minimal is short everywhere (D26); chill is always calm (D27); welcome
-  /// back has its own lines in cheerful and chill.
+  /// Minimal is short everywhere (D26); the retry says "no rush" (D34); chill
+  /// is always calm (D27); welcome back has its own lines in cheerful and chill.
   static Map<ReminderKind, List<String>> _pools(
     OjoNudge nudge,
     DateTime now,
     NudgeTone tone,
+    bool retry,
   ) {
     if (tone == NudgeTone.minimal) return minimalLines;
+    if (retry) return retryLines;
     if (nudge.welcomeBack && welcomeBackLines.containsKey(nudge.kind)) {
       return welcomeBackLines;
     }
