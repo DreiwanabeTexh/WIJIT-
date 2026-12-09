@@ -17,7 +17,7 @@ No AI co-author trailers in commits.
 - [x] B2 `ChatPicker` (`lib/domain/ojo_chat.dart`): time-of-day weights, no repeats in the last 20,
   screen facts (AC4, AC5), returns an `OjoChat` (kind, text, punchline, pose, prop, emote, button).
 - [x] B3 `OjoNudge.chat`; the state machine never retries, snoozes or holds a chat (AC1).
-- [ ] B4 `OjoDialogue.bubbleFor` builds a chat's bubble (AC6), sleepy rules don't apply (no chats
+- [x] B4 `OjoDialogue.bubbleFor` builds a chat's bubble (AC6), sleepy rules don't apply (no chats
   at night).
 - [ ] B5 `OjoBrain` offers chats per AC2/AC3, minimal tone means off (AC6).
 

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/data/models/reminder.dart';
+import 'package:wijit/domain/ojo_chat.dart';
 import 'package:wijit/domain/ojo_dialogue.dart';
 import 'package:wijit/domain/ojo_state_machine.dart';
 import 'package:wijit/overlay/ojo_poses.dart';
@@ -520,6 +521,46 @@ void main() {
             .text,
         'Cat',
       );
+    });
+  });
+
+  group("a chat's bubble (spec 014 AC6)", () {
+    const movie = OjoChat(
+      kind: ChatKind.movie,
+      text: 'May the focus be with you.',
+    );
+    const joke = OjoChat(
+      kind: ChatKind.joke,
+      text: 'Why was the math book sad?',
+      punchline: 'Too many problems.',
+    );
+    OjoNudge chatNudge(OjoChat chat) => OjoNudge(
+      reminderId: 0,
+      kind: ReminderKind.custom,
+      title: chat.text,
+      chat: chat,
+    );
+
+    test('is chatBubble, whatever the tone, pose, hour or retry', () {
+      for (final chat in [movie, joke]) {
+        final bubble = dialogue.bubbleFor(
+          chatNudge(chat),
+          night,
+          corner,
+          tone: NudgeTone.minimal,
+          pose: 'idle',
+          retry: true,
+        );
+        expect(bubble, chatBubble(chat, corner));
+      }
+    });
+
+    test('a joke keeps its reveal and a movie line its star', () {
+      expect(
+        dialogue.bubbleFor(chatNudge(joke), day, corner).reveal,
+        joke.punchline,
+      );
+      expect(dialogue.bubbleFor(chatNudge(movie), day, corner).emote, 'star');
     });
   });
 }

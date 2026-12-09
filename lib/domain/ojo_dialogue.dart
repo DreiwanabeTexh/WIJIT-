@@ -3,6 +3,7 @@ import 'dart:math';
 import '../data/models/reminder.dart';
 import '../platform/nudge_settings.dart';
 import '../platform/overlay_request.dart';
+import 'ojo_chat.dart';
 import 'ojo_state_machine.dart';
 
 /// Picks what OJO says (spec 003, checkpoint 4). Lines are Dev 2's own
@@ -130,6 +131,9 @@ class OjoDialogue {
     String? pose,
     bool retry = false,
   }) {
+    // A chat has its own looks (spec 014 AC6); there are no chats at night.
+    final chat = nudge.chat;
+    if (chat != null) return chatBubble(chat, corner);
     return OverlayRequest(
       pose: _pose(nudge, now, pose),
       text: _line(nudge, now, tone, retry),
