@@ -35,6 +35,12 @@ class PuppetFrame {
     this.armRDeg = _restArmR,
     this.armRDx = 0,
     this.armRDy = 0,
+    this.legLDeg = 0,
+    this.legLLift = 0,
+    this.legRDeg = 0,
+    this.legRLift = 0,
+    this.bodyDeg = 0,
+    this.bodyDy = 0,
   });
 
   final PuppetEyes eyes;
@@ -48,6 +54,58 @@ class PuppetFrame {
   final double breath;
   final double headDy, headDeg, antennaDeg;
   final double armLDeg, armLDx, armLDy, armRDeg, armRDx, armRDy;
+
+  /// Each leg's turn around its hip (degrees) and how far its foot is lifted
+  /// off the floor (drawing units, up is positive). Spec 015's walk.
+  final double legLDeg, legLLift, legRDeg, legRLift;
+
+  /// The whole figure turned around the middle of his feet (degrees, positive
+  /// clockwise) and moved up or down (drawing units, negative is up): the
+  /// walk's sway and bob, the run's lean, lying on the floor after a trip.
+  final double bodyDeg, bodyDy;
+
+  /// This frame with some values changed.
+  PuppetFrame copyWith({
+    PuppetEyes? eyes,
+    double? eyeOpen,
+    PuppetMouth? mouth,
+    double? breath,
+    double? headDy,
+    double? headDeg,
+    double? antennaDeg,
+    double? armLDeg,
+    double? armLDx,
+    double? armLDy,
+    double? armRDeg,
+    double? armRDx,
+    double? armRDy,
+    double? legLDeg,
+    double? legLLift,
+    double? legRDeg,
+    double? legRLift,
+    double? bodyDeg,
+    double? bodyDy,
+  }) => PuppetFrame(
+    eyes: eyes ?? this.eyes,
+    eyeOpen: eyeOpen ?? this.eyeOpen,
+    mouth: mouth ?? this.mouth,
+    breath: breath ?? this.breath,
+    headDy: headDy ?? this.headDy,
+    headDeg: headDeg ?? this.headDeg,
+    antennaDeg: antennaDeg ?? this.antennaDeg,
+    armLDeg: armLDeg ?? this.armLDeg,
+    armLDx: armLDx ?? this.armLDx,
+    armLDy: armLDy ?? this.armLDy,
+    armRDeg: armRDeg ?? this.armRDeg,
+    armRDx: armRDx ?? this.armRDx,
+    armRDy: armRDy ?? this.armRDy,
+    legLDeg: legLDeg ?? this.legLDeg,
+    legLLift: legLLift ?? this.legLLift,
+    legRDeg: legRDeg ?? this.legRDeg,
+    legRLift: legRLift ?? this.legRLift,
+    bodyDeg: bodyDeg ?? this.bodyDeg,
+    bodyDy: bodyDy ?? this.bodyDy,
+  );
 
   /// [a] turning into [b] ([f] 0 to 1): every moving value blends; the face
   /// pictures switch halfway.
@@ -70,6 +128,12 @@ class PuppetFrame {
       armRDeg: m(a.armRDeg, b.armRDeg),
       armRDx: m(a.armRDx, b.armRDx),
       armRDy: m(a.armRDy, b.armRDy),
+      legLDeg: m(a.legLDeg, b.legLDeg),
+      legLLift: m(a.legLLift, b.legLLift),
+      legRDeg: m(a.legRDeg, b.legRDeg),
+      legRLift: m(a.legRLift, b.legRLift),
+      bodyDeg: m(a.bodyDeg, b.bodyDeg),
+      bodyDy: m(a.bodyDy, b.bodyDy),
     );
   }
 }
@@ -267,17 +331,7 @@ PuppetFrame puppetRestFrame(OjoPose pose) =>
 PuppetFrame puppetHolding(PuppetFrame f, double amount) {
   if (amount <= 0) return f;
   final a = amount.clamp(0.0, 1.0);
-  return PuppetFrame(
-    eyes: f.eyes,
-    eyeOpen: f.eyeOpen,
-    mouth: f.mouth,
-    breath: f.breath,
-    headDy: f.headDy,
-    headDeg: f.headDeg,
-    antennaDeg: f.antennaDeg,
-    armLDeg: f.armLDeg,
-    armLDx: f.armLDx,
-    armLDy: f.armLDy,
+  return f.copyWith(
     armRDeg: _lerp(f.armRDeg, puppetHoldDeg, a),
     armRDx: _lerp(f.armRDx, puppetHoldDx, a),
     armRDy: _lerp(f.armRDy, puppetHoldDy - 7 * f.breath, a),
@@ -316,4 +370,119 @@ const puppetHoldDeg = 85.0, puppetHoldDx = -45.0, puppetHoldDy = 0.0;
   }
   final f = (t - .76) / .24;
   return (dy: 0.0, sx: _lerp(1.02, 1, f), sy: _lerp(.98, 1, f));
+}
+
+// --- walking (spec 015) ---------------------------------------------------
+
+/// One step cycle (both feet) of the waddle and of the run.
+const puppetWalkPeriod = Duration(milliseconds: 550);
+const puppetRunPeriod = Duration(milliseconds: 280);
+
+/// [f] [amount] (0 to 1) of the way into his waddle (or run) [elapsed] into
+/// it, heading [dir] (1 to the right, -1 to the left). He faces the camera:
+/// the legs swing 8 degrees and lift in turn, the arms swing, and the whole
+/// figure sways 4 degrees around his feet and bobs up with each step. Running
+/// is twice as fast with bigger moves, a 10 degree lean into the way and a
+/// happy face. His face is otherwise [f]'s (blinks, talking).
+PuppetFrame puppetWalking(
+  PuppetFrame f,
+  Duration elapsed, {
+  double amount = 1,
+  bool run = false,
+  int dir = 1,
+}) {
+  if (amount <= 0) return f;
+  final a = amount.clamp(0.0, 1.0);
+  final period = (run ? puppetRunPeriod : puppetWalkPeriod).inMicroseconds;
+  final s = math.sin(2 * math.pi * elapsed.inMicroseconds / period);
+  final amp = run ? 1.6 : 1.0, arms = run ? 38.0 : 14.0;
+  final bob = run ? 63.0 : 27.0, lean = run ? 10.0 * dir : 0.0;
+  double to(double from, double walking) => _lerp(from, walking, a);
+  final happy = run && a >= .5;
+  return f.copyWith(
+    eyes: happy ? PuppetEyes.happy : null,
+    mouth: happy ? PuppetMouth.happy : null,
+    legLDeg: to(f.legLDeg, 8 * s * amp),
+    legRDeg: to(f.legRDeg, 8 * s * amp),
+    legLLift: to(f.legLLift, 14 * math.max(0, s) * amp),
+    legRLift: to(f.legRLift, 14 * math.max(0, -s) * amp),
+    armLDeg: to(f.armLDeg, _restArmL + arms * s),
+    armRDeg: to(f.armRDeg, _restArmR + arms * s),
+    bodyDeg: to(f.bodyDeg, 4 * s * amp + lean),
+    bodyDy: to(f.bodyDy, -bob * s.abs()),
+  );
+}
+
+// --- tripping (spec 015) --------------------------------------------------
+
+/// The trip: he stumbles and tips over (0.5 s), lies on the floor seeing stars
+/// (1.4 s), and gets back up (0.6 s).
+const puppetTripLength = Duration(milliseconds: 2500);
+const _stumbleEnd = .5, _floorEnd = 1.9, _tripEnd = 2.5;
+
+/// How far (drawing units) the figure turned [deg] around his feet must be
+/// raised to rest ON the floor: by the outer foot's toe while he tips, by his
+/// round head (wider than tall, with the headphones) once he lies down.
+double puppetFloorRise(double deg) {
+  final r = deg.abs() * math.pi / 180;
+  final sin = math.sin(r), cos = math.cos(r);
+  // The head: an ellipse 811 wide and 608 tall, its centre 617 above his
+  // soles; the outer foot ends 187 from the middle of his feet.
+  final head =
+      -617 * cos + math.sqrt(math.pow(405.6 * sin, 2) + math.pow(304 * cos, 2));
+  return math.max(0, math.max(187 * sin, head));
+}
+
+/// True while he lies on the floor after the trip (dizzy stars circle him).
+bool puppetTripDizzy(Duration elapsed) {
+  final t = elapsed.inMicroseconds / 1e6;
+  return t >= _stumbleEnd && t < _floorEnd;
+}
+
+/// [f] during the trip, [elapsed] after his foot catches, heading [dir]: he
+/// tips 85 degrees toward the way he walks with arms flung out and an "o",
+/// lies there eyes shut, then gets back up sad, with a pout. Always resting
+/// on the floor (see [puppetFloorRise]). After [puppetTripLength], [f].
+PuppetFrame puppetTripAt(PuppetFrame f, Duration elapsed, {int dir = 1}) {
+  final t = elapsed.inMicroseconds / 1e6;
+  if (t < 0 || t >= _tripEnd) return f;
+  final double tilt, fling, legs;
+  final PuppetEyes eyes;
+  final PuppetMouth mouth;
+  if (t < _stumbleEnd) {
+    final u = _ease(t / _stumbleEnd);
+    tilt = 85 * u;
+    fling = u;
+    legs = u;
+    eyes = PuppetEyes.open;
+    mouth = PuppetMouth.o;
+  } else if (t < _floorEnd) {
+    // He lands with a little bounce, then lies still.
+    final u = (t - _stumbleEnd) / .3;
+    tilt = 85 - (u < 1 ? 5 * math.sin(u * math.pi) : 0);
+    fling = 1;
+    legs = 1 - _ease((t - _stumbleEnd) / .4);
+    eyes = PuppetEyes.closed;
+    mouth = PuppetMouth.o;
+  } else {
+    final u = _ease((t - _floorEnd) / (_tripEnd - _floorEnd));
+    tilt = 85 * (1 - u);
+    fling = 1 - u;
+    legs = 0;
+    eyes = PuppetEyes.sad;
+    mouth = PuppetMouth.pout;
+  }
+  return f.copyWith(
+    eyes: eyes,
+    eyeOpen: 1,
+    mouth: mouth,
+    legLDeg: -20 * legs * dir,
+    legRDeg: 25 * legs * dir,
+    legLLift: 0,
+    legRLift: 14 * legs,
+    armLDeg: _lerp(f.armLDeg, _restArmL - 60, fling),
+    armRDeg: _lerp(f.armRDeg, _restArmR + 60, fling),
+    bodyDeg: tilt * dir,
+    bodyDy: -puppetFloorRise(tilt),
+  );
 }

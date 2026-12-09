@@ -33,6 +33,7 @@ class OjoPuppet extends StatefulWidget {
     this.prop,
     this.face,
     this.frameSeed,
+    this.adjust,
   });
 
   final OjoPose pose;
@@ -48,6 +49,11 @@ class OjoPuppet extends StatefulWidget {
 
   /// Seeds the random blink gaps; null picks a random one per OJO.
   final int? frameSeed;
+
+  /// Changes every frame last, after the mood, prop and face (spec 015: the
+  /// overlay's own clock makes him walk, run or trip, see [puppetWalking] and
+  /// [puppetTripAt]). Null: the frame as is.
+  final PuppetFrame Function(PuppetFrame frame)? adjust;
 
   @override
   State<OjoPuppet> createState() => _OjoPuppetState();
@@ -216,6 +222,7 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
                       } else if (happy) {
                         frame = _withFace(frame, null);
                       }
+                      frame = widget.adjust?.call(frame) ?? frame;
                       final hop = puppetHopAt(
                         (_react.value / _hopShare).clamp(0.0, 1.0),
                       );
@@ -227,11 +234,15 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
                           hop.dy * s / 160,
                           0,
                         )..scaleByDouble(hop.sx, hop.sy, 1, 1),
-                        child: _Figure(
+                        child: _Body(
                           size: s,
                           frame: frame,
-                          prop: _holding ? widget.prop : null,
-                          propShown: _hold.value,
+                          child: _Figure(
+                            size: s,
+                            frame: frame,
+                            prop: _holding ? widget.prop : null,
+                            propShown: _hold.value,
+                          ),
                         ),
                       );
                     },
@@ -259,24 +270,37 @@ class _OjoPuppetState extends State<OjoPuppet> with TickerProviderStateMixin {
   }
 
   /// [face] (or the tap's happy face, for null) over whatever OJO was doing.
-  PuppetFrame _withFace(PuppetFrame f, PuppetFace? face) => PuppetFrame(
+  PuppetFrame _withFace(PuppetFrame f, PuppetFace? face) => f.copyWith(
     eyes: switch (face) {
       PuppetFace.sad => PuppetEyes.sad,
       PuppetFace.grumpy => PuppetEyes.grumpy,
       null => PuppetEyes.happy,
     },
+    eyeOpen: 1,
     mouth: face == null ? PuppetMouth.happy : PuppetMouth.pout,
-    breath: f.breath,
-    headDy: f.headDy,
-    headDeg: f.headDeg,
-    antennaDeg: f.antennaDeg,
-    armLDeg: f.armLDeg,
-    armLDx: f.armLDx,
-    armLDy: f.armLDy,
-    armRDeg: f.armRDeg,
-    armRDx: f.armRDx,
-    armRDy: f.armRDy,
   );
+}
+
+/// The whole figure turned [PuppetFrame.bodyDeg] around the middle of his
+/// feet and moved [PuppetFrame.bodyDy] (spec 015's walk, run and trip).
+class _Body extends StatelessWidget {
+  const _Body({required this.size, required this.frame, required this.child});
+  final double size;
+  final PuppetFrame frame;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    // Drawing units to dp, as in [_Figure].
+    final k = size * (408 / 512) / (puppetFigureBottom - puppetFigureTop);
+    return Transform(
+      key: const Key('puppet-body'),
+      origin: Offset(size / 2, size * (478 / 512)),
+      transform: Matrix4.translationValues(0, frame.bodyDy * puppetScale * k, 0)
+        ..rotateZ(frame.bodyDeg * math.pi / 180),
+      child: child,
+    );
+  }
 }
 
 /// The parts, in draw order, placed for one [PuppetFrame].
@@ -416,8 +440,8 @@ class _Figure extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        _part(puppetLegLeft),
-        _part(puppetLegRight),
+        _part(puppetLegLeft, dy: -f.legLLift, deg: f.legLDeg),
+        _part(puppetLegRight, dy: -f.legRLift, deg: f.legRDeg),
         // The arms come out from behind the body, so their cut shoulder edges
         // hide under it. A held prop needs the right arm in front of the chest.
         _arm(true),

@@ -190,6 +190,74 @@ void main() {
       expect(at('head_blank'), lessThan(at('mouth_w')));
     });
 
+    testWidgets('adjust: legs turn and lift, the figure tips around his feet '
+        '(spec 015)', (tester) async {
+      await tester.pumpWidget(
+        host(
+          OjoPuppet(
+            size: 150,
+            adjust: (f) => f.copyWith(
+              legLDeg: 20,
+              legLLift: 30,
+              bodyDeg: 90,
+              bodyDy: -100,
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      double turn(Finder of) {
+        final m = tester
+            .widget<Transform>(
+              find.ancestor(of: of, matching: find.byType(Transform)).first,
+            )
+            .transform;
+        return math.atan2(m.storage[1], m.storage[0]) * 180 / math.pi;
+      }
+
+      expect(turn(part('leg_left')), closeTo(20, .01));
+      expect(turn(part('leg_right')), closeTo(0, .01));
+      final body = tester.widget<Transform>(
+        find.byKey(const Key('puppet-body')),
+      );
+      final m = body.transform;
+      expect(
+        math.atan2(m.storage[1], m.storage[0]) * 180 / math.pi,
+        closeTo(90, .01),
+      );
+      // Turned a quarter around his feet, the head ends up to his right, near
+      // the floor, raised by bodyDy.
+      final box = tester.getRect(find.byType(OjoPuppet));
+      final head = tester.getCenter(part('head_blank'));
+      expect(head.dx, greaterThan(box.center.dx + 20));
+      expect(head.dy, greaterThan(box.top + 150 * .5));
+    });
+
+    testWidgets('adjust: a lifted leg sits higher than the other', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(OjoPuppet(size: 150, adjust: (f) => f.copyWith(legRLift: 40))),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        tester.getRect(part('leg_right')).top,
+        lessThan(tester.getRect(part('leg_left')).top - 3),
+      );
+    });
+
+    testWidgets('no adjust: no body turn (existing moods unchanged)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(const OjoPuppet(size: 150)));
+      await tester.pump(const Duration(milliseconds: 50));
+      final m = tester
+          .widget<Transform>(find.byKey(const Key('puppet-body')))
+          .transform;
+      expect(m.storage[0], closeTo(1, 1e-9));
+      expect(m.storage[13], closeTo(0, 1e-9));
+    });
+
     testWidgets('holding a prop, the right arm comes in front of the body', (
       tester,
     ) async {

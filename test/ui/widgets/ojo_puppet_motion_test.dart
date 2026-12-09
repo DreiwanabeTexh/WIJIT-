@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/ui/widgets/ojo.dart';
 import 'package:wijit/ui/widgets/ojo_puppet_motion.dart';
@@ -349,6 +351,202 @@ void main() {
           puppetHolding(puppetFrameAt(OjoPose.talk, ms(t)), 1).mouth,
       };
       expect(mouths.length, greaterThan(1));
+    });
+  });
+
+  group('walking (spec 015)', () {
+    const still = PuppetFrame();
+
+    List<PuppetFrame> cycle(
+      double seconds, {
+      bool run = false,
+      int dir = 1,
+      double step = .005,
+    }) => [
+      for (var t = 0.0; t <= seconds; t += step)
+        puppetWalking(still, ms(t * 1000), run: run, dir: dir),
+    ];
+
+    double maxOf(Iterable<double> v) => v.reduce(math.max);
+    double minOf(Iterable<double> v) => v.reduce(math.min);
+
+    test('a still frame has no step, lean or bob', () {
+      expect(still.legLDeg, 0);
+      expect(still.legRDeg, 0);
+      expect(still.legLLift, 0);
+      expect(still.legRLift, 0);
+      expect(still.bodyDeg, 0);
+      expect(still.bodyDy, 0);
+    });
+
+    test('amount 0 leaves the frame alone', () {
+      final f = puppetWalking(still, ms(130), amount: 0);
+      expect(f.legLDeg, 0);
+      expect(f.bodyDeg, 0);
+      expect(f.armLDeg, still.armLDeg);
+    });
+
+    test('walk: legs swing about 8 degrees and lift in turn', () {
+      final c = cycle(1.1);
+      expect(maxOf(c.map((f) => f.legLDeg)), closeTo(8, .3));
+      expect(minOf(c.map((f) => f.legLDeg)), closeTo(-8, .3));
+      expect(maxOf(c.map((f) => f.legLLift)), greaterThan(5));
+      expect(maxOf(c.map((f) => f.legRLift)), greaterThan(5));
+      for (final f in c) {
+        expect(f.legLLift, greaterThanOrEqualTo(0));
+        expect(
+          f.legLLift > 0 && f.legRLift > 0,
+          isFalse,
+          reason: 'one foot on the floor at a time',
+        );
+      }
+    });
+
+    test('walk: sways about 4 degrees around the feet and bobs up', () {
+      final c = cycle(1.1);
+      expect(maxOf(c.map((f) => f.bodyDeg)), closeTo(4, .2));
+      expect(minOf(c.map((f) => f.bodyDeg)), closeTo(-4, .2));
+      expect(maxOf(c.map((f) => f.bodyDy)), lessThanOrEqualTo(0));
+      expect(minOf(c.map((f) => f.bodyDy)), lessThan(-15));
+    });
+
+    test('walk: the arms swing too', () {
+      final c = cycle(1.1);
+      final arm = c.map((f) => f.armLDeg);
+      expect(maxOf(arm) - minOf(arm), greaterThan(20));
+    });
+
+    test('walk loops every 0.55 s, run every 0.28 s', () {
+      for (final (run, period) in [(false, 550), (true, 280)]) {
+        for (var t = 0; t < 600; t += 37) {
+          final a = puppetWalking(still, ms(t), run: run);
+          final b = puppetWalking(still, ms(t + period), run: run);
+          expect(a.legLDeg, closeTo(b.legLDeg, 1e-6), reason: '$run $t');
+          expect(a.bodyDy, closeTo(b.bodyDy, 1e-6), reason: '$run $t');
+        }
+      }
+    });
+
+    test('run: bigger steps, a 10 degree lean into the way, happy face', () {
+      final walk = cycle(.6);
+      final run = cycle(.6, run: true);
+      double span(List<PuppetFrame> c, double Function(PuppetFrame) r) =>
+          maxOf(c.map(r)) - minOf(c.map(r));
+      expect(
+        span(run, (f) => f.legLDeg),
+        greaterThan(span(walk, (f) => f.legLDeg)),
+      );
+      expect(
+        span(run, (f) => f.armLDeg),
+        greaterThan(span(walk, (f) => f.armLDeg)),
+      );
+      expect(
+        minOf(run.map((f) => f.bodyDy)),
+        lessThan(minOf(walk.map((f) => f.bodyDy))),
+      );
+      final lean =
+          run.map((f) => f.bodyDeg).reduce((a, b) => a + b) / run.length;
+      expect(lean, closeTo(10, 1));
+      final back = cycle(.6, run: true, dir: -1);
+      final leanBack =
+          back.map((f) => f.bodyDeg).reduce((a, b) => a + b) / back.length;
+      expect(leanBack, closeTo(-10, 1));
+      expect(run.every((f) => f.eyes == PuppetEyes.happy), isTrue);
+      expect(run.every((f) => f.mouth == PuppetMouth.happy), isTrue);
+    });
+
+    test('walking keeps his face (blinks, talk) as it was', () {
+      const talking = PuppetFrame(
+        mouth: PuppetMouth.talk,
+        eyes: PuppetEyes.closed,
+      );
+      final f = puppetWalking(talking, ms(200));
+      expect(f.mouth, PuppetMouth.talk);
+      expect(f.eyes, PuppetEyes.closed);
+    });
+
+    test('every value is continuous', () {
+      for (final run in [false, true]) {
+        final c = cycle(2, run: run, step: .004);
+        for (var i = 1; i < c.length; i++) {
+          expect((c[i].legLDeg - c[i - 1].legLDeg).abs(), lessThan(2.5));
+          expect((c[i].bodyDeg - c[i - 1].bodyDeg).abs(), lessThan(1.5));
+          expect((c[i].bodyDy - c[i - 1].bodyDy).abs(), lessThan(8));
+        }
+      }
+    });
+
+    test('lerp blends the steps and the lean', () {
+      const a = PuppetFrame(legLDeg: 0, bodyDeg: 0, bodyDy: 0, legRLift: 0);
+      const b = PuppetFrame(legLDeg: 8, bodyDeg: 10, bodyDy: -20, legRLift: 10);
+      final m = PuppetFrame.lerp(a, b, .5);
+      expect(m.legLDeg, 4);
+      expect(m.bodyDeg, 5);
+      expect(m.bodyDy, -10);
+      expect(m.legRLift, 5);
+    });
+  });
+
+  group('tripping (spec 015)', () {
+    const still = PuppetFrame();
+    PuppetFrame at(double s, {int dir = 1}) =>
+        puppetTripAt(still, ms(s * 1000), dir: dir);
+
+    test('takes 2.5 s: stumble, on the floor, back up', () {
+      expect(puppetTripLength, const Duration(milliseconds: 2500));
+      expect(at(0).bodyDeg.abs(), lessThan(1));
+      expect(at(.5).bodyDeg, closeTo(85, 1), reason: 'tipped over');
+      expect(at(1.2).bodyDeg, closeTo(85, 5), reason: 'lying there');
+      expect(at(2.5).bodyDeg.abs(), lessThan(1), reason: 'up again');
+      expect(at(3).bodyDeg.abs(), lessThan(1));
+    });
+
+    test('tips over toward the way he walks', () {
+      expect(at(1, dir: -1).bodyDeg, closeTo(-at(1).bodyDeg, 1e-9));
+    });
+
+    test('lying down he rests on the floor, not through it', () {
+      for (var t = 0.0; t <= 2.5; t += .01) {
+        final f = at(t);
+        expect(
+          f.bodyDy,
+          lessThanOrEqualTo(-puppetFloorRise(f.bodyDeg) + 1e-6),
+          reason: 'at $t s',
+        );
+        expect(
+          f.bodyDy,
+          greaterThan(-puppetFloorRise(f.bodyDeg) - 40),
+          reason: 'not floating at $t s',
+        );
+      }
+      // Flat, his round head sets how high he lies (about 40 dp at 150 dp).
+      expect(puppetFloorRise(85), inInclusiveRange(330, 380));
+      expect(puppetFloorRise(0), closeTo(0, 1e-9));
+    });
+
+    test('dizzy on the floor: closed eyes, round mouth, stars', () {
+      expect(at(1.2).eyes, PuppetEyes.closed);
+      expect(at(1.2).mouth, PuppetMouth.o);
+      expect(puppetTripDizzy(ms(400)), isFalse);
+      expect(puppetTripDizzy(ms(1200)), isTrue);
+      expect(puppetTripDizzy(ms(2200)), isFalse);
+    });
+
+    test('gets up with sad eyes and a pout', () {
+      expect(at(2.2).eyes, PuppetEyes.sad);
+      expect(at(2.2).mouth, PuppetMouth.pout);
+    });
+
+    test('the tilt is continuous', () {
+      PuppetFrame? prev;
+      for (var t = 0.0; t <= 2.6; t += .004) {
+        final f = at(t);
+        if (prev != null) {
+          expect((f.bodyDeg - prev.bodyDeg).abs(), lessThan(2), reason: '$t');
+          expect((f.bodyDy - prev.bodyDy).abs(), lessThan(12), reason: '$t');
+        }
+        prev = f;
+      }
     });
   });
 }
