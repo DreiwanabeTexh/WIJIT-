@@ -14,6 +14,7 @@ class OverlayRequest {
     this.reveal,
     this.revealLabel,
     this.revealEmote,
+    this.stage,
   });
 
   final String pose;
@@ -37,18 +38,25 @@ class OverlayRequest {
   /// with [revealLabel] and [revealEmote] instead of closing it. Null: one beat.
   final String? reveal, revealLabel, revealEmote;
 
-  OverlayRequest copyWith({int? retractSeconds}) => OverlayRequest(
-    pose: pose,
-    text: text,
-    actionLabel: actionLabel,
-    corner: corner,
-    retractSeconds: retractSeconds ?? this.retractSeconds,
-    prop: prop,
-    emote: emote,
-    reveal: reveal,
-    revealLabel: revealLabel,
-    revealEmote: revealEmote,
-  );
+  /// Where and how OJO shows up (spec 015): 'corner' (or null, today's peek),
+  /// 'edge', 'top', 'bottom', 'sneak', 'walk', 'run', 'trip'. Native sizes
+  /// and places the window for it; unknown names are a corner peek.
+  final String? stage;
+
+  OverlayRequest copyWith({int? retractSeconds, String? stage}) =>
+      OverlayRequest(
+        pose: pose,
+        text: text,
+        actionLabel: actionLabel,
+        corner: corner,
+        retractSeconds: retractSeconds ?? this.retractSeconds,
+        prop: prop,
+        emote: emote,
+        reveal: reveal,
+        revealLabel: revealLabel,
+        revealEmote: revealEmote,
+        stage: stage ?? this.stage,
+      );
 
   Map<String, Object?> toMap() => {
     'pose': pose,
@@ -61,6 +69,7 @@ class OverlayRequest {
     if (reveal != null) 'reveal': reveal,
     if (revealLabel != null) 'revealLabel': revealLabel,
     if (revealEmote != null) 'revealEmote': revealEmote,
+    if (stage != null) 'stage': stage,
   };
 
   @override
@@ -75,7 +84,8 @@ class OverlayRequest {
       other.emote == emote &&
       other.reveal == reveal &&
       other.revealLabel == revealLabel &&
-      other.revealEmote == revealEmote;
+      other.revealEmote == revealEmote &&
+      other.stage == stage;
 
   @override
   int get hashCode => Object.hash(
@@ -89,11 +99,12 @@ class OverlayRequest {
     reveal,
     revealLabel,
     revealEmote,
+    stage,
   );
 
   @override
   String toString() =>
       'OverlayRequest(pose: $pose, text: $text, actionLabel: $actionLabel, '
       'corner: $corner, retractSeconds: $retractSeconds, prop: $prop, '
-      'emote: $emote, reveal: $reveal)';
+      'emote: $emote, reveal: $reveal, stage: $stage)';
 }

@@ -95,5 +95,22 @@ void main() {
         expect(joke.copyWith(retractSeconds: 9).revealEmote, 'laugh');
       },
     );
+    test(
+      'toMap adds the stage only when set, and copyWith keeps it (spec 015)',
+      () {
+        const walk = OverlayRequest(
+          pose: 'talk',
+          text: 'Just passing by!',
+          actionLabel: 'Hi!',
+          corner: OverlayCorner.bottomLeft,
+          stage: 'walk',
+        );
+        expect(walk.toMap()['stage'], 'walk');
+        expect(req.toMap().containsKey('stage'), isFalse);
+        expect(walk, isNot(req));
+        expect(walk.copyWith(retractSeconds: 9).stage, 'walk');
+        expect(req.copyWith(stage: 'edge').stage, 'edge');
+      },
+    );
   });
 }

@@ -12,6 +12,9 @@ enum NudgeTone { cheerful, chill, minimal }
 /// How often OJO drops in with a chat between reminders (spec 014).
 enum ChatFrequency { off, sometimes, often }
 
+/// Where OJO may show up (spec 015): only the corner, or a mix of spots and moves.
+enum SpotsMode { corner, mix }
+
 /// A soft reminder's active hours, in minutes after midnight. The start is
 /// inside, the end is not. A window may pass midnight (22:00 to 06:00); the
 /// same start and end means all day.
@@ -54,6 +57,7 @@ class NudgeSettings {
     this.activeHours = const {},
     this.poses = const {},
     this.chats = ChatFrequency.sometimes,
+    this.spots = SpotsMode.mix,
   });
 
   /// The app's defaults (also used when the file is missing or unreadable).
@@ -66,7 +70,8 @@ class NudgeSettings {
       tone = NudgeTone.cheerful,
       activeHours = const {},
       poses = const {},
-      chats = ChatFrequency.sometimes;
+      chats = ChatFrequency.sometimes,
+      spots = SpotsMode.mix;
 
   /// Master switch in Quiet Apps.
   final bool gamingGate;
@@ -87,6 +92,9 @@ class NudgeSettings {
 
   /// How often OJO chats between reminders (spec 014).
   final ChatFrequency chats;
+
+  /// Where OJO may show up (spec 015).
+  final SpotsMode spots;
 
   bool get suppressesGames => gamingGate && suppressWhenGaming;
   bool get suppressesVideo => gamingGate && suppressWhenVideo;
@@ -110,7 +118,8 @@ class NudgeSettings {
       other.tone == tone &&
       _mapEq(other.activeHours, activeHours) &&
       _mapEq(other.poses, poses) &&
-      other.chats == chats;
+      other.chats == chats &&
+      other.spots == spots;
 
   @override
   int get hashCode => Object.hash(
@@ -127,6 +136,7 @@ class NudgeSettings {
       poses.entries.map((e) => Object.hash(e.key, e.value)),
     ),
     chats,
+    spots,
   );
 
   static bool _mapEq<K, V>(Map<K, V> a, Map<K, V> b) =>
@@ -137,7 +147,7 @@ class NudgeSettings {
       'NudgeSettings(gate: $gamingGate, game: $suppressWhenGaming, '
       'video: $suppressWhenVideo, call: $suppressWhenCall, dnd: $suppressWhenDnd, '
       'tone: ${tone.name}, activeHours: $activeHours, poses: $poses, '
-      'chats: ${chats.name})';
+      'chats: ${chats.name}, spots: ${spots.name})';
 }
 
 /// Where the brain gets the settings. Tests use [FixedNudgeSettings].
@@ -202,5 +212,8 @@ NudgeSettings nudgeSettingsFromJson(Map<String, Object?> json) {
             .where((c) => c.name == json['chats'])
             .firstOrNull ??
         d.chats,
+    spots:
+        SpotsMode.values.where((m) => m.name == json['spots']).firstOrNull ??
+        d.spots,
   );
 }

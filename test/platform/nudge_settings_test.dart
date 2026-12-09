@@ -124,4 +124,13 @@ void main() {
       isNot(const NudgeSettings.defaults()),
     );
   });
+  test('peek spots default to mix and read corner (spec 015)', () {
+    expect(nudgeSettingsFromJson(const {}).spots, SpotsMode.mix);
+    expect(nudgeSettingsFromJson({'spots': 'corner'}).spots, SpotsMode.corner);
+    expect(nudgeSettingsFromJson({'spots': true}).spots, SpotsMode.mix);
+    expect(
+      nudgeSettingsFromJson({'spots': 'corner'}),
+      isNot(const NudgeSettings.defaults()),
+    );
+  });
 }
