@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../ui/theme/wj_theme.dart';
+import '../ui/widgets/emote_burst.dart';
 import '../ui/widgets/ojo.dart';
 import '../ui/widgets/ojo_puppet_parts.dart';
 import '../ui/widgets/peek_composition.dart';
@@ -24,23 +25,11 @@ Future<void> overlayMain() async {
   final request =
       await _overlayChannel.invokeMapMethod<String, Object?>('getRequest') ??
       const <String, Object?>{};
-  final retractSeconds = request['retractSeconds'];
   runApp(
-    OverlayApp(
-      text: request['text'] as String? ?? '',
-      actionLabel: request['actionLabel'] as String? ?? 'OK',
-      alignment: request['corner'] == 'bottomRight'
-          ? Alignment.bottomRight
-          : Alignment.bottomLeft,
-      pose: request['pose'] as String? ?? 'idle',
-      // The user's auto-retract time; native keeps the window for the same
-      // (clamped, 8-12 s) time and the exit is timed to end just before it.
-      retract: retractSeconds is num
-          ? Duration(seconds: retractSeconds.round())
-          : PeekTimeline.defaultRetract,
+    OverlayApp.fromRequest(
+      request,
       headStart: sinceStart.elapsed,
       onAction: () => _overlayChannel.invokeMethod<void>('action'),
-      prop: request['prop'] as String?,
     ),
   );
 }
@@ -63,11 +52,52 @@ class OverlayApp extends StatelessWidget {
     this.prop,
     this.retract = PeekTimeline.defaultRetract,
     this.headStart = Duration.zero,
+    this.emote,
+    this.reveal,
+    this.revealLabel,
+    this.revealEmote,
   });
+
+  /// Builds the app from the request map native hands over (`getRequest`).
+  factory OverlayApp.fromRequest(
+    Map<String, Object?> request, {
+    required Duration headStart,
+    required VoidCallback onAction,
+  }) {
+    final retractSeconds = request['retractSeconds'];
+    return OverlayApp(
+      text: request['text'] as String? ?? '',
+      actionLabel: request['actionLabel'] as String? ?? 'OK',
+      alignment: request['corner'] == 'bottomRight'
+          ? Alignment.bottomRight
+          : Alignment.bottomLeft,
+      pose: request['pose'] as String? ?? 'idle',
+      // The user's auto-retract time; native keeps the window for the same
+      // (clamped, 8-12 s) time and the exit is timed to end just before it.
+      retract: retractSeconds is num
+          ? Duration(seconds: retractSeconds.round())
+          : PeekTimeline.defaultRetract,
+      headStart: headStart,
+      onAction: onAction,
+      prop: request['prop'] as String?,
+      emote: request['emote'] as String?,
+      reveal: request['reveal'] as String?,
+      revealLabel: request['revealLabel'] as String?,
+      revealEmote: request['revealEmote'] as String?,
+    );
+  }
 
   final String text;
   final String actionLabel;
   final Alignment alignment;
+
+  /// An [EmoteBurst] name OJO pops out once he is in; null or unknown, none.
+  final String? emote;
+
+  /// A two-beat chat: the first tap swaps the bubble to [reveal] (button
+  /// [revealLabel], default 'Haha'; OJO pops [revealEmote]) instead of closing
+  /// it. The second tap closes as usual. Null: one beat.
+  final String? reveal, revealLabel, revealEmote;
 
   /// Which mood OJO peeks in with (an `ojoPoses` name, see [OjoPose]).
   final String pose;
@@ -104,6 +134,10 @@ class OverlayApp extends StatelessWidget {
             retract: retract,
             headStart: headStart,
             onAction: onAction,
+            emote: emote,
+            reveal: reveal,
+            revealLabel: revealLabel,
+            revealEmote: revealEmote,
           ),
         ),
       ),
@@ -122,8 +156,13 @@ class _OverlayStage extends StatefulWidget {
     required this.retract,
     required this.headStart,
     required this.onAction,
+    this.emote,
+    this.reveal,
+    this.revealLabel,
+    this.revealEmote,
   });
 
+  final String? emote, reveal, revealLabel, revealEmote;
   final String text, actionLabel;
   final bool left;
   final OjoPose pose;
@@ -140,7 +179,14 @@ class _OverlayStageState extends State<_OverlayStage>
   late final Ticker _ticker;
   late final _clock = ValueNotifier<Duration>(widget.headStart);
 
-  Duration? _tappedAt;
+  Duration? _tappedAt, _revealedAt;
+
+  /// The time of the last frame (the clock below stops while nothing moves).
+  late Duration _now = widget.headStart;
+
+  /// OJO pops his emote this long after the peek starts (he is in by then),
+  /// and it plays for [EmoteBurst.length].
+  static const _emoteStart = Duration(milliseconds: 750);
   bool _reduce = false, _started = false, _actionSent = false;
 
   PeekTimeline get _plan =>
@@ -161,13 +207,27 @@ class _OverlayStageState extends State<_OverlayStage>
     _ticker.start();
   }
 
+  /// The running emote at [t]: its name and progress 0 to 1, or null.
+  (String, double)? _emoteAt(Duration t) {
+    final revealed = _revealedAt;
+    final name = revealed == null ? widget.emote : widget.revealEmote;
+    if (name == null) return null;
+    final start = revealed ?? _emoteStart;
+    if (t < start) return null;
+    final p = (t - start).inMicroseconds / EmoteBurst.length.inMicroseconds;
+    return p < 1 ? (name, p) : null;
+  }
+
   void _onTick(Duration elapsed) {
-    final t = widget.headStart + elapsed;
+    final t = _now = widget.headStart + elapsed;
     final plan = _plan;
     final at = plan.actionAt;
     if (at != null && t >= at) _sendAction();
     // While everything holds still the clock need not redraw anything.
-    if (!(plan.isSteady(t) && plan.isSteady(_clock.value))) _clock.value = t;
+    final emoting = _emoteAt(t) != null || _emoteAt(_clock.value) != null;
+    if (emoting || !(plan.isSteady(t) && plan.isSteady(_clock.value))) {
+      _clock.value = t;
+    }
     if (t >= plan.exitEnd) _ticker.stop(); // everything is gone
   }
 
@@ -179,8 +239,12 @@ class _OverlayStageState extends State<_OverlayStage>
 
   void _onTap() {
     if (_actionSent || _tappedAt != null) return;
+    // Beat one of a two-beat chat: show the punchline, stay.
+    if (widget.reveal != null && _revealedAt == null) {
+      return setState(() => _revealedAt = _now);
+    }
     if (_reduce) return _sendAction();
-    final at = _clock.value;
+    final at = _now;
     // Too late for the hop: the timeout exit is already under way.
     if (!PeekTimeline(retract: widget.retract, tappedAt: at).hops) {
       return _sendAction();
@@ -201,13 +265,19 @@ class _OverlayStageState extends State<_OverlayStage>
       valueListenable: _clock,
       builder: (context, t, _) {
         final plan = _plan;
+        final revealed = _revealedAt != null;
+        final emote = _emoteAt(t);
         final peek = PeekComposition(
-          // A tap makes him happy for the hop and the way out.
-          pose: _tappedAt == null ? widget.pose : OjoPose.wave,
+          // A tap (or the punchline) makes him happy.
+          pose: _tappedAt == null && !revealed ? widget.pose : OjoPose.wave,
           prop: widget.prop,
           left: widget.left,
-          text: widget.text,
-          actionLabel: widget.actionLabel,
+          text: revealed ? widget.reveal! : widget.text,
+          actionLabel: revealed
+              ? (widget.revealLabel ?? 'Haha')
+              : widget.actionLabel,
+          emote: emote?.$1,
+          emoteT: emote?.$2,
           onAction: _onTap,
           ojoIn: _reduce ? 1 : plan.ojoIn(t),
           bubbleIn: _reduce ? 1 : plan.bubbleIn(t),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wijit/overlay/overlay_entrypoint.dart';
+import 'package:wijit/ui/widgets/emote_burst.dart';
 import 'package:wijit/ui/widgets/ojo.dart';
 import 'package:wijit/ui/widgets/ojo_puppet.dart';
 import 'package:wijit/ui/widgets/ojo_puppet_parts.dart';
@@ -16,6 +17,10 @@ void main() {
     VoidCallback? onAction,
     String text = 'Had some water lately?',
     String? prop,
+    String? emote,
+    String? reveal,
+    String? revealLabel,
+    String? revealEmote,
   }) => OverlayApp(
     text: text,
     actionLabel: 'In a bit',
@@ -25,6 +30,10 @@ void main() {
     headStart: headStart,
     onAction: onAction ?? () {},
     prop: prop,
+    emote: emote,
+    reveal: reveal,
+    revealLabel: revealLabel,
+    revealEmote: revealEmote,
   );
 
   PeekComposition composition(WidgetTester tester) =>
@@ -328,6 +337,135 @@ void main() {
       await tester.tap(find.text('In a bit'), warnIfMissed: false);
       await after(tester, 1500);
       expect(taps, 1);
+    });
+  });
+
+  group('emote and reveal (spec 014)', () {
+    testWidgets('the emote starts once OJO is in and plays for 1.6 s', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(app('happy', emote: 'heart'));
+      await after(tester, 300);
+      expect(composition(tester).emoteT, isNull, reason: 'OJO is not in yet');
+      await after(tester, 700); // 1.0 s
+      expect(composition(tester).emote, 'heart');
+      expect(composition(tester).emoteT, inExclusiveRange(0, .5));
+      expect(find.byType(EmoteBurst), findsOneWidget);
+      await after(tester, 800); // 1.8 s
+      expect(composition(tester).emoteT, inExclusiveRange(.5, 1));
+      await after(tester, 1500); // 3.3 s
+      expect(find.byType(EmoteBurst), findsNothing);
+      expect(composition(tester).emoteT, isNull);
+    });
+
+    testWidgets('no emote requested: nothing is drawn', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(app('idle'));
+      await after(tester, 1500);
+      expect(find.byType(EmoteBurst), findsNothing);
+    });
+
+    testWidgets('the first tap reveals, the second closes as usual', (
+      tester,
+    ) async {
+      phone(tester);
+      var taps = 0;
+      await tester.pumpWidget(
+        app(
+          'peek',
+          text: 'Why did the phone go to bed?',
+          reveal: 'It ran out of battery!',
+          revealLabel: 'Haha',
+          revealEmote: 'laugh',
+          onAction: () => taps++,
+        ),
+      );
+      await after(tester, 1000);
+      await tester.tap(find.text('In a bit'));
+      await after(tester, 100);
+      expect(find.text('It ran out of battery!'), findsOneWidget);
+      expect(find.text('Why did the phone go to bed?'), findsNothing);
+      expect(find.text('Haha'), findsOneWidget);
+      expect(composition(tester).pose, OjoPose.wave);
+      expect(composition(tester).emote, 'laugh');
+      expect(composition(tester).hop, isNull, reason: 'no hop on beat one');
+      expect(composition(tester).ojoIn, closeTo(1, .01));
+      expect(composition(tester).bubbleIn, 1);
+      await after(tester, 2000);
+      expect(taps, 0, reason: 'beat one never reports the action');
+      expect(composition(tester).ojoIn, closeTo(1, .01), reason: 'stays in');
+
+      await tester.tap(find.text('Haha'));
+      await after(tester, 100);
+      expect(composition(tester).hop, isNotNull);
+      await after(tester, 700);
+      expect(taps, 1);
+    });
+
+    testWidgets('the reveal button label defaults to Haha', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(app('peek', reveal: 'Punchline'));
+      await after(tester, 1000);
+      await tester.tap(find.text('In a bit'));
+      await after(tester, 100);
+      expect(find.text('Haha'), findsOneWidget);
+    });
+
+    testWidgets('a revealed chat still leaves at its normal time', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(app('peek', reveal: 'Punchline'));
+      await after(tester, 1000);
+      await tester.tap(find.text('In a bit'));
+      await after(tester, 8200); // 9.3 s, past the timeout exit start
+      expect(composition(tester).bubbleIn, lessThan(1));
+      await after(tester, 700);
+      expect(composition(tester).ojoIn, closeTo(0, .01));
+    });
+
+    testWidgets('reduce motion: the first tap still reveals', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      phone(tester);
+      var taps = 0;
+      await tester.pumpWidget(
+        app('peek', reveal: 'Punchline', onAction: () => taps++),
+      );
+      await after(tester, 400);
+      await tester.tap(find.text('In a bit'));
+      await after(tester, 50);
+      expect(taps, 0);
+      expect(find.text('Punchline'), findsOneWidget);
+      await tester.tap(find.text('Haha'));
+      expect(taps, 1);
+    });
+
+    testWidgets('fromRequest reads emote, reveal, revealLabel, revealEmote', (
+      tester,
+    ) async {
+      final overlay = OverlayApp.fromRequest(
+        const {
+          'text': 'Q',
+          'actionLabel': 'Why?',
+          'corner': 'bottomRight',
+          'emote': 'star',
+          'reveal': 'A',
+          'revealLabel': 'Ha',
+          'revealEmote': 'laugh',
+        },
+        headStart: Duration.zero,
+        onAction: () {},
+      );
+      expect(overlay.emote, 'star');
+      expect(overlay.reveal, 'A');
+      expect(overlay.revealLabel, 'Ha');
+      expect(overlay.revealEmote, 'laugh');
+      expect(overlay.alignment, Alignment.bottomRight);
     });
   });
 
