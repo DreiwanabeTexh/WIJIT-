@@ -112,6 +112,16 @@ void main() {
       });
     }
 
+    for (final kind in lineKinds) {
+      test('${kind.name} says every day line once before any repeats', () {
+        final pool = OjoDialogue.dayLines[kind]!.toSet();
+        for (var round = 0; round < 4; round++) {
+          final lines = picks(dialogue, kind, pool.length);
+          expect(lines.toSet(), pool, reason: 'round $round');
+        }
+      });
+    }
+
     test('no repeat across day and night for the same type', () {
       // Bedtime uses the same lines at any hour, so the switch must not repeat either.
       for (var i = 0; i < 20; i++) {

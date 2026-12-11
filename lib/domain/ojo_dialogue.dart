@@ -20,6 +20,10 @@ class OjoDialogue {
   /// The last line shown per type, so it is not shown twice in a row (D2).
   final _lastLine = <ReminderKind, String>{};
 
+  /// Lines said since the type's pool last ran out: each line once before any
+  /// repeats, like a shuffled deck (the "too repetitive" day test).
+  final _said = <ReminderKind, Set<String>>{};
+
   /// Bedtime is always calm (D5), so it uses the same lines by day and at night.
   static const _bedtime = [
     'Sleepy yet? Tulog na tayo bes. 😴',
@@ -232,11 +236,23 @@ class OjoDialogue {
         !nudge.welcomeBack &&
         !isNight(now);
     final last = _lastLine[nudge.kind];
-    final choices = [
-      for (final line in {...pool, if (mixIn) mine})
-        if (line != last) line,
+    final all = {...pool, if (mixIn) mine};
+    final said = _said.putIfAbsent(nudge.kind, () => {});
+    var choices = [
+      for (final line in all)
+        if (line != last && !said.contains(line)) line,
     ];
-    return _lastLine[nudge.kind] = choices[_random.nextInt(choices.length)];
+    if (choices.isEmpty) {
+      said.clear(); // the deck ran out: shuffle it again
+      choices = [
+        for (final line in all)
+          if (line != last) line,
+      ];
+    }
+    if (choices.isEmpty) choices = [...all];
+    final line = choices[_random.nextInt(choices.length)];
+    said.add(line);
+    return _lastLine[nudge.kind] = line;
   }
 
   /// Minimal is short everywhere (D26); the retry says "no rush" (D34); chill

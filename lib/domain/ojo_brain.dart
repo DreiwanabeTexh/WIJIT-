@@ -185,11 +185,13 @@ class OjoBrain {
   /// D8: shows one held nudge (the best one, D12) with a welcome-back line.
   Future<void> _resurface() async {
     final now = _clock.now();
-    final kindOf = {for (final r in await _reminders.getAll()) r.id: r.kind};
+    final all = {for (final r in await _reminders.getAll()) r.id: r};
+    final kindOf = {for (final r in all.values) r.id: r.kind};
     // D31: a held nudge outside its reminder's active hours waits, still listed.
-    final pending = (await _queue.getPending(
-      now: now,
-    )).where((n) => _user.activeHoursFor(n.reminderId)?.contains(now) ?? true);
+    final pending = (await _queue.getPending(now: now)).where((n) {
+      final reminder = all[n.reminderId];
+      return reminder == null || (_hoursFor(reminder)?.contains(now) ?? true);
+    });
     final winner = pickResurface(
       pending.toList(),
       kindOf,
@@ -279,7 +281,7 @@ class OjoBrain {
         latest: latest,
         now: now,
         bedtimeMinutes: bedtime?.timeOfDayMinutes,
-        activeHours: _user.activeHoursFor(reminder.id),
+        activeHours: _hoursFor(reminder),
         screenOnSince: screenOnSince,
       );
       if (decision is Missed) {
@@ -318,6 +320,14 @@ class OjoBrain {
       }
     }
   }
+
+  /// The reminder's active hours. With none saved, a repeating reminder keeps
+  /// the 9:00 to 21:00 the app shows; a timed one (bedtime) has no limit.
+  ActiveHours? _hoursFor(Reminder reminder) =>
+      _user.activeHoursFor(reminder.id) ??
+      (reminder.scheduleType == ReminderScheduleType.interval
+          ? defaultActiveHours
+          : null);
 
   /// An open instance that OJO is not handling right now.
   bool _isLeftover(ReminderInstance instance) {

@@ -1,6 +1,7 @@
 import '../../data/models/medication.dart';
 import '../../data/models/reminder.dart';
 import '../../data/models/schedule_event.dart';
+import '../../platform/nudge_settings.dart';
 import 'reminder_types.dart';
 import 'ui_prefs.dart';
 
@@ -44,8 +45,8 @@ List<TodayItem> buildToday({
       int? slot;
       if (r.scheduleType == ReminderScheduleType.interval &&
           r.intervalMinutes != null) {
-        final start = extra.start ?? 9 * 60;
-        final end = extra.end ?? 21 * 60;
+        final start = extra.start ?? defaultActiveHours.startMinute;
+        final end = extra.end ?? defaultActiveHours.endMinute;
         for (var t = start; t <= end; t += r.intervalMinutes!) {
           if (t >= nowMin) {
             slot = t;

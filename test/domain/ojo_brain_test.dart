@@ -566,6 +566,42 @@ void main() {
       expect(gate.shownRequests, isEmpty);
     });
 
+    test('with no hours saved, water keeps the shown 9 AM to 9 PM', () async {
+      // Seeded reminders have no saved hours, but the app shows 9:00-21:00.
+      clock.advance(const Duration(hours: 11)); // 20:00
+      await addSoft(ReminderKind.water, interval: 60);
+      clock.advance(const Duration(minutes: 60)); // 21:00: due, but closed
+      await brain.tick();
+      expect(gate.shownRequests, isEmpty);
+
+      clock.advance(const Duration(hours: 13)); // 10:00 next day
+      await brain.tick();
+      clock.advance(const Duration(minutes: 60));
+      await brain.tick();
+      expect(gate.shownRequests, hasLength(1));
+    });
+
+    test('with no hours saved, a held water waits for 9 AM', () async {
+      clock.advance(const Duration(hours: 10, minutes: 59)); // 19:59
+      await addSoft(ReminderKind.water, interval: 60);
+      gate.phone = gaming;
+      clock.advance(const Duration(minutes: 60));
+      await brain.tick(); // 20:59: due, held by the game
+      gate.phone = free;
+      clock.advance(const Duration(minutes: 2));
+      await brain.tick();
+      clock.advance(const Duration(minutes: 1));
+      await brain.tick(); // 21:02, free twice
+      expect(gate.shownRequests, isEmpty);
+    });
+
+    test('a bedtime with no hours saved still shows at night', () async {
+      await addSoft(ReminderKind.bedtime, time: 22 * 60);
+      clock.advance(const Duration(hours: 13)); // 22:00
+      await brain.tick();
+      expect(gate.shownRequests, hasLength(1));
+    });
+
     test('the minimal tone gives a short line', () async {
       await waterDue();
       settings.value = userSettings(tone: NudgeTone.minimal);
