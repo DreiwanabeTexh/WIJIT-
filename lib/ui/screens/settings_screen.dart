@@ -5,6 +5,7 @@ import '../../platform/nudge_settings.dart';
 import '../../platform/overlay_request.dart';
 import '../app/app_controller.dart';
 import '../app/reminder_types.dart';
+import '../app/sample_data.dart';
 import '../onboarding/permission_view_model.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
@@ -1028,6 +1029,24 @@ class _GeneralSection extends StatelessWidget {
                     size: 20,
                     color: c.ink3,
                   ),
+                ),
+                WjListTile(
+                  leading: const IconBadge(
+                    icon: LucideIcons.sparkles,
+                    size: 40,
+                  ),
+                  title: 'Fill with sample data',
+                  subtitle: 'Meds, alarms, notes and events for a demo',
+                  onTap: () async {
+                    final added = await fillSampleData(app, DateTime.now());
+                    app.showToast(
+                      added == 0
+                          ? 'The samples are already here.'
+                          : 'Added $added samples. Look around!',
+                      OjoPose.wave,
+                    );
+                  },
+                  trailing: Icon(LucideIcons.plus, size: 20, color: c.ink3),
                 ),
                 const WjListTile(
                   leading: IconBadge(icon: LucideIcons.timer, size: 40),
