@@ -38,6 +38,10 @@ class ActiveHours {
   String toString() => 'ActiveHours($startMinute, $endMinute)';
 }
 
+/// The hours the app shows for a repeating reminder with none saved (9:00 to
+/// 21:00). The brain applies the same, so what the user sees is what happens.
+const defaultActiveHours = ActiveHours(9 * 60, 21 * 60);
+
 /// What the user chose. Use the `suppresses*` and [quietAppsActive] getters:
 /// they already apply the Gaming Gate master switch (off = never suppress).
 class NudgeSettings {
@@ -74,7 +78,8 @@ class NudgeSettings {
 
   final NudgeTone tone;
 
-  /// By reminder id. Missing means no limit.
+  /// By reminder id. Missing means [defaultActiveHours] for a repeating
+  /// reminder and no limit for a timed one (see the brain's `_hoursFor`).
   final Map<int, ActiveHours> activeHours;
 
   /// Overlay pose key (`idle`, `peek`, `happy`, `sleepy`...) by reminder id.

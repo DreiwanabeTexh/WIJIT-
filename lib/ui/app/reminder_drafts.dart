@@ -1,6 +1,7 @@
 import '../../data/models/medication.dart';
 import '../../data/models/reminder.dart';
 import '../../data/models/schedule_event.dart';
+import '../../platform/nudge_settings.dart';
 import '../widgets/ojo.dart';
 import 'app_controller.dart';
 import 'format.dart';
@@ -20,8 +21,8 @@ class EditDraft {
     String? message,
     OjoPose? pose,
     this.intervalMinutes = 60,
-    this.start = 540,
-    this.end = 1260,
+    this.start = 9 * 60, // defaultActiveHours
+    this.end = 21 * 60,
     this.time = 840,
     Set<int>? days,
     DateTime? date,
@@ -127,8 +128,8 @@ class EditDraft {
       message: r.message.isEmpty ? null : r.message,
       pose: extra.pose,
       intervalMinutes: r.intervalMinutes ?? 60,
-      start: extra.start ?? 540,
-      end: extra.end ?? 1260,
+      start: extra.start ?? defaultActiveHours.startMinute,
+      end: extra.end ?? defaultActiveHours.endMinute,
       time: r.timeOfDayMinutes ?? 420,
       days: Set.of(r.repeatDays),
     );
