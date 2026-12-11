@@ -42,6 +42,9 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
     /** One bubble owner for the whole process (shared with the background service). */
     private val overlay = OverlayController.get(context)
 
+    /** One gravity reading per snapshot, for "is the user lying down?" (spec 016). */
+    private val gravity = GravityProbe(context)
+
     // Native -> Dart. Exactly one of these per bubble that ends by itself or by tap.
     private val overlayListener: (EndReason) -> Unit = { reason ->
         val name = when (reason) {
@@ -67,7 +70,7 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "snapshot" -> result.success(snapshot())
+            "snapshot" -> gravity.read { g -> result.success(snapshot(g)) }
             "hasOverlayPermission" -> result.success(hasOverlayPermission())
             "hasUsageAccess" -> result.success(hasUsageAccess())
             "hasNotificationPermission" -> result.success(hasNotificationPermission())
@@ -185,7 +188,7 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
         }
     }
 
-    private fun snapshot(): Map<String, Any?> {
+    private fun snapshot(gravity: List<Double>?): Map<String, Any?> {
         val pkg = foregroundPackage()
         return mapOf(
             "foregroundPackage" to pkg,
@@ -195,8 +198,16 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
             "isDnd" to isDnd(),
             "screenOnSinceMs" to screenOnSince(),
             "screenOnTodayMs" to screenOnToday(),
+            "gravity" to gravity,
+            "displayRotation" to displayRotation(),
         )
     }
+
+    /** Surface.ROTATION_0..270 as 0..3 (spec 016), or null. */
+    private fun displayRotation(): Int? = runCatching {
+        val dm = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        dm.getDisplay(Display.DEFAULT_DISPLAY).rotation
+    }.getOrNull()
 
     /** Start of the current unbroken phone use (D6). Needs usage access and Android 9+, else null. */
     private fun screenOnSince(): Long? = runCatching {

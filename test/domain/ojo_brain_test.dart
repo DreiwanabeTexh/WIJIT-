@@ -32,6 +32,13 @@ const gaming = ContextSnapshot(
   isDnd: false,
 );
 
+/// Free, and on the back with the phone held above the face (spec 016).
+final lyingFree = ContextSnapshot.fromMap({
+  ...free.toMap(),
+  'gravity': [0.3, 2.0, -9.5],
+  'displayRotation': 0,
+});
+
 /// Dev 1's fake gate, with a phone state the test can change and an overlay that can break.
 class TestGate extends FakeContextGate {
   TestGate() : super(const [], hasOverlay: true);
@@ -603,6 +610,27 @@ void main() {
       clock.advance(const Duration(hours: 13)); // 22:00
       await brain.tick();
       expect(gate.shownRequests, hasLength(1));
+    });
+
+    test('lying down, a stretch uses the lying-down lines (D45)', () async {
+      await addSoft(ReminderKind.stretch, interval: 60);
+      gate.phone = lyingFree;
+      clock.advance(const Duration(minutes: 60));
+      await brain.tick();
+      expect(
+        OjoDialogue.lyingLines[ReminderKind.stretch],
+        contains(gate.shownRequests.single.text),
+      );
+    });
+
+    test('sitting up, a stretch uses the day lines', () async {
+      await addSoft(ReminderKind.stretch, interval: 60);
+      clock.advance(const Duration(minutes: 60));
+      await brain.tick();
+      expect(
+        OjoDialogue.dayLines[ReminderKind.stretch],
+        contains(gate.shownRequests.single.text),
+      );
     });
 
     test('the minimal tone gives a short line', () async {

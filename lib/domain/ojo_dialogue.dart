@@ -146,6 +146,18 @@ class OjoDialogue {
 
   /// The minimal tone's short lines, used by day, at night and for welcome
   /// back (D26). AI draft in `dev2-ojo-lines.md`, Dev 2 to edit.
+  /// Stretch while lying down (spec 016, D45): moves you can do in bed, in
+  /// place of the posture lines. AI draft, Dev 2 to edit.
+  static const lyingLines = <ReminderKind, List<String>>{
+    ReminderKind.stretch: [
+      'Nakahiga? Flex your toes 10 times! 🦶',
+      'Comfy? Roll your ankles a little. 🛌',
+      'Arms up high, then relax. Ahh~ 🙆',
+      'Hug your knees, then let go. 🤗',
+      'Phone down a sec, rest your neck. 🛌',
+    ],
+  };
+
   static const minimalLines = <ReminderKind, List<String>>{
     ReminderKind.water: ['Water time.', 'Drink some water.'],
     ReminderKind.stretch: ['Stand and stretch.', 'Stretch break.'],
@@ -168,6 +180,7 @@ class OjoDialogue {
     String? pose,
     bool retry = false,
     SpotsMode spots = SpotsMode.corner,
+    bool lyingDown = false,
   }) {
     // Corner-only keeps the old request, with no stage (spec 015 AC1, AC4).
     final mix = spots == SpotsMode.mix;
@@ -187,7 +200,7 @@ class OjoDialogue {
     }
     final request = OverlayRequest(
       pose: _pose(nudge, now, pose),
-      text: _line(nudge, now, tone, retry),
+      text: _line(nudge, now, tone, retry, lyingDown),
       actionLabel: tapMeansDone(nudge.kind) ? 'On it!' : 'In a bit',
       corner: corner,
       prop: props[nudge.kind],
@@ -222,18 +235,28 @@ class OjoDialogue {
     return _dayPoses[nudge.kind] ?? 'peek';
   }
 
-  String _line(OjoNudge nudge, DateTime now, NudgeTone tone, bool retry) {
+  String _line(
+    OjoNudge nudge,
+    DateTime now,
+    NudgeTone tone,
+    bool retry,
+    bool lyingDown,
+  ) {
     final mine = nudge.message.trim();
     if (nudge.kind == ReminderKind.custom) {
       return mine.isEmpty ? nudge.title : mine;
     }
-    final pool = _pools(nudge, now, tone, retry)[nudge.kind]!;
+    final lying = lyingDown && tone != NudgeTone.minimal;
+    final pool = lying && lyingLines.containsKey(nudge.kind)
+        ? lyingLines[nudge.kind]!
+        : _pools(nudge, now, tone, retry)[nudge.kind]!;
     // The user's line joins the pool by day in cheerful and chill (D32).
     final mixIn =
         mine.isNotEmpty &&
         tone != NudgeTone.minimal &&
         !retry &&
         !nudge.welcomeBack &&
+        !lying &&
         !isNight(now);
     final last = _lastLine[nudge.kind];
     final all = {...pool, if (mixIn) mine};

@@ -16,6 +16,7 @@ import 'deferred_queue_rules.dart';
 import 'ojo_chat.dart';
 import 'ojo_dialogue.dart';
 import 'ojo_state_machine.dart';
+import 'posture.dart';
 import 'reminder_scheduler.dart';
 import 'suppression_policy.dart';
 
@@ -69,6 +70,9 @@ class OjoBrain {
   /// to; a different one means the phone was locked since (task B, D30).
   DateTime? _screenSession;
 
+  /// From this check's gravity reading: is the user lying down (spec 016)?
+  bool _lyingDown = false;
+
   /// Nudges OJO held for its own reasons (busy, overlay failed): they wait here,
   /// in memory, not in the stored queue (D24).
   final _line = <OjoNudge>[];
@@ -115,6 +119,7 @@ class OjoBrain {
     // One look at the phone per tick (research R3).
     final snapshot = await _gate.snapshot();
     final reason = await _phoneBusyReason(snapshot);
+    _lyingDown = postureOf(snapshot) == Posture.lyingDown;
     if (snapshot.screenOnSince != _screenSession) {
       await _perform(_machine.endScreenSession());
     }
@@ -360,6 +365,7 @@ class OjoBrain {
                 pose: _user.poseFor(nudge.reminderId),
                 retry: retry,
                 spots: _user.spots,
+                lyingDown: _lyingDown,
               ),
             );
           } catch (_) {

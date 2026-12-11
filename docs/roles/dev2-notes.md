@@ -383,3 +383,8 @@ Numbered after D40 on the experimental branch.
 - **Found:** water and stretch peeked while getting ready to sleep.
 - **Now:** the D21 pause starts 60 minutes before the bedtime reminder's time (23:00 bedtime:
   22:00 to 06:00). Bedtime and screen time are not paused.
+
+### D45. Lying down: stretch says moves you can do in bed (spec 016, experimental build)
+- **Found:** "posture check" and neck lines while already lying down.
+- **Now:** one gravity reading per check tells upright, lying down or unknown (`postureOf`).
+  Lying down, stretch uses `lyingLines` (AI draft, 5 lines, Dev 2 to edit). Unknown changes nothing.

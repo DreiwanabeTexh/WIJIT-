@@ -34,6 +34,7 @@ const lineKinds = [
 ];
 
 void main() {
+  lyingDownTests();
   late OjoDialogue dialogue;
   setUp(() => dialogue = OjoDialogue(Random(1)));
 
@@ -640,6 +641,53 @@ void main() {
         Random(5),
       ).bubbleFor(chatNudge(movie), day, corner, spots: SpotsMode.mix);
       expect(b, chatBubble(movie, corner).copyWith(stage: b.stage));
+    });
+  });
+}
+
+void lyingDownTests() {
+  group('lying down (spec 016, D45)', () {
+    late OjoDialogue dialogue;
+    setUp(() => dialogue = OjoDialogue(Random(1)));
+
+    String say(OjoNudge n, {NudgeTone tone = NudgeTone.cheerful}) =>
+        dialogue.bubbleFor(n, day, corner, tone: tone, lyingDown: true).text;
+
+    test('stretch uses the lying-down lines, never the posture ones', () {
+      for (var i = 0; i < 20; i++) {
+        expect(
+          OjoDialogue.lyingLines[ReminderKind.stretch],
+          contains(say(nudge(ReminderKind.stretch))),
+        );
+      }
+    });
+
+    test('a stretch welcome back while lying down too', () {
+      expect(
+        OjoDialogue.lyingLines[ReminderKind.stretch],
+        contains(say(nudge(ReminderKind.stretch, welcomeBack: true))),
+      );
+    });
+
+    test('water is not changed', () {
+      expect(
+        OjoDialogue.dayLines[ReminderKind.water],
+        contains(say(nudge(ReminderKind.water))),
+      );
+    });
+
+    test('minimal stays minimal', () {
+      expect(
+        OjoDialogue.minimalLines[ReminderKind.stretch],
+        contains(say(nudge(ReminderKind.stretch), tone: NudgeTone.minimal)),
+      );
+    });
+
+    test('lying-down lines fit the bubble', () {
+      for (final line in OjoDialogue.lyingLines.values.expand((l) => l)) {
+        expect(line.length, lessThanOrEqualTo(40), reason: line);
+      }
+      expect(OjoDialogue.lyingLines[ReminderKind.stretch], hasLength(5));
     });
   });
 }
