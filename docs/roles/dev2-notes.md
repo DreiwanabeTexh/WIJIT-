@@ -322,3 +322,19 @@ slider (8–12 s) really works; the bubble fits about 2 short lines.
 - **Dev 3** has been told that the screen-time number means continuous minutes (D6).
 - **Dev 3** has been told (2026-12-08) that `AppSettings.hardRemindersBypassDnd` defaults to `false`
   but is unused, while hard reminders always bypass DND (D9).
+
+## Fixes from the day-long device test (2026-12-12, for Dev 2 to review)
+Numbered after D40 on the experimental branch.
+
+### D41. A reminder with no saved hours keeps the 9 AM to 9 PM the app shows
+- **Found:** water and stretch peeked after 21:00. The seeded reminders have no saved hours, the
+  app showed 9:00 to 21:00 for them, but the brain read "no hours" as "no limit".
+- **Now:** with no hours saved, a repeating reminder (water, stretch, screen time) uses
+  `defaultActiveHours` (9:00 to 21:00), the same constant the app shows. A held one waits for
+  them too (D31). A timed reminder (bedtime) keeps no limit, so bedtime still peeks at night.
+- To get screen-time nudges at night, widen that reminder's hours in its editor.
+
+### D42. Each line once before any repeats
+- **Found:** lines felt repetitive. OJO only avoided the line it said last.
+- **Now:** each type works like a shuffled deck: every line in its pool is said once before any
+  line comes back, and the last line never opens the next round.
