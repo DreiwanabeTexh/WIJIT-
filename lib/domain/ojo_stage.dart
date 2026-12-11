@@ -12,29 +12,31 @@ class StagePicker {
 
   static const _tripGap = Duration(hours: 2);
 
+  // D43: the day test saw OJO mostly in the corner, so the other spots and
+  // the walk-bys come up more often.
   static const _reminder = {
-    'corner': 55,
-    'edge': 15,
-    'top': 10,
-    'bottom': 10,
-    'sneak': 10,
-  };
-  static const _needsTap = {
-    'corner': 40,
+    'corner': 35,
     'edge': 20,
     'top': 15,
     'bottom': 15,
-    'sneak': 10,
+    'sneak': 15,
+  };
+  static const _needsTap = {
+    'corner': 25,
+    'edge': 25,
+    'top': 15,
+    'bottom': 15,
+    'sneak': 20,
   };
   static const _chat = {
-    'walk': 30,
-    'run': 8,
-    'trip': 4,
-    'corner': 25,
+    'walk': 38,
+    'run': 12,
+    'trip': 5,
+    'corner': 10,
     'edge': 12,
     'top': 8,
     'bottom': 8,
-    'sneak': 5,
+    'sneak': 7,
   };
 
   /// The stage for one bubble. [calm] is a retry, a welcome-back or night.

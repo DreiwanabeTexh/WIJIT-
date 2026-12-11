@@ -371,3 +371,10 @@ Numbered after D40 on the experimental branch.
 - **Found:** lines felt repetitive. OJO only avoided the line it said last.
 - **Now:** each type works like a shuffled deck: every line in its pool is said once before any
   line comes back, and the last line never opens the next round.
+
+### D43. OJO shows up away from the corner more often (spec 015, experimental build)
+- **Found:** in a day of use OJO walked by once and otherwise always peeked from the corner.
+- **Now:** reminders corner 35, edge 20, top 15, bottom 15, sneak 15. Chats that need a tap
+  corner 25, edge 25, top 15, bottom 15, sneak 20. Other chats walk 38, run 12, trip 5,
+  corner 10, edge 12, top 8, bottom 8, sneak 7. Retries, welcome-backs and night stay in
+  the corner, and "Peek spots: Corner only" still keeps him there.

@@ -46,27 +46,27 @@ void main() {
     }
   });
 
-  test('reminders: weights 55/15/10/10/10, never a walk-by', () {
+  test('reminders: weights 35/20/15/15/15, never a walk-by', () {
     final m = tally(StagePicker(Random(3)), 4000, chat: false);
     expect(m.keys.toSet(), {'corner', 'edge', 'top', 'bottom', 'sneak'});
-    expect(m['corner']! / 4000, closeTo(0.55, 0.05));
-    expect(m['edge']! / 4000, closeTo(0.15, 0.04));
-    expect(m['sneak']! / 4000, closeTo(0.10, 0.04));
+    expect(m['corner']! / 4000, closeTo(0.35, 0.03));
+    expect(m['edge']! / 4000, closeTo(0.20, 0.03));
+    expect(m['sneak']! / 4000, closeTo(0.15, 0.03));
   });
 
   test('chats that need a tap never walk, run or trip', () {
     final m = tally(StagePicker(Random(4)), 4000, chat: true, needsTap: true);
     expect(m.keys.toSet(), {'corner', 'edge', 'top', 'bottom', 'sneak'});
-    expect(m['corner']! / 4000, closeTo(0.40, 0.05));
-    expect(m['edge']! / 4000, closeTo(0.20, 0.04));
+    expect(m['corner']! / 4000, closeTo(0.25, 0.03));
+    expect(m['edge']! / 4000, closeTo(0.25, 0.03));
   });
 
-  test('other chats: walk 30, run 8, trip 4, corner 25', () {
+  test('other chats: walk 38, run 12, trip 5, corner 10', () {
     final m = tally(StagePicker(Random(5)), 6000, chat: true);
-    expect(m['walk']! / 6000, closeTo(0.30, 0.05));
-    expect(m['run']! / 6000, closeTo(0.08, 0.03));
-    expect(m['trip']! / 6000, closeTo(0.04, 0.025));
-    expect(m['corner']! / 6000, closeTo(0.25, 0.05));
+    expect(m['walk']! / 6000, closeTo(0.38, 0.03));
+    expect(m['run']! / 6000, closeTo(0.12, 0.025));
+    expect(m['trip']! / 6000, closeTo(0.05, 0.02));
+    expect(m['corner']! / 6000, closeTo(0.10, 0.03));
   });
 
   test('no two trips within 2 hours', () {
@@ -89,8 +89,8 @@ void main() {
   });
 
   test('a blocked trip becomes walk', () {
-    // Every draw lands at 40 of 100: the trip slot (walk 0-29, run 30-37, trip 38-41).
-    final p = StagePicker(_Fixed(40));
+    // Every draw lands at 52 of 100: the trip slot (walk 0-37, run 38-49, trip 50-54).
+    final p = StagePicker(_Fixed(52));
     expect(p.pick(chat: true, mode: SpotsMode.mix, now: day), 'trip');
     final soon = day.add(const Duration(hours: 1));
     expect(p.pick(chat: true, mode: SpotsMode.mix, now: soon), 'walk');

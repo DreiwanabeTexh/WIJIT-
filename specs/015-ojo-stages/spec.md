@@ -50,9 +50,11 @@ Facing the camera is fine (approved). The preview script is
 `SpotsMode` setting (`ui_prefs.json` key `spots`: `corner` | `mix`, default `mix`).
 - Corner only → always `corner`.
 - Reminders (not chats): retry, welcome-back and night (21:00–06:00) → `corner`. Otherwise weights:
-  corner 55, edge 15, top 10, bottom 10, sneak 10.
-- Chats: jokes with a punchline need taps → corner 40, edge 20, top 15, bottom 15, sneak 10.
-  Other chats → walk 30, run 8, trip 4, corner 25, edge 12, top 8, bottom 8, sneak 5.
+  corner 35, edge 20, top 15, bottom 15, sneak 15.
+- Chats: jokes with a punchline need taps → corner 25, edge 25, top 15, bottom 15, sneak 20.
+  Other chats → walk 38, run 12, trip 5, corner 10, edge 12, top 8, bottom 8, sneak 7.
+- (D43, 2026-12-12: raised from corner 55 / 40 / 25 after a day-long test showed OJO
+  almost always in the corner.)
 - No two `trip`s within 2 hours (keep it a surprise); fallback `walk`.
 
 ## Settings (OJO & peek)
