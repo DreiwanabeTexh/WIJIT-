@@ -353,6 +353,15 @@ void main() {
       );
     });
 
+    test('a morning bedtime (07:00, a night-shift sleeper) pauses nothing', () {
+      expect(
+        dueAt(
+          decide(reminder(), at(14), latest: doneAt(at(13)), bedtime: 7 * 60),
+        ),
+        at(14),
+      );
+    });
+
     test('just before the wind-down hour water still shows (D44)', () {
       expect(
         dueAt(

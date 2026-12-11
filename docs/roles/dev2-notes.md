@@ -401,3 +401,9 @@ Numbered after D40 on the experimental branch.
   free), he sums up what was done since midnight: "Today: 6 sips, 3 stretches 💛".
 - Nothing done means no recap: OJO never guilt-trips. The counts come from the stored
   reminder instances (`getActedSince`) and are only shown, never stored again.
+- **Review fixes (2026-12-12):**
+  - The recap waits for the 20-minute quiet after a reminder.
+  - The recap keeps trying until 22:00 if nothing was done by 20:00.
+  - D44: a morning bedtime (wind-down starting 06:00 to noon, someone who sleeps by day) pauses
+    nothing. Before, a 07:00 bedtime paused water and stretch all day.
+  - D45: lying down only changes the kinds that have lying lines (stretch).

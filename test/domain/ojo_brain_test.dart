@@ -518,16 +518,11 @@ void main() {
   test(
     'the brain passes the bedtime time on: no water after bedtime (D21)',
     () async {
-      await addSoft(ReminderKind.bedtime, time: 9 * 60 + 30);
-      await addSoft(ReminderKind.water, interval: 60);
-      clock.advance(const Duration(minutes: 30)); // 09:30 bedtime shows
-      await brain.tick();
-      await overlay(OverlayEvent.retracted); // ignored: one retry at 09:40
-      clock.advance(const Duration(minutes: 10));
-      await brain.tick();
-      await overlay(OverlayEvent.retracted); // ignored again: OJO gives up
-
-      clock.advance(const Duration(minutes: 20)); // 10:00 water would be due
+      // A 13:30 bedtime winds down from 12:30 (D44); a morning one would
+      // pause nothing.
+      await addSoft(ReminderKind.bedtime, time: 13 * 60 + 30);
+      await addSoft(ReminderKind.water, interval: 240);
+      clock.advance(const Duration(hours: 4)); // 13:00 water would be due
       await brain.tick();
 
       final waterLines = {
@@ -917,6 +912,45 @@ void main() {
         expect(recaps(), ['Today: 1 sip. Nice! 💛']);
         await ticks(90);
         expect(recaps(), hasLength(1));
+      });
+
+      test(
+        'not right after a reminder: it waits the 20-minute quiet',
+        () async {
+          await restart(ChatFrequency.sometimes);
+          await addSoft(ReminderKind.water, interval: 60);
+          clock.advance(const Duration(hours: 10, minutes: 59)); // 19:59
+          await brain.tick(); // the overnight water was missed, next one 20:59
+          await ticks(60); // 20:59: water shows
+          await overlay(OverlayEvent.actionTapped);
+          await ticks(5); // 21:04
+          expect(recaps(), isEmpty);
+          await ticks(20); // 21:24
+          expect(recaps(), ['Today: 1 sip. Nice! 💛']);
+        },
+      );
+
+      test('done only after 20:00 still gets a recap', () async {
+        await restart(ChatFrequency.sometimes);
+        clock.advance(const Duration(hours: 11)); // 20:00
+        await brain.tick();
+        await addSoft(ReminderKind.water, interval: 30); // due 20:30
+        // Let any chat go by, then tap "On it!" on the water bubble.
+        final water = OjoDialogue.dayLines[ReminderKind.water]!;
+        var tapped = false;
+        for (var i = 0; i < 40 && !tapped; i++) {
+          final before = gate.shownRequests.length;
+          await ticks(1);
+          if (gate.shownRequests.length == before) continue;
+          tapped = water.contains(gate.shownRequests.last.text);
+          await overlay(
+            tapped ? OverlayEvent.actionTapped : OverlayEvent.retracted,
+          );
+        }
+        expect(tapped, isTrue);
+        expect(recaps(), isEmpty);
+        await ticks(25); // past the 20-minute quiet
+        expect(recaps(), ['Today: 1 sip. Nice! 💛']);
       });
 
       test('nothing done today: no recap', () async {

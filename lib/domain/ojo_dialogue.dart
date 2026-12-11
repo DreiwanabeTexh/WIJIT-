@@ -246,8 +246,11 @@ class OjoDialogue {
     if (nudge.kind == ReminderKind.custom) {
       return mine.isEmpty ? nudge.title : mine;
     }
-    final lying = lyingDown && tone != NudgeTone.minimal;
-    final pool = lying && lyingLines.containsKey(nudge.kind)
+    final lying =
+        lyingDown &&
+        tone != NudgeTone.minimal &&
+        lyingLines.containsKey(nudge.kind);
+    final pool = lying
         ? lyingLines[nudge.kind]!
         : _pools(nudge, now, tone, retry)[nudge.kind]!;
     // The user's line joins the pool by day in cheerful and chill (D32).

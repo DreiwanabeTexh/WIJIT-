@@ -144,6 +144,9 @@ const _windDownMinutes = 60;
 DateTime _afterPause(DateTime due, int? bedtimeMinutes) {
   if (bedtimeMinutes == null) return due;
   final start = (bedtimeMinutes - _windDownMinutes) % (24 * 60);
+  // A morning bedtime (06:00 to noon, someone who sleeps by day) would pause
+  // nearly the whole day; it pauses nothing instead.
+  if (start >= _morningMinutes && start < 12 * 60) return due;
   final m = due.hour * 60 + due.minute;
   final beforeMorning = m < _morningMinutes;
   // Usually the pause crosses midnight (22:00 -> 06:00); one that starts

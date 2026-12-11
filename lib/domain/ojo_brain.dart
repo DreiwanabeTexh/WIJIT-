@@ -52,8 +52,11 @@ class OjoBrain {
   /// When OJO may offer his next chat (spec 014 AC3).
   late DateTime _nextChatAt;
 
-  /// The day OJO last offered the nightly recap (D47).
+  /// The day OJO last gave the nightly recap (D47).
   DateTime? _recapDay;
+
+  /// No chat (the recap included) before this: 20 minutes after a reminder.
+  DateTime? _quietUntil;
 
   /// The user's choices (switches, tone, active hours, poses), read fresh at
   /// every tick so a change in the app applies on the next check (task A).
@@ -154,10 +157,13 @@ class OjoBrain {
         _line.isNotEmpty) {
       return;
     }
+    final quiet = _quietUntil;
+    if (quiet != null && now.isBefore(quiet)) return;
     if (_recapDue(now)) {
-      _recapDay = now;
+      // Nothing done yet: try again next check, until 22:00.
       final recap = recapChat(await _doneToday(now));
       if (recap != null) {
+        _recapDay = now;
         _nextChatAt = now.add(_chatGap());
         await _showChat(recap);
         return;
@@ -418,6 +424,7 @@ class OjoBrain {
           if (nudge.chat == null) {
             // AC2: after a real reminder bubble, no chat for 20 minutes.
             final quiet = _clock.now().add(const Duration(minutes: 20));
+            _quietUntil = quiet;
             if (quiet.isAfter(_nextChatAt)) _nextChatAt = quiet;
           }
           await _setStatus(nudge, ReminderInstanceStatus.shown);
