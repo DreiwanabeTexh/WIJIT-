@@ -156,6 +156,7 @@ class OjoBrain {
       now,
       screenOnSince: snapshot.screenOnSince,
       screenOnToday: snapshot.screenOnToday,
+      name: _user.name,
     );
     _nextChatAt = now.add(_chatGap());
     if (chat == null) return; // night: try again a gap later

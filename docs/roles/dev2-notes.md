@@ -388,3 +388,10 @@ Numbered after D40 on the experimental branch.
 - **Found:** "posture check" and neck lines while already lying down.
 - **Now:** one gravity reading per check tells upright, lying down or unknown (`postureOf`).
   Lying down, stretch uses `lyingLines` (AI draft, 5 lines, Dev 2 to edit). Unknown changes nothing.
+
+### D46. Christmas chats and the user's first name (spec 014, experimental build)
+- **Christmas:** from Dec 16 (first Simbang Gabi) to Dec 25, about 35 % of chats come from
+  `christmasLines` (8 lines, AI draft, Dev 2 to edit). They sparkle and the button says "Merry! 🎄".
+- **Name:** with a profile name, about 20 % of other chats are `namedLines` check-ins with the
+  first name (only if it is 12 letters or fewer). The name is read from the phone's own settings
+  file and never leaves it.

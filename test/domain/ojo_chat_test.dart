@@ -49,6 +49,7 @@ void expectWeights(Map<ChatKind, int> counts, Map<ChatKind, int> weights) {
 }
 
 void main() {
+  seasonAndNameTests();
   group('formatDuration (AC5)', () {
     test('45m, 1h, 1h 20m', () {
       expect(formatDuration(const Duration(minutes: 45)), '45m');
@@ -255,6 +256,60 @@ void main() {
       expect(factBubble.prop, 'phone');
       expect(factBubble.actionLabel, 'Okay!');
       expect(factBubble.reveal, isNull);
+    });
+  });
+}
+
+void seasonAndNameTests() {
+  group('Christmas season, Dec 16-25 (D46)', () {
+    List<OjoChat> picks(DateTime t, {int n = 300}) {
+      final p = ChatPicker(Random(3));
+      return [for (var i = 0; i < n; i++) p.pick(t)!];
+    }
+
+    test('during the season about a third are Christmas chats', () {
+      final chats = picks(DateTime(2026, 12, 20, 10));
+      final season = chats.where((c) => c.kind == ChatKind.season).length;
+      expect(season, inInclusiveRange(70, 140));
+      for (final c in chats.where((c) => c.kind == ChatKind.season)) {
+        expect(christmasLines.map((l) => l.text), contains(c.text));
+      }
+    });
+
+    test('none before Dec 16 or after Dec 25', () {
+      for (final t in [
+        DateTime(2026, 12, 15, 10),
+        DateTime(2026, 12, 26, 10),
+      ]) {
+        expect(picks(t).any((c) => c.kind == ChatKind.season), isFalse);
+      }
+    });
+
+    test('a Christmas chat sparkles and says Merry', () {
+      const chat = OjoChat(kind: ChatKind.season, text: 'x');
+      expect(chat.emote, 'sparkles');
+      expect(chat.pose, 'happy');
+      expect(chat.button, 'Merry! 🎄');
+    });
+  });
+
+  group("the user's name (D46)", () {
+    List<String> texts(String? name, {int n = 300}) {
+      final p = ChatPicker(Random(5));
+      return [for (var i = 0; i < n; i++) p.pick(at(10), name: name)!.text];
+    }
+
+    test('with a name, some chats use the first name', () {
+      final named = texts('Basty Bueno').where((t) => t.contains('Basty'));
+      expect(named.length, inInclusiveRange(30, 110));
+      expect(texts('Basty Bueno').any((t) => t.contains('Bueno')), isFalse);
+    });
+
+    test('no name, a blank one or one over 12 letters: never a {name}', () {
+      for (final name in [null, '  ', 'Maximilianoooo']) {
+        expect(texts(name).any((t) => t.contains('{name}')), isFalse);
+        expect(texts(name).any((t) => t.contains('Maximil')), isFalse);
+      }
     });
   });
 }

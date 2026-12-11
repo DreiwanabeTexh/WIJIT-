@@ -254,6 +254,7 @@ class AppController extends ChangeNotifier {
       anyTime: true,
       screenOnSince: facts?.screenOnSince,
       screenOnToday: facts?.screenOnToday,
+      name: prefs.profileName,
     )!;
     return chatBubble(
       chat,

@@ -17,7 +17,7 @@ class OjoChat {
 
   /// Overlay pose key.
   String get pose => switch (kind) {
-    ChatKind.wellbeing || ChatKind.motivation => 'happy',
+    ChatKind.wellbeing || ChatKind.motivation || ChatKind.season => 'happy',
     ChatKind.joke => 'peek',
     ChatKind.oneLiner || ChatKind.movie || ChatKind.screenStat => 'talk',
   };
@@ -26,7 +26,7 @@ class OjoChat {
 
   String? get emote => switch (kind) {
     ChatKind.wellbeing => 'heart',
-    ChatKind.motivation => 'sparkles',
+    ChatKind.motivation || ChatKind.season => 'sparkles',
     ChatKind.oneLiner => 'laugh',
     ChatKind.movie => 'star',
     ChatKind.joke || ChatKind.screenStat => null,
@@ -39,6 +39,7 @@ class OjoChat {
     ChatKind.oneLiner => 'Haha',
     ChatKind.movie => 'Nice!',
     ChatKind.screenStat => 'Okay!',
+    ChatKind.season => 'Merry! 🎄',
   };
 
   @override
@@ -100,6 +101,20 @@ class ChatPicker {
   static const _factGap = Duration(minutes: 90);
   static const _longStreak = Duration(minutes: 60);
   static const _longDay = Duration(hours: 3);
+  static const _seasonChance = 0.35;
+  static const _nameChance = 0.2;
+  static const _longestName = 12;
+
+  /// Dec 16 (the first Simbang Gabi) to Dec 25 (D46).
+  static bool isChristmasSeason(DateTime t) =>
+      t.month == 12 && t.day >= 16 && t.day <= 25;
+
+  /// The first word of [name], or null when blank or too long for the bubble.
+  static String? _firstName(String? name) {
+    final first = name?.trim().split(RegExp(r'\s+')).first ?? '';
+    if (first.isEmpty || first.runes.length > _longestName) return null;
+    return first;
+  }
 
   static const _pools = {
     ChatKind.wellbeing: wellbeingLines,
@@ -124,11 +139,25 @@ class ChatPicker {
     DateTime? screenOnSince,
     Duration? screenOnToday,
     bool anyTime = false,
+    String? name,
   }) {
     if (!anyTime && isQuietHour(now)) return null;
     final streak = screenOnSince == null ? null : now.difference(screenOnSince);
     final fact = _fact(now, streak, screenOnToday);
     if (fact != null) return fact;
+    if (isChristmasSeason(now) && _random.nextDouble() < _seasonChance) {
+      return OjoChat(
+        kind: ChatKind.season,
+        text: _fresh([for (final l in christmasLines) l.text]),
+      );
+    }
+    final first = _firstName(name);
+    if (first != null && _random.nextDouble() < _nameChance) {
+      return OjoChat(
+        kind: ChatKind.wellbeing,
+        text: _fresh(namedLines).replaceAll('{name}', first),
+      );
+    }
 
     final weights = switch (now.hour) {
       >= 7 && < 12 => _morning,

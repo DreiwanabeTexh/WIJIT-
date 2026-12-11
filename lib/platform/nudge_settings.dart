@@ -62,6 +62,7 @@ class NudgeSettings {
     this.poses = const {},
     this.chats = ChatFrequency.sometimes,
     this.spots = SpotsMode.mix,
+    this.name,
   });
 
   /// The app's defaults (also used when the file is missing or unreadable).
@@ -75,7 +76,8 @@ class NudgeSettings {
       activeHours = const {},
       poses = const {},
       chats = ChatFrequency.sometimes,
-      spots = SpotsMode.mix;
+      spots = SpotsMode.mix,
+      name = null;
 
   /// Master switch in Quiet Apps.
   final bool gamingGate;
@@ -101,6 +103,9 @@ class NudgeSettings {
   /// Where OJO may show up (spec 015).
   final SpotsMode spots;
 
+  /// The profile name, for OJO's named chats (D46). Stays on the phone.
+  final String? name;
+
   bool get suppressesGames => gamingGate && suppressWhenGaming;
   bool get suppressesVideo => gamingGate && suppressWhenVideo;
   bool get suppressesCalls => gamingGate && suppressWhenCall;
@@ -124,7 +129,8 @@ class NudgeSettings {
       _mapEq(other.activeHours, activeHours) &&
       _mapEq(other.poses, poses) &&
       other.chats == chats &&
-      other.spots == spots;
+      other.spots == spots &&
+      other.name == name;
 
   @override
   int get hashCode => Object.hash(
@@ -142,6 +148,7 @@ class NudgeSettings {
     ),
     chats,
     spots,
+    name,
   );
 
   static bool _mapEq<K, V>(Map<K, V> a, Map<K, V> b) =>
@@ -152,7 +159,7 @@ class NudgeSettings {
       'NudgeSettings(gate: $gamingGate, game: $suppressWhenGaming, '
       'video: $suppressWhenVideo, call: $suppressWhenCall, dnd: $suppressWhenDnd, '
       'tone: ${tone.name}, activeHours: $activeHours, poses: $poses, '
-      'chats: ${chats.name}, spots: ${spots.name})';
+      'chats: ${chats.name}, spots: ${spots.name}, name: $name)';
 }
 
 /// Where the brain gets the settings. Tests use [FixedNudgeSettings].
@@ -220,5 +227,6 @@ NudgeSettings nudgeSettingsFromJson(Map<String, Object?> json) {
     spots:
         SpotsMode.values.where((m) => m.name == json['spots']).firstOrNull ??
         d.spots,
+    name: json['profileName'] is String ? json['profileName'] as String : null,
   );
 }

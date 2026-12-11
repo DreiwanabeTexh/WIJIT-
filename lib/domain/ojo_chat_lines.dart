@@ -7,7 +7,15 @@
 library;
 
 /// What kind of chat it is. It picks OJO's pose, emote and button.
-enum ChatKind { wellbeing, motivation, joke, oneLiner, movie, screenStat }
+enum ChatKind {
+  wellbeing,
+  motivation,
+  joke,
+  oneLiner,
+  movie,
+  screenStat,
+  season,
+}
 
 /// One chat line. A [punchline] makes it a two-beat joke: the bubble asks,
 /// the button says "Why?", and a tap shows the punchline.
@@ -146,3 +154,26 @@ const screenTodayLines = [
 
 /// The longest duration text the templates must fit ("12h 59m").
 const longestDuration = '12h 59m';
+
+/// Christmas chats, Dec 16 to 25 (D46). Pinoy Christmas: Simbang Gabi,
+/// Noche Buena, monito monita. AI draft, Dev 2 to review.
+const christmasLines = [
+  ChatLine('Merry almost-Christmas! Proud of you 🎄'),
+  ChatLine('Simbang Gabi? Tulog nang maaga ha! ⛪'),
+  ChatLine('Puto bumbong break? Tubig din! 💦'),
+  ChatLine('Monito monita ready ka na? 🎁'),
+  ChatLine('Noche Buena soon! Pace yourself 🍖'),
+  ChatLine('Ber months finale na! You made it ✨'),
+  ChatLine('Jose Mari Chan would be proud. 🎶'),
+  ChatLine('Christmas rush? Breathe muna. 🎄'),
+];
+
+/// Check-ins with the user's first name in place of `{name}` (D46). The name
+/// stays on the phone. A name over 12 letters is not used.
+const namedLines = [
+  'Hi {name}! Proud of you today. 💛',
+  '{name}, kumain ka na ba? 🍚',
+  'Ingat lagi, {name}! 💛',
+  '{name}, you are doing great! ✨',
+  'Kumusta ka, {name}? 💛',
+];

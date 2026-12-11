@@ -65,6 +65,12 @@ void main() {
       );
     });
 
+    test("reads the profile name for OJO's chats (D46)", () {
+      expect(nudgeSettingsFromJson({'profileName': 'Basty'}).name, 'Basty');
+      expect(nudgeSettingsFromJson({}).name, isNull);
+      expect(nudgeSettingsFromJson({'profileName': 3}).name, isNull);
+    });
+
     test('ignores malformed values instead of failing', () {
       final s = nudgeSettingsFromJson({
         'gate': 'yes',
