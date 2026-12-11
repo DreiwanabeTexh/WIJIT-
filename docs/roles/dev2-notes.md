@@ -378,3 +378,8 @@ Numbered after D40 on the experimental branch.
   corner 25, edge 25, top 15, bottom 15, sneak 20. Other chats walk 38, run 12, trip 5,
   corner 10, edge 12, top 8, bottom 8, sneak 7. Retries, welcome-backs and night stay in
   the corner, and "Peek spots: Corner only" still keeps him there.
+
+### D44. Wind-down: water and stretch stop an hour before bedtime (experimental build)
+- **Found:** water and stretch peeked while getting ready to sleep.
+- **Now:** the D21 pause starts 60 minutes before the bedtime reminder's time (23:00 bedtime:
+  22:00 to 06:00). Bedtime and screen time are not paused.

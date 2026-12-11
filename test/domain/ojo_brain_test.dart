@@ -351,12 +351,15 @@ void main() {
     test(
       'water, stretch and bedtime held: only water comes back, the others stay listed',
       () async {
-        // Bedtime must come after the others: from bedtime on, water and stretch pause (D21).
-        await addSoft(ReminderKind.stretch, interval: 60);
-        await addSoft(ReminderKind.bedtime, time: 10 * 60 + 30);
-        await addSoft(ReminderKind.water, interval: 60);
+        // Water and stretch must come before the wind-down hour: from an hour
+        // before bedtime on, they pause (D21, D44).
+        await addSoft(ReminderKind.stretch, interval: 120);
+        await addSoft(ReminderKind.bedtime, time: 12 * 60 + 1);
+        await addSoft(ReminderKind.water, interval: 120);
         gate.phone = gaming;
-        clock.advance(const Duration(minutes: 90)); // 10:30: all three due
+        clock.advance(const Duration(hours: 2)); // 11:00: water, stretch due
+        await brain.tick();
+        clock.advance(const Duration(minutes: 61)); // 12:01: bedtime due
         await brain.tick();
         expect(await data.deferredQueue.getPending(), hasLength(3));
 

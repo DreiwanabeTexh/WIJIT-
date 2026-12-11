@@ -316,26 +316,54 @@ void main() {
       );
     });
 
-    test('bedtime after midnight (01:00) pauses 01:00-06:00 only', () {
+    test('bedtime after midnight (01:00) winds down 00:00-06:00 only', () {
       expect(
         dueAt(
           decide(
             reminder(),
-            at(0, 30, 1),
-            latest: doneAt(at(23, 30)),
+            at(23, 30),
+            latest: doneAt(at(22, 30)),
             bedtime: 60,
           ),
         ),
-        at(0, 30, 1),
+        at(23, 30),
       );
       expect(
         decide(
           reminder(),
-          at(1, 30, 1),
-          latest: doneAt(at(0, 30, 1)),
+          at(0, 30, 1),
+          latest: doneAt(at(23, 30)),
           bedtime: 60,
         ),
         isA<NotDue>(),
+      );
+    });
+
+    test('the hour before bedtime winds down: water due 22:30 waits (D44)', () {
+      final done = doneAt(at(21, 30));
+      expect(
+        decide(reminder(), at(22, 30), latest: done, bedtime: bedtime23),
+        isA<NotDue>(),
+      );
+      expect(
+        dueAt(
+          decide(reminder(), at(6, 0, 1), latest: done, bedtime: bedtime23),
+        ),
+        at(6, 0, 1),
+      );
+    });
+
+    test('just before the wind-down hour water still shows (D44)', () {
+      expect(
+        dueAt(
+          decide(
+            reminder(),
+            at(21, 59),
+            latest: doneAt(at(20, 59)),
+            bedtime: bedtime23,
+          ),
+        ),
+        at(21, 59),
       );
     });
 
