@@ -437,8 +437,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                     pose: d.pose,
                   );
                   app.showToast(
-                    err ??
-                        'OJO is peeking in. Switch to another app to see it.',
+                    err ?? 'OJO is peeking in now.',
                     err == null ? OjoPose.wave : OjoPose.curious,
                   );
                 },

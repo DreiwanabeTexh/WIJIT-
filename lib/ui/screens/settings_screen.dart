@@ -257,7 +257,7 @@ class _PeekSection extends StatelessWidget {
               onPressed: () async {
                 final err = await app.testPeek(WjType.water);
                 app.showToast(
-                  err ?? 'OJO is peeking in. Switch to another app to see it.',
+                  err ?? 'OJO is peeking in now.',
                   err == null ? OjoPose.wave : OjoPose.curious,
                 );
               },
@@ -512,7 +512,7 @@ class _PersonalitySection extends StatelessWidget {
               onPressed: () async {
                 final err = await app.testChat();
                 app.showToast(
-                  err ?? 'OJO is peeking in. Switch to another app to see it.',
+                  err ?? 'OJO is peeking in now.',
                   err == null ? OjoPose.wave : OjoPose.curious,
                 );
               },
@@ -559,8 +559,7 @@ class _PersonalitySection extends StatelessWidget {
                     onTap: () async {
                       final err = await app.testMove(stage);
                       app.showToast(
-                        err ??
-                            'OJO is on the move. Switch to another app to see it.',
+                        err ?? 'OJO is on the move now.',
                         err == null ? OjoPose.wave : OjoPose.curious,
                       );
                     },
