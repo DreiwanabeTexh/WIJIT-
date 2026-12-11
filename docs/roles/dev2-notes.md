@@ -395,3 +395,9 @@ Numbered after D40 on the experimental branch.
 - **Name:** with a profile name, about 20 % of other chats are `namedLines` check-ins with the
   first name (only if it is 12 letters or fewer). The name is read from the phone's own settings
   file and never leaves it.
+
+### D47. Nightly recap (spec 014, experimental build)
+- Once a day between 20:00 and 22:00, when OJO may chat (chats not off, tone not minimal, phone
+  free), he sums up what was done since midnight: "Today: 6 sips, 3 stretches 💛".
+- Nothing done means no recap: OJO never guilt-trips. The counts come from the stored
+  reminder instances (`getActedSince`) and are only shown, never stored again.

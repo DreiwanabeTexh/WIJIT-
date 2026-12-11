@@ -48,6 +48,15 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 - [~] Spec 015 OJO stages: side-edge, upside-down top and bottom pop-up peeks, a sneaky
   hide-and-seek peek, and walk / run / trip walk-bys for chats (D39). Checked on the test phone
   2026-12-09 (build 2029).
+- [~] Day-long device test fixes (2026-12-12):
+  - reminders with no saved hours keep the 9 AM–9 PM the app shows (D41);
+  - each line is said once before any repeats (D42);
+  - more spots and walk-bys (D43).
+- [~] Spec 016 OJO reads the room:
+  - wind-down an hour before bedtime (D44);
+  - in-bed stretches when the gravity reading says you are lying down (D45).
+- [~] Christmas chats Dec 16–25, the first name in chats (D46), the nightly recap (D47), and
+  Settings > Fill with sample data for demos. Checked on the emulator (build 2032).
 
 ## Spec index
 | ID | Name | Depends on | Owner | Status |
@@ -67,4 +76,5 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 | 013 | installed apps list for Quiet Apps (native method + contract) | 004 | Dev 1 (screen: Assets 1, storage: Dev 3, rule: Dev 2) | done |
 | 014 | OJO companion chats (experimental) | 003, 004, 005 | Dev 3 (lines: Dev 2 to review) | in progress |
 | 015 | OJO stages: spots, sneak, walk-bys (experimental) | 014, 005 | Dev 3 (as Dev 1 too) | in progress |
+| 016 | OJO reads the room: wind-down, lying down (experimental) | 015, 004 | Dev 3 (as Dev 1 too) | in progress |
 | — | brain inputs: "screen on since" fact (D6) + read-only nudge settings (`lib/platform/nudge_settings.dart`) | 004, 007 | Dev 1 | done |

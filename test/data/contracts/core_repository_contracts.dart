@@ -152,6 +152,41 @@ void runReminderRepositoryContractTests(
       },
     );
 
+    test('getActedSince lists done instances from a time on (D47)', () async {
+      final repo = await createRepo();
+      final r = await repo.create(
+        ReminderDraft(
+          title: 'Water',
+          kind: ReminderKind.water,
+          priority: ReminderPriority.soft,
+          scheduleType: ReminderScheduleType.interval,
+          intervalMinutes: 60,
+          createdAt: t0,
+        ),
+      );
+      Future<ReminderInstance> add(
+        ReminderInstanceStatus status, {
+        DateTime? actedAt,
+      }) => repo.createInstance(
+        ReminderInstanceDraft(
+          reminderId: r.id,
+          scheduledFor: t0,
+          status: status,
+          actedAt: actedAt,
+          updatedAt: t0,
+        ),
+      );
+      final early = await add(ReminderInstanceStatus.acted, actedAt: t0);
+      final onTime = await add(ReminderInstanceStatus.acted, actedAt: t1);
+      final later = await add(ReminderInstanceStatus.acted, actedAt: t2);
+      await add(ReminderInstanceStatus.dismissed);
+      await add(ReminderInstanceStatus.pending);
+
+      expect(await repo.getActedSince(t1), unorderedEquals([onTime, later]));
+      expect(await repo.getActedSince(t0), hasLength(3));
+      expect(early.status, ReminderInstanceStatus.acted);
+    });
+
     test('deleteInstancesForReminder clears only that reminder', () async {
       final repo = await createRepo();
       final r1 = await repo.create(

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/domain/ojo_chat.dart';
 import 'package:wijit/domain/ojo_chat_lines.dart';
 import 'package:wijit/platform/overlay_request.dart';
@@ -49,6 +50,7 @@ void expectWeights(Map<ChatKind, int> counts, Map<ChatKind, int> weights) {
 }
 
 void main() {
+  recapTests();
   seasonAndNameTests();
   group('formatDuration (AC5)', () {
     test('45m, 1h, 1h 20m', () {
@@ -310,6 +312,46 @@ void seasonAndNameTests() {
         expect(texts(name).any((t) => t.contains('{name}')), isFalse);
         expect(texts(name).any((t) => t.contains('Maximil')), isFalse);
       }
+    });
+  });
+}
+
+void recapTests() {
+  group('the nightly recap (D47)', () {
+    test('counts sips, stretches and screen breaks', () {
+      final chat = recapChat({
+        ReminderKind.water: 6,
+        ReminderKind.stretch: 3,
+        ReminderKind.screenTime: 1,
+      })!;
+      expect(chat.text, 'Today: 6 sips, 3 stretches, 1 break 💛');
+      expect(chat.kind, ChatKind.wellbeing);
+    });
+
+    test('one of each is singular; a short recap says Nice!', () {
+      expect(
+        recapChat({ReminderKind.water: 1})!.text,
+        'Today: 1 sip. Nice! 💛',
+      );
+      expect(
+        recapChat({ReminderKind.stretch: 1})!.text,
+        'Today: 1 stretch. Nice! 💛',
+      );
+    });
+
+    test('nothing done (or only bedtime): no recap, never a guilt trip', () {
+      expect(recapChat({}), isNull);
+      expect(recapChat({ReminderKind.bedtime: 1}), isNull);
+      expect(recapChat({ReminderKind.water: 0}), isNull);
+    });
+
+    test('big numbers still fit the bubble', () {
+      final chat = recapChat({
+        ReminderKind.water: 12,
+        ReminderKind.stretch: 10,
+        ReminderKind.screenTime: 10,
+      })!;
+      expect(chat.text.runes.length, lessThanOrEqualTo(40));
     });
   });
 }

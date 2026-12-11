@@ -52,6 +52,9 @@ class OjoBrain {
   /// When OJO may offer his next chat (spec 014 AC3).
   late DateTime _nextChatAt;
 
+  /// The day OJO last offered the nightly recap (D47).
+  DateTime? _recapDay;
+
   /// The user's choices (switches, tone, active hours, poses), read fresh at
   /// every tick so a change in the app applies on the next check (task A).
   NudgeSettings _user = const NudgeSettings.defaults();
@@ -148,10 +151,19 @@ class OjoBrain {
         _freeStreak < 2 ||
         _machine.state != OjoState.idle ||
         _machine.current != null ||
-        _line.isNotEmpty ||
-        now.isBefore(_nextChatAt)) {
+        _line.isNotEmpty) {
       return;
     }
+    if (_recapDue(now)) {
+      _recapDay = now;
+      final recap = recapChat(await _doneToday(now));
+      if (recap != null) {
+        _nextChatAt = now.add(_chatGap());
+        await _showChat(recap);
+        return;
+      }
+    }
+    if (now.isBefore(_nextChatAt)) return;
     final chat = _chats.pick(
       now,
       screenOnSince: snapshot.screenOnSince,
@@ -160,6 +172,35 @@ class OjoBrain {
     );
     _nextChatAt = now.add(_chatGap());
     if (chat == null) return; // night: try again a gap later
+    await _showChat(chat);
+  }
+
+  /// D47: once a day, from 20:00 up to the 22:00 quiet hours.
+  bool _recapDue(DateTime now) {
+    final last = _recapDay;
+    final today =
+        last != null &&
+        last.year == now.year &&
+        last.month == now.month &&
+        last.day == now.day;
+    return now.hour >= 20 && now.hour < 22 && !today;
+  }
+
+  /// How many of each soft reminder the user did since midnight.
+  Future<Map<ReminderKind, int>> _doneToday(DateTime now) async {
+    final kindOf = {for (final r in await _reminders.getAll()) r.id: r.kind};
+    final done = await _reminders.getActedSince(
+      DateTime(now.year, now.month, now.day),
+    );
+    final counts = <ReminderKind, int>{};
+    for (final i in done) {
+      final kind = kindOf[i.reminderId];
+      if (kind != null) counts[kind] = (counts[kind] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  Future<void> _showChat(OjoChat chat) async {
     // No instance id: a chat is never stored (AC1).
     final nudge = OjoNudge(
       reminderId: 0,

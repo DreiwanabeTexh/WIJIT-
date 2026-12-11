@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../data/models/reminder.dart';
 import '../platform/overlay_request.dart';
 import 'ojo_chat_lines.dart';
 
@@ -75,6 +76,32 @@ OverlayRequest chatBubble(
     reveal: punchline,
     revealLabel: punchline == null ? null : 'Haha',
     revealEmote: punchline == null ? null : 'laugh',
+  );
+}
+
+/// The nightly recap (D47): what the user did today, e.g. "Today: 6 sips,
+/// 3 stretches 💛". Null when nothing counts, so OJO never guilt-trips.
+OjoChat? recapChat(Map<ReminderKind, int> done) {
+  String part(ReminderKind kind, String one, String many) {
+    final n = done[kind] ?? 0;
+    return n <= 0 ? '' : '$n ${n == 1 ? one : many}';
+  }
+
+  final parts = [
+    part(ReminderKind.water, 'sip', 'sips'),
+    part(ReminderKind.stretch, 'stretch', 'stretches'),
+    part(ReminderKind.screenTime, 'break', 'breaks'),
+  ].where((p) => p.isNotEmpty).toList();
+  if (parts.isEmpty) return null;
+  final list = parts.join(', ');
+  final cheer = 'Today: $list. Nice! 💛';
+  return OjoChat(
+    kind: ChatKind.wellbeing,
+    text: switch ('Today: $list 💛') {
+      _ when cheer.runes.length <= 30 => cheer,
+      final plain when plain.runes.length <= 40 => plain,
+      _ => '$list 💛',
+    },
   );
 }
 

@@ -896,6 +896,45 @@ void main() {
       }
     }
 
+    group('the nightly recap (D47)', () {
+      Future<void> waterDoneAt10() async {
+        await addSoft(ReminderKind.water, interval: 60);
+        await ticks(60); // 10:00: water shows
+        await overlay(OverlayEvent.actionTapped);
+      }
+
+      Iterable<String> recaps() => gate.shownRequests
+          .map((r) => r.text)
+          .where((t) => t.startsWith('Today:'));
+
+      test('between 20:00 and 22:00 OJO sums up the day, once', () async {
+        await restart(ChatFrequency.sometimes);
+        await waterDoneAt10();
+        clock.advance(const Duration(hours: 9, minutes: 58)); // 19:58
+        await brain.tick();
+        expect(recaps(), isEmpty);
+        await ticks(3); // 20:01, free twice
+        expect(recaps(), ['Today: 1 sip. Nice! 💛']);
+        await ticks(90);
+        expect(recaps(), hasLength(1));
+      });
+
+      test('nothing done today: no recap', () async {
+        await restart(ChatFrequency.sometimes);
+        clock.advance(const Duration(hours: 11));
+        await ticks(5); // 20:05
+        expect(recaps(), isEmpty);
+      });
+
+      test('chats off: no recap', () async {
+        await restart(ChatFrequency.off);
+        await waterDoneAt10();
+        clock.advance(const Duration(hours: 10));
+        await ticks(5);
+        expect(recaps(), isEmpty);
+      });
+    });
+
     test(
       'Sometimes: none before 90 min, one by 150 min (120 min ± 25 %)',
       () async {

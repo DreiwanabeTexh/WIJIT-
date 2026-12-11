@@ -126,6 +126,17 @@ class InMemoryReminderRepository implements ReminderRepository {
   }
 
   @override
+  Future<List<ReminderInstance>> getActedSince(DateTime since) async =>
+      List.unmodifiable(
+        _instances.values.where(
+          (i) =>
+              i.status == ReminderInstanceStatus.acted &&
+              i.actedAt != null &&
+              !i.actedAt!.isBefore(since),
+        ),
+      );
+
+  @override
   Future<List<ReminderInstance>> getDueInstances(DateTime now) async {
     final due =
         _instances.values.where((inst) {

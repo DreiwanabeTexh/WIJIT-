@@ -177,6 +177,18 @@ class DriftReminderRepository implements ReminderRepository {
   }
 
   @override
+  Future<List<ReminderInstance>> getActedSince(DateTime since) async {
+    final rows =
+        await (_db.select(_db.reminderInstances)..where(
+              (t) =>
+                  t.status.equals(ReminderInstanceStatus.acted.name) &
+                  t.actedAtMicros.isBiggerOrEqualValue(encodeDateTime(since)),
+            ))
+            .get();
+    return List.unmodifiable(rows.map(_mapInstance));
+  }
+
+  @override
   Future<List<ReminderInstance>> getDueInstances(DateTime now) async {
     final nowMicros = encodeDateTime(now);
     final rows =
