@@ -613,7 +613,7 @@ class _Today extends StatelessWidget {
     }
 
     final done = items.where(isDone).length;
-    final nextIdx = items.indexWhere((t) => !isDone(t));
+    final nextIdx = upNextIndex(items, now, isDone);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(

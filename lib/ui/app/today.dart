@@ -122,6 +122,18 @@ List<TodayItem> buildToday({
   return items;
 }
 
+/// The row marked "Up next": the first one that is not done and not over.
+/// A 6:00 alarm is not up next at 19:00 just because nobody ticked it.
+/// Returns -1 when nothing is left today.
+int upNextIndex(
+  List<TodayItem> items,
+  DateTime now,
+  bool Function(TodayItem) isDone,
+) {
+  final nowMin = now.hour * 60 + now.minute;
+  return items.indexWhere((t) => t.minutes >= nowMin && !isDone(t));
+}
+
 enum TimeOfDayPart { morning, afternoon, evening, night }
 
 TimeOfDayPart partOfDay(DateTime t) => switch (t.hour) {
