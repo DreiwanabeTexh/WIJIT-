@@ -141,6 +141,9 @@ class OjoStateMachine {
   /// The next peek follows an ignored bubble, not an "In a bit" tap (D34).
   bool _retryNext = false;
 
+  /// The snoozed nudge set aside while a heads-up cuts in (D48).
+  ({OjoNudge nudge, DateTime until, bool ignoredOnce, bool retryNext})? _aside;
+
   /// A soft nudge is due. [reason] is the suppression policy's answer (null = show).
   List<OjoEffect> nudgeDue(OjoNudge nudge, SuppressionReason? reason) {
     final current = _current;
@@ -157,6 +160,40 @@ class OjoStateMachine {
     return [ShowBubble(nudge)];
   }
 
+  /// D48: a heads-up ([nudge] is a chat) may cut in while OJO only waits on a
+  /// snooze, with nothing on screen. The snoozed nudge is set aside and comes
+  /// back, snoozed as before, when the heads-up ends. Anything else: no effect.
+  List<OjoEffect> cutIn(OjoNudge nudge) {
+    if (_state != OjoState.snoozed || nudge.chat == null || _aside != null) {
+      return const [];
+    }
+    _aside = (
+      nudge: _current!,
+      until: _snoozeUntil!,
+      ignoredOnce: _ignoredOnce,
+      retryNext: _retryNext,
+    );
+    _current = nudge;
+    _state = OjoState.peeking;
+    return [ShowBubble(nudge)];
+  }
+
+  /// After a chat: back to the nudge set aside (D48), or idle.
+  void _endChat() {
+    final aside = _aside;
+    _aside = null;
+    if (aside == null) {
+      _current = null;
+      _state = OjoState.idle;
+      return;
+    }
+    _current = aside.nudge;
+    _snoozeUntil = aside.until;
+    _ignoredOnce = aside.ignoredOnce;
+    _retryNext = aside.retryNext;
+    _state = OjoState.snoozed;
+  }
+
   /// The overlay put the bubble on screen.
   List<OjoEffect> overlayShown() {
     if (_state != OjoState.peeking) return const [];
@@ -170,6 +207,10 @@ class OjoStateMachine {
     if (_state != OjoState.peeking) return const [];
     final nudge = _current!;
     _current = null;
+    if (nudge.chat != null && _aside != null) {
+      _endChat(); // a heads-up that could not show: nothing to hold
+      return [DropNudge(nudge)];
+    }
     return [_hold(nudge, null, HoldCause.overlayUnavailable)];
   }
 
@@ -180,8 +221,7 @@ class OjoStateMachine {
     final nudge = _current!;
     if (nudge.chat != null) {
       // AC1: a chat has no retry and no snooze; tapped or not, it is over.
-      _current = null;
-      _state = OjoState.idle;
+      _endChat();
       return [
         event == OverlayEvent.retracted
             ? NudgeRetracted(nudge)

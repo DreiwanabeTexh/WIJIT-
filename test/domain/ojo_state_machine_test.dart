@@ -539,4 +539,80 @@ void main() {
       ]);
     });
   });
+
+  group('a heads-up cuts in while OJO waits on a snooze (D48)', () {
+    final headsUp = OjoNudge(
+      reminderId: 0,
+      kind: ReminderKind.custom,
+      title: 'Losartan in 1 h',
+      chat: const OjoChat(kind: ChatKind.headsUp, text: 'Losartan in 1 h 💊'),
+    );
+
+    /// Water was ignored once: snoozed for 15 minutes, nothing on screen.
+    void snoozeWater() {
+      showBubble(water);
+      ojo.overlayEvent(OverlayEvent.retracted);
+      expect(ojo.state, OjoState.snoozed);
+    }
+
+    test('while snoozed it shows at once; water is set aside', () {
+      snoozeWater();
+      expect(ojo.cutIn(headsUp), [
+        isA<ShowBubble>().having((e) => e.nudge, 'nudge', headsUp),
+      ]);
+      expect(ojo.state, OjoState.peeking);
+      expect(ojo.current, headsUp);
+    });
+
+    test('when it ends, water is snoozed again with the same time left', () {
+      snoozeWater();
+      ojo.cutIn(headsUp);
+      ojo.overlayShown();
+      clock.advance(const Duration(minutes: 1));
+      expect(ojo.overlayEvent(OverlayEvent.actionTapped), [
+        isA<NudgeActed>().having((e) => e.nudge, 'nudge', headsUp),
+      ]);
+      expect(ojo.state, OjoState.snoozed);
+      expect(ojo.current, water);
+      clock.advance(const Duration(minutes: 13));
+      expect(ojo.check(null), isEmpty);
+      clock.advance(const Duration(minutes: 1)); // 15 min after the snooze
+      expect(ojo.check(null), [
+        isA<ShowBubble>()
+            .having((e) => e.nudge, 'nudge', water)
+            .having((e) => e.retry, 'retry', isTrue),
+      ]);
+    });
+
+    test('water keeps its one retry: ignored again, it is retracted', () {
+      snoozeWater();
+      ojo.cutIn(headsUp);
+      ojo.overlayShown();
+      ojo.overlayEvent(OverlayEvent.retracted);
+      clock.advance(const Duration(minutes: 15));
+      ojo.check(null);
+      ojo.overlayShown();
+      expect(ojo.overlayEvent(OverlayEvent.retracted), [
+        isA<NudgeRetracted>().having((e) => e.nudge, 'nudge', water),
+      ]);
+      expect(ojo.state, OjoState.idle);
+    });
+
+    test('the overlay fails: water is still snoozed', () {
+      snoozeWater();
+      ojo.cutIn(headsUp);
+      ojo.overlayFailed();
+      expect(ojo.state, OjoState.snoozed);
+      expect(ojo.current, water);
+    });
+
+    test('not while a bubble is up, idle, or for a reminder', () {
+      expect(ojo.cutIn(headsUp), isEmpty); // idle: use nudgeDue
+      showBubble(water);
+      expect(ojo.cutIn(headsUp), isEmpty); // on screen
+      ojo.overlayEvent(OverlayEvent.retracted);
+      expect(ojo.cutIn(stretch), isEmpty); // not a chat
+      expect(ojo.current, water);
+    });
+  });
 }

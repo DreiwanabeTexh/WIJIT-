@@ -417,5 +417,8 @@ Numbered after D40 on the experimental branch.
 - It looks like a calm chat ("Got it!", talk pose, no walking), but it ignores the chat switch and
   the minimal tone, since it is information. A busy phone delays it until the thing starts.
 - Chats keep the 20-minute quiet afterwards. Said once per occurrence, kept in memory only.
+- It cuts in while a reminder only waits on its snooze (nothing on screen): the snoozed reminder
+  is set aside and comes back with the same time left and its one retry. Found on the emulator:
+  an ignored water or screen-time nudge otherwise held the heads-up for 10 minutes or more.
 - **For Dev 2 to review:** the 1 h med and 30 min alarm leads, and whether a heads-up should also
   show when chats are off (chosen: yes).

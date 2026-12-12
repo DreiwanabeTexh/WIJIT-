@@ -1182,6 +1182,21 @@ void main() {
       expect(headsUps(), hasLength(1));
     });
 
+    test('an ignored, snoozed reminder does not hold it up', () async {
+      await restart();
+      await tickAt(at(17, 30));
+      await addSoft(ReminderKind.water, interval: 60); // due 18:30
+      await tickAt(at(18, 30)); // water shows
+      await overlay(OverlayEvent.retracted); // ignored: snoozed
+      await tickAt(at(18, 31));
+      expect(headsUps(), ['Group call in 30 min 📅']);
+      await overlay(OverlayEvent.retracted);
+      // Water comes back after its snooze, as if nothing cut in.
+      await tickAt(at(18, 40));
+      expect(gate.shownRequests, hasLength(3));
+      expect(gate.shownRequests.last.prop, 'cup'); // water's retry
+    });
+
     test('closed before the phone was free: it is dropped', () async {
       await restart();
       gate.phone = gaming;

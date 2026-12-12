@@ -190,22 +190,27 @@ class OjoBrain {
     await _showChat(chat);
   }
 
-  /// D48: a heads-up before an event, dose or alarm, once, when the phone and
-  /// OJO are free. Unlike a chat it ignores the chat switch and the tone, and
-  /// a busy phone only delays it until the thing starts. Afterwards chats keep
-  /// the same 20-minute quiet as after a reminder.
+  /// D48: a heads-up before an event, dose or alarm, once, when the phone is
+  /// free and nothing is on screen. Unlike a chat it ignores the chat switch
+  /// and the tone, and it cuts in while a reminder only waits on its snooze.
+  /// A busy phone delays it until the thing starts. Afterwards chats keep the
+  /// same 20-minute quiet as after a reminder.
   Future<void> _offerHeadsUp(SuppressionReason? reason) async {
-    if (reason != null ||
-        _machine.state != OjoState.idle ||
-        _machine.current != null ||
-        _line.isNotEmpty) {
-      return;
-    }
+    if (reason != null) return;
+    final snoozed = _machine.state == OjoState.snoozed;
+    final idle =
+        _machine.state == OjoState.idle &&
+        _machine.current == null &&
+        _line.isEmpty;
+    if (!snoozed && !idle) return;
     final now = _clock.now();
     for (final headsUp in await _headsUps.openAt(now)) {
       if (!_saidHeadsUps.add(headsUp.key)) continue;
       _keepChatsQuiet(now);
-      await _showChat(headsUpChat(headsUp, now));
+      final nudge = _chatNudge(headsUpChat(headsUp, now));
+      await _perform(
+        snoozed ? _machine.cutIn(nudge) : _machine.nudgeDue(nudge, null),
+      );
       return;
     }
   }
@@ -242,16 +247,16 @@ class OjoBrain {
     return counts;
   }
 
-  Future<void> _showChat(OjoChat chat) async {
-    // No instance id: a chat is never stored (AC1).
-    final nudge = OjoNudge(
-      reminderId: 0,
-      kind: ReminderKind.custom,
-      title: chat.text,
-      chat: chat,
-    );
-    await _perform(_machine.nudgeDue(nudge, null));
-  }
+  Future<void> _showChat(OjoChat chat) =>
+      _perform(_machine.nudgeDue(_chatNudge(chat), null));
+
+  /// No instance id: a chat is never stored (AC1).
+  static OjoNudge _chatNudge(OjoChat chat) => OjoNudge(
+    reminderId: 0,
+    kind: ReminderKind.custom,
+    title: chat.text,
+    chat: chat,
+  );
 
   /// AC3: about 2 h (Sometimes) or 45 min (Often), jittered by ±25 %.
   Duration _chatGap() {

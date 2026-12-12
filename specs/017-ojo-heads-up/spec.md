@@ -21,7 +21,9 @@ calm spots (no walk, run or trip).
 
 ## Rules
 1. Shown only when the phone is free (no game, call, DND, fullscreen video or quiet app) and no other
-   bubble is up or waiting. A busy phone delays it; once the thing starts it is dropped.
+   bubble is up. A busy phone delays it; once the thing starts it is dropped.
+   It cuts in while a reminder only waits on its snooze; the reminder comes back as before
+   (`OjoStateMachine.cutIn`).
 2. Not affected by the chat switch or the minimal tone: it is information, not a chat.
 3. Said once per occurrence (kept in memory: a restart of the background service can repeat one
    that is still open).
