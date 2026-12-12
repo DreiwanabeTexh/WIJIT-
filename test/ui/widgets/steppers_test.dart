@@ -124,6 +124,7 @@ void main() {
       );
       await tester.tap(find.bySemanticsLabel('5 min. Change'));
       await tester.pumpAndSettle();
+      expect(find.text('How many minutes?'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '25');
       await tester.tap(find.text('Set'));
       await tester.pumpAndSettle();

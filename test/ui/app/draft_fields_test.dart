@@ -116,6 +116,11 @@ void main() {
       final event = EditDraft.blank(WjType.event);
       await show(event);
       expect(find.text('OJO GIVES A HEADS-UP'), findsOneWidget);
+      expect(
+        find.text('STARTS AT'),
+        findsOneWidget,
+        reason: "an event's time is when it starts, not a reminder time",
+      );
       await tester.tap(find.text('30 min before'));
       await tester.pump();
       expect(event.headsUpMinutes, 30);

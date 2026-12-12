@@ -1079,7 +1079,7 @@ class _NumberDialogState extends State<_NumberDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('How many ${widget.unit}?'),
+    title: Text('How many ${widget.unit == 'min' ? 'minutes' : widget.unit}?'),
     content: TextField(
       controller: _text,
       autofocus: true,

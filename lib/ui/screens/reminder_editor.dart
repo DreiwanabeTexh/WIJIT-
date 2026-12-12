@@ -108,7 +108,11 @@ class TimingFields extends StatelessWidget {
         if (d.type != WjType.birthday) ...[
           SectionLabel(d.type == WjType.bedtime ? 'Bedtime' : 'Time'),
           TimeStepper(
-            label: d.type == WjType.bedtime ? 'Wind down at' : 'Remind me at',
+            label: switch (d.type) {
+              WjType.bedtime => 'Wind down at',
+              WjType.event => 'Starts at',
+              _ => 'Remind me at',
+            },
             value: d.time,
             step: 5,
             onChanged: (v) {
