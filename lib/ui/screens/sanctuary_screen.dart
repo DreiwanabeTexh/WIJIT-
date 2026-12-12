@@ -11,6 +11,7 @@ import '../app/format.dart';
 import '../app/reminder_types.dart';
 import '../app/today.dart';
 import '../theme/wj_theme.dart';
+import '../widgets/emote_burst.dart';
 import '../widgets/ojo.dart';
 import '../widgets/ojo_puppet.dart';
 import '../widgets/ojo_puppet_motion.dart';
@@ -55,21 +56,24 @@ final _greet = <TimeOfDayPart, (String, String, OjoPose)>{
 };
 
 /// One reaction per tap on the Home OJO, in Dev 2's Taglish (D37 in
-/// docs/roles/dev2-notes.md), each 40 characters or fewer.
-const _reactions = [
-  (OjoPose.wave, 'Hi hi! Boop received! 👋'),
-  (OjoPose.curious, 'Ooh, ano gagawin natin? 👀'),
-  (OjoPose.talk, 'Psst! Sip ka muna ng tubig? 💦'),
-  (OjoPose.shh, 'Shh... I peek lang pag tahimik.'),
-  (OjoPose.neutral, 'Andito lang ako, bes. 💛'),
-  (OjoPose.sleep, 'Zzz... huh? Gising na ako! 😴'),
+/// docs/roles/dev2-notes.md), each 40 characters or fewer. The third part is
+/// the emote he pops beside his hand (an `EmoteBurst` name), if any.
+const _reactions = <(OjoPose, String, String?)>[
+  (OjoPose.wave, 'Boop! Hello, gerl! 👋', 'sparkles'),
+  (OjoPose.curious, 'Ooh, may chika ka ba? 👀', null),
+  (OjoPose.talk, 'Psst! Kape na naman? Tubig! 💦', null),
+  (OjoPose.shh, 'Shh... nagtatago tayo sa bashers. 🥷', null),
+  (OjoPose.neutral, 'Always here for you, bes. 💛', 'heart'),
+  (OjoPose.sleep, 'Zzz... five more minutes, please. 😴', null),
 ];
 
-/// What OJO says when he is poked too fast (D37): playful, never a guilt trip.
+/// What OJO says when he is poked too fast (D37, D40): playful, never a guilt trip.
 const _pokedLines = [
-  'Hoy! Ticklish ako! 😤',
-  'Hmph. Gentle pokes lang po.',
-  'Okay okay, gising na ako! 😾',
+  'Hoy! Hindi ako stress ball! 😤',
+  'Hmph! Gentle taps lang po, baby.',
+  'Sige, poke pa. Gising na ako! 😾',
+  'Hala, personal space please! 🙈',
+  'Stawp poking! Nakikiliti ako, hihi 🤭',
 ];
 
 /// Taps closer together than this count as one burst of poking.
@@ -164,6 +168,8 @@ class _HeroState extends State<_Hero> {
     final line = _grumpy
         ? _pokedLines[(_grumps - 1) % _pokedLines.length]
         : r?.$2 ?? g.$2;
+    // Grumpy pokes get no emote.
+    final emote = _grumpy ? null : r?.$3;
     final day = _weekdays[now.weekday - 1];
     final label = part == TimeOfDayPart.night
         ? 'Late $day'
@@ -305,6 +311,14 @@ class _HeroState extends State<_Hero> {
                     ),
                   ),
                 ),
+                // His emote pops up by his hand (the left edge of his
+                // figure), above the words' bubble row; it never takes taps.
+                if (emote != null)
+                  Positioned(
+                    right: 12 + figure - 24,
+                    bottom: size * .3,
+                    child: EmoteBurstPlayer(emote: emote, playKey: _taps),
+                  ),
               ],
             ),
           );
@@ -599,7 +613,7 @@ class _Today extends StatelessWidget {
     }
 
     final done = items.where(isDone).length;
-    final nextIdx = items.indexWhere((t) => !isDone(t));
+    final nextIdx = upNextIndex(items, now, isDone);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(

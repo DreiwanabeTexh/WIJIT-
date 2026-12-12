@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../data/features/heads_up_feed.dart';
 import '../data/wijit_data.dart';
 import '../domain/clock.dart';
 import '../domain/ojo_brain.dart';
@@ -30,6 +31,12 @@ OjoBrain buildOjoBrain({
   settings: data.settings,
   clock: clock,
   userSettings: userSettings ?? StoredNudgeSettings(),
+  // D48: heads-ups before events, doses and alarms.
+  headsUps: HeadsUpFeed(
+    reminders: data.reminders,
+    meds: data.meds,
+    events: data.events,
+  ),
 );
 
 /// Runs the brain while background mode is on: `start()` once, one check right

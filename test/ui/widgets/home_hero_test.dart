@@ -11,6 +11,7 @@ import 'package:wijit/platform/fake_alarm_scheduler.dart';
 import 'package:wijit/platform/fake_context_gate.dart';
 import 'package:wijit/platform/fake_installed_apps.dart';
 import 'package:wijit/ui/app/ui_prefs.dart';
+import 'package:wijit/ui/widgets/emote_burst.dart';
 import 'package:wijit/ui/widgets/ojo.dart';
 import 'package:wijit/ui/widgets/ojo_puppet.dart';
 import 'package:wijit/ui/widgets/ojo_puppet_motion.dart';
@@ -221,6 +222,60 @@ void main() {
     });
   });
 
+  group('emotes on tap reactions', () {
+    Finder burst() => find.byType(EmoteBurst);
+
+    testWidgets('Boop pops sparkles, Andito pops a heart, the rest none', (
+      tester,
+    ) async {
+      await pumpHome(tester, DateTime(2026, 12, 8, 14, 5));
+      expect(burst(), findsNothing, reason: 'nothing before a tap');
+      final expected = {1: 'sparkles', 5: 'heart'};
+      for (var tap = 1; tap <= 6; tap++) {
+        await tester.tap(heroOjo().first);
+        await tester.pump(const Duration(milliseconds: 400));
+        final emote = expected[tap];
+        if (emote == null) {
+          expect(burst(), findsNothing, reason: 'tap $tap');
+        } else {
+          expect(burst(), findsOneWidget, reason: 'tap $tap');
+          expect(tester.widget<EmoteBurst>(burst()).emote, emote);
+        }
+        await _settle(tester, 20);
+      }
+    });
+
+    testWidgets('a grumpy poke has no emote', (tester) async {
+      await pumpHome(tester, DateTime(2026, 12, 8, 14, 5));
+      for (var i = 0; i < 5; i++) {
+        await tester.tap(heroOjo().first);
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      expect(find.textContaining('Hindi ako stress ball'), findsOneWidget);
+      expect(burst(), findsNothing);
+      await _settle(tester, 40);
+    });
+
+    testWidgets('the burst plays out and goes', (tester) async {
+      await pumpHome(tester, DateTime(2026, 12, 8, 14, 5));
+      await tester.tap(heroOjo().first);
+      await tester.pump(const Duration(milliseconds: 400));
+      final opacity = tester
+          .widgetList<Opacity>(
+            find.descendant(of: burst(), matching: find.byType(Opacity)),
+          )
+          .first;
+      expect(opacity.opacity, greaterThan(0));
+      await _settle(tester, 20);
+      final after = tester
+          .widgetList<Opacity>(
+            find.descendant(of: burst(), matching: find.byType(Opacity)),
+          )
+          .first;
+      expect(after.opacity, 0);
+    });
+  });
+
   group('poking OJO', () {
     testWidgets('five quick pokes make him grumpy for a moment', (
       tester,
@@ -231,7 +286,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 150));
       }
       expect(tester.widget<OjoPuppet>(heroOjo().first).face, PuppetFace.grumpy);
-      expect(find.textContaining('Ticklish ako'), findsOneWidget);
+      expect(find.textContaining('Hindi ako stress ball'), findsOneWidget);
       await _settle(tester, 40);
       expect(tester.widget<OjoPuppet>(heroOjo().first).face, isNull);
     });

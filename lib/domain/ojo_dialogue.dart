@@ -3,12 +3,16 @@ import 'dart:math';
 import '../data/models/reminder.dart';
 import '../platform/nudge_settings.dart';
 import '../platform/overlay_request.dart';
+import 'ojo_chat.dart';
+import 'ojo_stage.dart';
 import 'ojo_state_machine.dart';
 
 /// Picks what OJO says (spec 003, checkpoint 4). Lines are Dev 2's own
 /// (`docs/roles/dev2-ojo-lines.md`, D19): change them there and here together.
 class OjoDialogue {
-  OjoDialogue(this._random);
+  OjoDialogue(this._random) : _stages = StagePicker(_random);
+
+  final StagePicker _stages;
 
   /// Injected so tests can use a fixed seed (constitution II).
   final Random _random;
@@ -16,11 +20,21 @@ class OjoDialogue {
   /// The last line shown per type, so it is not shown twice in a row (D2).
   final _lastLine = <ReminderKind, String>{};
 
+  /// Lines said since the type's pool last ran out: each line once before any
+  /// repeats, like a shuffled deck (the "too repetitive" day test).
+  final _said = <ReminderKind, Set<String>>{};
+
   /// Bedtime is always calm (D5), so it uses the same lines by day and at night.
   static const _bedtime = [
     'Sleepy yet? Tulog na tayo bes. 😴',
     'Good job today, rest ka na baby ❤️',
     'Screens off soon? Sweet dreams. 🌝',
+    'Go to sleep, little mockingjay. 🐦',
+    'Puyat is not the way, bes. 😴',
+    'Kahit si Spider-Man natutulog, teh. 🕷️',
+    'Matulog ka na, hindi ka si Batman. 🦇',
+    'Hi gerl. Pikit na, seryoso pls. 🥺',
+    'Sleep or ma-evict ka sa bahay ni Kuya! 🏠',
   ];
 
   static const dayLines = <ReminderKind, List<String>>{
@@ -29,12 +43,26 @@ class OjoDialogue {
       'Sip sip, hooray! Drink up? 🌊',
       'Your body says: water, please! 💦',
       "Cup's ready! Sip with me? 🥤",
+      'Even Thanos needs a water break. 💜',
+      'Snow lands on top. Drink water. ❄️',
+      'Tubig muna, hindi puro iced coffee! ☕',
+      'Tubig check! Stay fresh, bes! 💦',
+      'Sabi ng baso mo, inom ka na raw, bes. 🥛',
+      'Pantropiko oh, drink a bit naman oh ☀️',
+      'Tubig muna bago mag-relapse, hey! 💧',
     ],
     ReminderKind.stretch: [
       'Stretch break! Up up up!',
       'Shake it out, gerl 💃',
       'Wiggle time! Quick stretch?',
       'Hi hi! Wave those arms up! 👋',
+      'I volunteer as stretch tribute! ✌️',
+      'Hulk stretch! Unfold that spine! 💚',
+      "Stand up, 'wag puro shrimp posture! 🦐",
+      'Posture check! Hindi ka letter C. 🧍',
+      'Tala, tala, tala! Stretch arms up! ⭐',
+      'Gento, gento, mag-stretch! 💪',
+      'Stretch ka muna like Dingdong Dantes 🕺',
     ],
     ReminderKind.bedtime: _bedtime,
     ReminderKind.screenTime: [
@@ -42,6 +70,11 @@ class OjoDialogue {
       'Eyes up! Phone down! 👁️👁️',
       "You've been scrolling a while!",
       "I'll hold the phone. Break ka muna!",
+      'I can do this all day... ikaw, hindi! 📱',
+      'Your eyes are begging for mercy na. 👁️',
+      "Tama na scroll, 'di siya magcha-chat. 📵",
+      'Time to recharge your batteries! 🔋',
+      'Eyes up! Look at something green! 🌿',
     ],
   };
 
@@ -63,6 +96,8 @@ class OjoDialogue {
       'Sabi ni lolo: tingin ka sa malayo.',
       "Eyes can't lie baby, rest mo muna 'yan.",
       "I'll hold the phone. Sleep na? 📱",
+      'Doomscrolling at this hour? Jail. 🚔',
+      'Rest those pretty eyes muna! 👀',
     ],
   };
 
@@ -94,11 +129,14 @@ class OjoDialogue {
       'Good game! Now, some water?',
       "You're back! Grab a drink?",
       "GG! Here's your cup. 🥤",
+      'Welcome back! Isang shot ng tubig! 🥤',
     ],
     ReminderKind.stretch: [
       'Welcome back! Stretch it out?',
       'Nice one! Time to stretch?',
       "You're back! Stand up a bit?",
+      'Nice game! Un-shrimp your back! 🦐',
+      'Victory! Now stand and stretch! 🏆',
     ],
     ReminderKind.bedtime: [
       'Welcome back. Pikit na please! 🥺',
@@ -108,6 +146,18 @@ class OjoDialogue {
 
   /// The minimal tone's short lines, used by day, at night and for welcome
   /// back (D26). AI draft in `dev2-ojo-lines.md`, Dev 2 to edit.
+  /// Stretch while lying down (spec 016, D45): moves you can do in bed, in
+  /// place of the posture lines. AI draft, Dev 2 to edit.
+  static const lyingLines = <ReminderKind, List<String>>{
+    ReminderKind.stretch: [
+      'Nakahiga? Flex your toes 10 times! 🦶',
+      'Comfy? Roll your ankles a little. 🛌',
+      'Arms up high, then relax. Ahh~ 🙆',
+      'Hug your knees, then let go. 🤗',
+      'Phone down a sec, rest your neck. 🛌',
+    ],
+  };
+
   static const minimalLines = <ReminderKind, List<String>>{
     ReminderKind.water: ['Water time.', 'Drink some water.'],
     ReminderKind.stretch: ['Stand and stretch.', 'Stretch break.'],
@@ -129,13 +179,37 @@ class OjoDialogue {
     NudgeTone tone = NudgeTone.cheerful,
     String? pose,
     bool retry = false,
+    SpotsMode spots = SpotsMode.corner,
+    bool lyingDown = false,
   }) {
-    return OverlayRequest(
+    // Corner-only keeps the old request, with no stage (spec 015 AC1, AC4).
+    final mix = spots == SpotsMode.mix;
+    // A chat has its own looks (spec 014 AC6); there are no chats at night.
+    final chat = nudge.chat;
+    if (chat != null) {
+      final bubble = chatBubble(chat, corner);
+      if (!mix) return bubble;
+      return bubble.copyWith(
+        stage: _stages.pick(
+          chat: true,
+          // A heads-up stays put like a joke: no walking by (D48).
+          needsTap: chat.punchline != null || chat.kind == ChatKind.headsUp,
+          mode: spots,
+          now: now,
+        ),
+      );
+    }
+    final request = OverlayRequest(
       pose: _pose(nudge, now, pose),
-      text: _line(nudge, now, tone, retry),
+      text: _line(nudge, now, tone, retry, lyingDown),
       actionLabel: tapMeansDone(nudge.kind) ? 'On it!' : 'In a bit',
       corner: corner,
       prop: props[nudge.kind],
+    );
+    if (!mix) return request;
+    final calm = retry || nudge.welcomeBack || isNight(now);
+    return request.copyWith(
+      stage: _stages.pick(chat: false, calm: calm, mode: spots, now: now),
     );
   }
 
@@ -162,25 +236,50 @@ class OjoDialogue {
     return _dayPoses[nudge.kind] ?? 'peek';
   }
 
-  String _line(OjoNudge nudge, DateTime now, NudgeTone tone, bool retry) {
+  String _line(
+    OjoNudge nudge,
+    DateTime now,
+    NudgeTone tone,
+    bool retry,
+    bool lyingDown,
+  ) {
     final mine = nudge.message.trim();
     if (nudge.kind == ReminderKind.custom) {
       return mine.isEmpty ? nudge.title : mine;
     }
-    final pool = _pools(nudge, now, tone, retry)[nudge.kind]!;
+    final lying =
+        lyingDown &&
+        tone != NudgeTone.minimal &&
+        lyingLines.containsKey(nudge.kind);
+    final pool = lying
+        ? lyingLines[nudge.kind]!
+        : _pools(nudge, now, tone, retry)[nudge.kind]!;
     // The user's line joins the pool by day in cheerful and chill (D32).
     final mixIn =
         mine.isNotEmpty &&
         tone != NudgeTone.minimal &&
         !retry &&
         !nudge.welcomeBack &&
+        !lying &&
         !isNight(now);
     final last = _lastLine[nudge.kind];
-    final choices = [
-      for (final line in {...pool, if (mixIn) mine})
-        if (line != last) line,
+    final all = {...pool, if (mixIn) mine};
+    final said = _said.putIfAbsent(nudge.kind, () => {});
+    var choices = [
+      for (final line in all)
+        if (line != last && !said.contains(line)) line,
     ];
-    return _lastLine[nudge.kind] = choices[_random.nextInt(choices.length)];
+    if (choices.isEmpty) {
+      said.clear(); // the deck ran out: shuffle it again
+      choices = [
+        for (final line in all)
+          if (line != last) line,
+      ];
+    }
+    if (choices.isEmpty) choices = [...all];
+    final line = choices[_random.nextInt(choices.length)];
+    said.add(line);
+    return _lastLine[nudge.kind] = line;
   }
 
   /// Minimal is short everywhere (D26); the retry says "no rush" (D34); chill

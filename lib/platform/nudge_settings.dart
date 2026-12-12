@@ -9,6 +9,12 @@ library;
 /// OJO's voice, picked in Settings > OJO & peek (selects a line pool, D2).
 enum NudgeTone { cheerful, chill, minimal }
 
+/// How often OJO drops in with a chat between reminders (spec 014).
+enum ChatFrequency { off, sometimes, often }
+
+/// Where OJO may show up (spec 015): only the corner, or a mix of spots and moves.
+enum SpotsMode { corner, mix }
+
 /// A soft reminder's active hours, in minutes after midnight. The start is
 /// inside, the end is not. A window may pass midnight (22:00 to 06:00); the
 /// same start and end means all day.
@@ -38,6 +44,10 @@ class ActiveHours {
   String toString() => 'ActiveHours($startMinute, $endMinute)';
 }
 
+/// The hours the app shows for a repeating reminder with none saved (9:00 to
+/// 21:00). The brain applies the same, so what the user sees is what happens.
+const defaultActiveHours = ActiveHours(9 * 60, 21 * 60);
+
 /// What the user chose. Use the `suppresses*` and [quietAppsActive] getters:
 /// they already apply the Gaming Gate master switch (off = never suppress).
 class NudgeSettings {
@@ -50,6 +60,9 @@ class NudgeSettings {
     required this.tone,
     this.activeHours = const {},
     this.poses = const {},
+    this.chats = ChatFrequency.sometimes,
+    this.spots = SpotsMode.mix,
+    this.name,
   });
 
   /// The app's defaults (also used when the file is missing or unreadable).
@@ -61,7 +74,10 @@ class NudgeSettings {
       suppressWhenDnd = true,
       tone = NudgeTone.cheerful,
       activeHours = const {},
-      poses = const {};
+      poses = const {},
+      chats = ChatFrequency.sometimes,
+      spots = SpotsMode.mix,
+      name = null;
 
   /// Master switch in Quiet Apps.
   final bool gamingGate;
@@ -74,11 +90,21 @@ class NudgeSettings {
 
   final NudgeTone tone;
 
-  /// By reminder id. Missing means no limit.
+  /// By reminder id. Missing means [defaultActiveHours] for a repeating
+  /// reminder and no limit for a timed one (see the brain's `_hoursFor`).
   final Map<int, ActiveHours> activeHours;
 
   /// Overlay pose key (`idle`, `peek`, `happy`, `sleepy`...) by reminder id.
   final Map<int, String> poses;
+
+  /// How often OJO chats between reminders (spec 014).
+  final ChatFrequency chats;
+
+  /// Where OJO may show up (spec 015).
+  final SpotsMode spots;
+
+  /// The profile name, for OJO's named chats (D46). Stays on the phone.
+  final String? name;
 
   bool get suppressesGames => gamingGate && suppressWhenGaming;
   bool get suppressesVideo => gamingGate && suppressWhenVideo;
@@ -101,7 +127,10 @@ class NudgeSettings {
       other.suppressWhenDnd == suppressWhenDnd &&
       other.tone == tone &&
       _mapEq(other.activeHours, activeHours) &&
-      _mapEq(other.poses, poses);
+      _mapEq(other.poses, poses) &&
+      other.chats == chats &&
+      other.spots == spots &&
+      other.name == name;
 
   @override
   int get hashCode => Object.hash(
@@ -117,6 +146,9 @@ class NudgeSettings {
     Object.hashAllUnordered(
       poses.entries.map((e) => Object.hash(e.key, e.value)),
     ),
+    chats,
+    spots,
+    name,
   );
 
   static bool _mapEq<K, V>(Map<K, V> a, Map<K, V> b) =>
@@ -126,7 +158,8 @@ class NudgeSettings {
   String toString() =>
       'NudgeSettings(gate: $gamingGate, game: $suppressWhenGaming, '
       'video: $suppressWhenVideo, call: $suppressWhenCall, dnd: $suppressWhenDnd, '
-      'tone: ${tone.name}, activeHours: $activeHours, poses: $poses)';
+      'tone: ${tone.name}, activeHours: $activeHours, poses: $poses, '
+      'chats: ${chats.name}, spots: ${spots.name}, name: $name)';
 }
 
 /// Where the brain gets the settings. Tests use [FixedNudgeSettings].
@@ -186,5 +219,14 @@ NudgeSettings nudgeSettingsFromJson(Map<String, Object?> json) {
         d.tone,
     activeHours: hours,
     poses: poses,
+    chats:
+        ChatFrequency.values
+            .where((c) => c.name == json['chats'])
+            .firstOrNull ??
+        d.chats,
+    spots:
+        SpotsMode.values.where((m) => m.name == json['spots']).firstOrNull ??
+        d.spots,
+    name: json['profileName'] is String ? json['profileName'] as String : null,
   );
 }

@@ -609,6 +609,87 @@ void main() {
       },
     );
 
+    testWidgets('Try a chat shows one real chat bubble', (tester) async {
+      gate.hasOverlay = true;
+      await pumpApp(tester);
+      await openSettings(tester, 'OJO & peek');
+      expect(find.text('OJO chats'), findsOneWidget);
+      await tapText(tester, 'Try a chat');
+      expect(gate.shownRequests, hasLength(1));
+      expect(gate.shownRequests.single.text, isNotEmpty);
+      expect(gate.shownRequests.single.actionLabel, isNotEmpty);
+      await finish(tester);
+    });
+
+    testWidgets('Try a chat without the permission explains instead', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await openSettings(tester, 'OJO & peek');
+      await tapText(tester, 'Try a chat');
+      expect(gate.shownRequests, isEmpty);
+      expect(find.textContaining('Display over other apps'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('the OJO chats choice is saved in ui_prefs', (tester) async {
+      final store = await pumpApp(tester);
+      await openSettings(tester, 'OJO & peek');
+      await tapText(tester, 'Often');
+      await tester.pump(const Duration(seconds: 1));
+      expect(store.data['chats'], 'often');
+      await tapText(tester, 'Off');
+      await tester.pump(const Duration(seconds: 1));
+      expect(store.data['chats'], 'off');
+      await finish(tester);
+    });
+
+    testWidgets('each Try a move chip shows a chat bubble in that stage', (
+      tester,
+    ) async {
+      gate.hasOverlay = true;
+      await pumpApp(tester);
+      await openSettings(tester, 'OJO & peek');
+      const chips = {
+        'Edge': 'edge',
+        'Top': 'top',
+        'Bottom': 'bottom',
+        'Sneaky': 'sneak',
+        'Walk': 'walk',
+        'Run': 'run',
+        'Trip': 'trip',
+      };
+      for (final e in chips.entries) {
+        await tapText(tester, e.key);
+        expect(gate.shownRequests.last.stage, e.value);
+      }
+      expect(gate.shownRequests, hasLength(chips.length));
+      await finish(tester);
+    });
+
+    testWidgets('Try a move without the permission explains instead', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await openSettings(tester, 'OJO & peek');
+      await tapText(tester, 'Run');
+      expect(gate.shownRequests, isEmpty);
+      expect(find.textContaining('Display over other apps'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('the Peek spots choice is saved in ui_prefs', (tester) async {
+      final store = await pumpApp(tester);
+      await openSettings(tester, 'OJO & peek');
+      await tapText(tester, 'Corner only');
+      await tester.pump(const Duration(seconds: 1));
+      expect(store.data['spots'], 'corner');
+      await tapText(tester, 'Mix it up');
+      await tester.pump(const Duration(seconds: 1));
+      expect(store.data['spots'], 'mix');
+      await finish(tester);
+    });
+
     testWidgets('background mode is opt-in, and a failure leaves it off', (
       tester,
     ) async {

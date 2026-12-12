@@ -108,13 +108,41 @@ class TimingFields extends StatelessWidget {
         if (d.type != WjType.birthday) ...[
           SectionLabel(d.type == WjType.bedtime ? 'Bedtime' : 'Time'),
           TimeStepper(
-            label: d.type == WjType.bedtime ? 'Wind down at' : 'Remind me at',
+            label: switch (d.type) {
+              WjType.bedtime => 'Wind down at',
+              WjType.event => 'Starts at',
+              _ => 'Remind me at',
+            },
             value: d.time,
             step: 5,
             onChanged: (v) {
               d.time = v;
               onChanged();
             },
+          ),
+        ],
+        if (d.type == WjType.event) ...[
+          const SectionLabel('OJO gives a heads-up'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (label, minutes) in const [
+                ('15 min before', 15),
+                ('30 min before', 30),
+                ('1 h before', 60),
+                ('2 h before', 120),
+                ('Off', 0),
+              ])
+                WjChip(
+                  label: label,
+                  selected: d.headsUpMinutes == minutes,
+                  onTap: () {
+                    d.headsUpMinutes = minutes;
+                    onChanged();
+                  },
+                ),
+            ],
           ),
         ],
         if (d.hasDays) ...[
@@ -193,6 +221,37 @@ class TimingFields extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The dose for a medicine ("500 mg", "1 tablet"). Optional; OJO says it in
+/// the heads-up before the dose.
+class DosageField extends StatefulWidget {
+  const DosageField({super.key, required this.d});
+  final EditDraft d;
+
+  @override
+  State<DosageField> createState() => _DosageFieldState();
+}
+
+class _DosageFieldState extends State<DosageField> {
+  late final _text = TextEditingController(text: widget.d.dosage);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: WjTextField(
+      label: 'Dosage (optional)',
+      controller: _text,
+      hint: '500 mg, 1 tablet',
+      onChanged: (v) => widget.d.dosage = v,
+    ),
+  );
 }
 
 /// What OJO says + OJO pose (the design's `MessageFields`).
@@ -552,6 +611,7 @@ class _EditBodyState extends State<_EditBody> {
             hint: 'What is it for?',
             onChanged: (v) => d.title = v,
           ),
+          if (d.type == WjType.meds) DosageField(d: d),
         ],
         TimingFields(d: d, onChanged: changed),
         if (d.hasMessage) MessageFields(d: d, onChanged: changed),

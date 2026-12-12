@@ -136,17 +136,24 @@ DateTime? _latestOccurrence(Reminder reminder, DateTime now) {
 /// Morning end of the pause (D18).
 const _morningMinutes = 6 * 60;
 
-/// D21: an interval nudge due from bedtime until 06:00 waits for 06:00.
-/// With no bedtime reminder there is no pause.
+/// How long before bedtime water and stretch stop: the wind-down (D44).
+const _windDownMinutes = 60;
+
+/// D21 + D44: an interval nudge due from an hour before bedtime until 06:00
+/// waits for 06:00. With no bedtime reminder there is no pause.
 DateTime _afterPause(DateTime due, int? bedtimeMinutes) {
   if (bedtimeMinutes == null) return due;
+  final start = (bedtimeMinutes - _windDownMinutes) % (24 * 60);
+  // A morning bedtime (06:00 to noon, someone who sleeps by day) would pause
+  // nearly the whole day; it pauses nothing instead.
+  if (start >= _morningMinutes && start < 12 * 60) return due;
   final m = due.hour * 60 + due.minute;
   final beforeMorning = m < _morningMinutes;
-  // Usually the pause crosses midnight (23:00 -> 06:00); a bedtime after
-  // midnight (01:00) pauses only until 06:00 the same night.
-  final paused = bedtimeMinutes >= _morningMinutes
-      ? m >= bedtimeMinutes || beforeMorning
-      : m >= bedtimeMinutes && beforeMorning;
+  // Usually the pause crosses midnight (22:00 -> 06:00); one that starts
+  // after midnight (bedtime 01:00 -> 00:00) pauses only until 06:00.
+  final paused = start >= _morningMinutes
+      ? m >= start || beforeMorning
+      : m >= start && beforeMorning;
   if (!paused) return due;
   final morningDay = beforeMorning ? due.day : due.day + 1;
   return DateTime(due.year, due.month, morningDay, 6);

@@ -42,6 +42,9 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
     /** One bubble owner for the whole process (shared with the background service). */
     private val overlay = OverlayController.get(context)
 
+    /** One gravity reading per snapshot, for "is the user lying down?" (spec 016). */
+    private val gravity = GravityProbe(context)
+
     // Native -> Dart. Exactly one of these per bubble that ends by itself or by tap.
     private val overlayListener: (EndReason) -> Unit = { reason ->
         val name = when (reason) {
@@ -67,7 +70,7 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "snapshot" -> result.success(snapshot())
+            "snapshot" -> gravity.read { g -> result.success(snapshot(g)) }
             "hasOverlayPermission" -> result.success(hasOverlayPermission())
             "hasUsageAccess" -> result.success(hasUsageAccess())
             "hasNotificationPermission" -> result.success(hasNotificationPermission())
@@ -185,7 +188,7 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
         }
     }
 
-    private fun snapshot(): Map<String, Any?> {
+    private fun snapshot(gravity: List<Double>?): Map<String, Any?> {
         val pkg = foregroundPackage()
         return mapOf(
             "foregroundPackage" to pkg,
@@ -194,8 +197,17 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
             "isInCall" to isInCall(),
             "isDnd" to isDnd(),
             "screenOnSinceMs" to screenOnSince(),
+            "screenOnTodayMs" to screenOnToday(),
+            "gravity" to gravity,
+            "displayRotation" to displayRotation(),
         )
     }
+
+    /** Surface.ROTATION_0..270 as 0..3 (spec 016), or null. */
+    private fun displayRotation(): Int? = runCatching {
+        val dm = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        dm.getDisplay(Display.DEFAULT_DISPLAY).rotation
+    }.getOrNull()
 
     /** Start of the current unbroken phone use (D6). Needs usage access and Android 9+, else null. */
     private fun screenOnSince(): Long? = runCatching {
@@ -213,6 +225,30 @@ class ContextGateHandler(private val context: Context) : MethodChannel.MethodCal
             }
         }
         ScreenSession.since(list, pm.isInteractive)
+    }.getOrNull()
+
+    /** Phone use since local midnight (spec 014), in ms. Needs usage access and Android 9+, else null. */
+    private fun screenOnToday(): Long? = runCatching {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !hasUsageAccess()) return null
+        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val now = System.currentTimeMillis()
+        val startOfDay = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val events = usm.queryEvents(startOfDay, now)
+        val e = UsageEvents.Event()
+        val list = ArrayList<Pair<Int, Long>>()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(e)
+            if (e.eventType in ScreenSession.SCREEN_INTERACTIVE..ScreenSession.KEYGUARD_HIDDEN) {
+                list.add(e.eventType to e.timeStamp)
+            }
+        }
+        ScreenSession.todayTotal(list, startOfDay, now, pm.isInteractive)
     }.getOrNull()
 
     /** Latest app with a "resumed" event and no later "paused" event. Needs usage access, else null. */

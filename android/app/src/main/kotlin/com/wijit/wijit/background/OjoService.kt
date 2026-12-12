@@ -32,12 +32,14 @@ class OjoService : Service() {
     private var backgroundChannel: MethodChannel? = null
     private var dartReady = false
     private var pendingNudgeSeconds: Int? = null
+    private var pendingDemo: Map<String, String>? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         showNotification()
         running = true
+        instance = this
         ensureEngine()
         if (intent != null && intent.hasExtra(EXTRA_NUDGE_IN_SECONDS)) {
             val seconds = intent.getIntExtra(EXTRA_NUDGE_IN_SECONDS, 0)
@@ -66,6 +68,8 @@ class OjoService : Service() {
                     dartReady = true
                     pendingNudgeSeconds?.let { channel.invokeMethod("nudgeIn", it) }
                     pendingNudgeSeconds = null
+                    pendingDemo?.let { channel.invokeMethod("demo", it) }
+                    pendingDemo = null
                     result.success(null)
                 } else {
                     result.notImplemented()
@@ -85,6 +89,11 @@ class OjoService : Service() {
 
     private fun nudgeIn(seconds: Int) {
         if (dartReady) backgroundChannel?.invokeMethod("nudgeIn", seconds) else pendingNudgeSeconds = seconds
+    }
+
+    /** Video demos (exp build): hands the adb arguments to Dart, which builds the bubble. */
+    fun demo(args: Map<String, String>) {
+        if (dartReady) backgroundChannel?.invokeMethod("demo", args) else pendingDemo = args
     }
 
     private fun showNotification() {
@@ -120,6 +129,7 @@ class OjoService : Service() {
 
     override fun onDestroy() {
         running = false
+        if (instance === this) instance = null
         gate?.unregister() // only this engine's handler; the app screen's keeps working
         gate = null
         alarms?.unregister()
@@ -138,6 +148,11 @@ class OjoService : Service() {
 
         @Volatile
         var running = false
+            private set
+
+        /** The running service, for [DemoTriggerReceiver] (same process, main thread). */
+        @Volatile
+        var instance: OjoService? = null
             private set
 
         /** [demoNudgeInSeconds] is a development aid used only by tool/background_debug.dart. */

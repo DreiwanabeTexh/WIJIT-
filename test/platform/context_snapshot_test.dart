@@ -107,5 +107,57 @@ void main() {
         );
       });
     });
+    group('screenOnToday (spec 014: the screen-on total today)', () {
+      test('reads milliseconds as a Duration and round-trips', () {
+        final s = ContextSnapshot.fromMap({'screenOnTodayMs': 5400000});
+        expect(s.screenOnToday, const Duration(minutes: 90));
+        expect(ContextSnapshot.fromMap(s.toMap()), s);
+        expect(s, isNot(const ContextSnapshot.unavailable()));
+      });
+
+      test('is unknown when missing or malformed', () {
+        expect(ContextSnapshot.fromMap(const {}).screenOnToday, isNull);
+        expect(
+          ContextSnapshot.fromMap({'screenOnTodayMs': 'lots'}).screenOnToday,
+          isNull,
+        );
+        expect(const ContextSnapshot.unavailable().screenOnToday, isNull);
+      });
+    });
+    group('gravity and display rotation (spec 016: lying down)', () {
+      test('read from the map and round-trip', () {
+        final s = ContextSnapshot.fromMap({
+          'gravity': [0.5, -1.0, -9.6],
+          'displayRotation': 0,
+        });
+        expect(s.gravity, (x: 0.5, y: -1.0, z: -9.6));
+        expect(s.displayRotation, 0);
+        expect(ContextSnapshot.fromMap(s.toMap()), s);
+        expect(s, isNot(const ContextSnapshot.unavailable()));
+      });
+
+      test('ints are read as doubles', () {
+        final s = ContextSnapshot.fromMap({
+          'gravity': [0, 9, 3],
+        });
+        expect(s.gravity, (x: 0.0, y: 9.0, z: 3.0));
+      });
+
+      test('are unknown when missing or malformed', () {
+        expect(ContextSnapshot.fromMap(const {}).gravity, isNull);
+        expect(
+          ContextSnapshot.fromMap({
+            'gravity': [1.0, 2.0],
+          }).gravity,
+          isNull,
+        );
+        expect(ContextSnapshot.fromMap({'gravity': 'down'}).gravity, isNull);
+        expect(
+          ContextSnapshot.fromMap({'displayRotation': 7}).displayRotation,
+          isNull,
+        );
+        expect(const ContextSnapshot.unavailable().gravity, isNull);
+      });
+    });
   });
 }

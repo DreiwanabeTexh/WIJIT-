@@ -113,8 +113,7 @@ class WjDrawer extends StatelessWidget {
                     Navigator.pop(context);
                     final err = await app.testPeek(WjType.water);
                     app.showToast(
-                      err ??
-                          'OJO is peeking in. Switch to another app to see it.',
+                      err ?? 'OJO is peeking in now.',
                       err == null ? OjoPose.wave : OjoPose.curious,
                     );
                   },

@@ -1,6 +1,7 @@
 import '../../data/models/medication.dart';
 import '../../data/models/reminder.dart';
 import '../../data/models/schedule_event.dart';
+import '../../platform/nudge_settings.dart';
 import '../widgets/ojo.dart';
 import 'app_controller.dart';
 import 'format.dart';
@@ -20,12 +21,13 @@ class EditDraft {
     String? message,
     OjoPose? pose,
     this.intervalMinutes = 60,
-    this.start = 540,
-    this.end = 1260,
+    this.start = 9 * 60, // defaultActiveHours
+    this.end = 21 * 60,
     this.time = 840,
     Set<int>? days,
     DateTime? date,
     this.dosage = '',
+    this.headsUpMinutes = 60,
   }) : message = message ?? type.info.presets.first,
        pose = pose ?? type.info.pose,
        days = days ?? {},
@@ -43,6 +45,9 @@ class EditDraft {
   Set<int> days;
   DateTime date;
   String dosage;
+
+  /// Events: how long before it OJO gives a heads-up (0 = off).
+  int headsUpMinutes;
 
   /// The user picked "Custom" for the interval. Null = not chosen yet, so it
   /// follows whether the value matches a preset chip.
@@ -127,8 +132,8 @@ class EditDraft {
       message: r.message.isEmpty ? null : r.message,
       pose: extra.pose,
       intervalMinutes: r.intervalMinutes ?? 60,
-      start: extra.start ?? 540,
-      end: extra.end ?? 1260,
+      start: extra.start ?? defaultActiveHours.startMinute,
+      end: extra.end ?? defaultActiveHours.endMinute,
       time: r.timeOfDayMinutes ?? 420,
       days: Set.of(r.repeatDays),
     );
@@ -151,6 +156,7 @@ class EditDraft {
     enabled: e.enabled,
     time: e.eventDate.hour * 60 + e.eventDate.minute,
     date: e.eventDate,
+    headsUpMinutes: e.remindBeforeMinutes,
   );
 }
 
@@ -238,7 +244,7 @@ Future<String?> saveDraft(AppController app, EditDraft d) async {
         if (d.isNew) {
           await m.meds.addMedication(
             name: title,
-            dosage: d.dosage,
+            dosage: d.dosage.trim(),
             scheduleMinutesOfDay: [d.time],
             repeatDays: d.days,
           );
@@ -249,6 +255,7 @@ Future<String?> saveDraft(AppController app, EditDraft d) async {
           await m.meds.editMedication(
             old.copyWith(
               name: title,
+              dosage: d.dosage.trim(),
               scheduleMinutesOfDay: times,
               repeatDays: d.days,
               enabled: d.enabled,
@@ -274,6 +281,7 @@ Future<String?> saveDraft(AppController app, EditDraft d) async {
             isBirthday: birthday,
             isAllDay: birthday,
             recurYearly: birthday,
+            remindBeforeMinutes: d.headsUpMinutes,
           );
         } else {
           final old = m.events.events.firstWhere((x) => x.id == d.id);
@@ -281,6 +289,7 @@ Future<String?> saveDraft(AppController app, EditDraft d) async {
             old.copyWith(
               title: title,
               eventDate: at,
+              remindBeforeMinutes: d.headsUpMinutes,
               enabled: d.enabled,
               updatedAt: now,
             ),

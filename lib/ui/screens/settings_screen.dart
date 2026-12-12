@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../platform/nudge_settings.dart';
 import '../../platform/overlay_request.dart';
 import '../app/app_controller.dart';
 import '../app/reminder_types.dart';
+import '../app/sample_data.dart';
 import '../onboarding/permission_view_model.dart';
 import '../theme/wj_theme.dart';
 import '../widgets/ojo.dart';
@@ -256,7 +258,7 @@ class _PeekSection extends StatelessWidget {
               onPressed: () async {
                 final err = await app.testPeek(WjType.water);
                 app.showToast(
-                  err ?? 'OJO is peeking in. Switch to another app to see it.',
+                  err ?? 'OJO is peeking in now.',
                   err == null ? OjoPose.wave : OjoPose.curious,
                 );
               },
@@ -468,6 +470,102 @@ class _PersonalitySection extends StatelessWidget {
                 (OjoTone.minimal, 'Minimal'),
               ],
               onChanged: (v) => app.prefs.update((p) => p.tone = v),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'OJO chats',
+                        style: WjText.label.copyWith(
+                          fontSize: 16,
+                          color: c.ink,
+                        ),
+                      ),
+                      Text(
+                        'Little jokes and check-ins between reminders.',
+                        style: WjText.caption.copyWith(color: c.ink2),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            WjSegmented<ChatFrequency>(
+              value: app.prefs.chats,
+              options: const [
+                (ChatFrequency.off, 'Off'),
+                (ChatFrequency.sometimes, 'Sometimes'),
+                (ChatFrequency.often, 'Often'),
+              ],
+              onChanged: (v) => app.prefs.update((p) => p.chats = v),
+            ),
+            const SizedBox(height: 12),
+            WjButton(
+              label: 'Try a chat',
+              icon: LucideIcons.messageCircle,
+              full: true,
+              variant: WjButtonVariant.secondary,
+              onPressed: () async {
+                final err = await app.testChat();
+                app.showToast(
+                  err ?? 'OJO is peeking in now.',
+                  err == null ? OjoPose.wave : OjoPose.curious,
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Peek spots',
+              style: WjText.label.copyWith(fontSize: 16, color: c.ink),
+            ),
+            Text(
+              'Where OJO shows up: just the corner, or all over.',
+              style: WjText.caption.copyWith(color: c.ink2),
+            ),
+            const SizedBox(height: 12),
+            WjSegmented<SpotsMode>(
+              value: app.prefs.spots,
+              options: const [
+                (SpotsMode.corner, 'Corner only'),
+                (SpotsMode.mix, 'Mix it up'),
+              ],
+              onChanged: (v) => app.prefs.update((p) => p.spots = v),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Try a move',
+              style: WjText.label.copyWith(fontSize: 16, color: c.ink),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (label, stage) in const [
+                  ('Edge', 'edge'),
+                  ('Top', 'top'),
+                  ('Bottom', 'bottom'),
+                  ('Sneaky', 'sneak'),
+                  ('Walk', 'walk'),
+                  ('Run', 'run'),
+                  ('Trip', 'trip'),
+                ])
+                  WjChip(
+                    label: label,
+                    onTap: () async {
+                      final err = await app.testMove(stage);
+                      app.showToast(
+                        err ?? 'OJO is on the move now.',
+                        err == null ? OjoPose.wave : OjoPose.curious,
+                      );
+                    },
+                  ),
+              ],
             ),
             const SizedBox(height: 16),
             Row(
@@ -931,6 +1029,24 @@ class _GeneralSection extends StatelessWidget {
                     size: 20,
                     color: c.ink3,
                   ),
+                ),
+                WjListTile(
+                  leading: const IconBadge(
+                    icon: LucideIcons.sparkles,
+                    size: 40,
+                  ),
+                  title: 'Fill with sample data',
+                  subtitle: 'Meds, alarms, notes and events for a demo',
+                  onTap: () async {
+                    final added = await fillSampleData(app, DateTime.now());
+                    app.showToast(
+                      added == 0
+                          ? 'The samples are already here.'
+                          : 'Added $added samples. Look around!',
+                      OjoPose.wave,
+                    );
+                  },
+                  trailing: Icon(LucideIcons.plus, size: 20, color: c.ink3),
                 ),
                 const WjListTile(
                   leading: IconBadge(icon: LucideIcons.timer, size: 40),

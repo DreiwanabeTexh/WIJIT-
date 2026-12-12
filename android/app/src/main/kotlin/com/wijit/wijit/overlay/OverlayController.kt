@@ -76,6 +76,12 @@ class OverlayController private constructor(private val context: Context) {
         MethodChannel(engine.dartExecutor.binaryMessenger, OVERLAY_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getRequest" -> result.success(request)
+                // Spec 015: the sneaky peek hops between spots; Dart says where, native only moves.
+                "moveTo" -> {
+                    val args = call.arguments as? Map<*, *>
+                    mainHandler.post { moveWindow(args?.get("stage") as? String, args?.get("corner") as? String) }
+                    result.success(null)
+                }
                 "action" -> {
                     result.success(null)
                     // Not inside the engine's own callback: ending destroys this engine.
@@ -96,28 +102,50 @@ class OverlayController private constructor(private val context: Context) {
         val flutterView = FlutterView(context, FlutterTextureView(context))
         flutterView.attachToFlutterEngine(engine)
 
-        val d = context.resources.displayMetrics
-        val size = OverlayGeometry.windowSize(d.density, d.widthPixels)
-        val corner = if (request["corner"] == "bottomRight") Gravity.END else Gravity.START
-        val params = WindowManager.LayoutParams(
-            size.widthPx,
-            size.heightPx,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            // Never focusable (constitution V); touches outside the window go to the app underneath.
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-            PixelFormat.TRANSLUCENT,
-        ).apply {
-            // Flush to the screen corner so OJO is cropped by the real screen edges. We do not ask to draw
-            // over the system bars (no LAYOUT_IN_SCREEN / NO_LIMITS), so with the 3-button bar OJO peeks
-            // from just above it instead of hiding behind it.
-            gravity = Gravity.BOTTOM or corner
-            x = 0
-            y = 0
-        }
+        val params = layoutParams(request["stage"] as? String, request["corner"] as? String)
 
         this.engine = engine
         this.view = flutterView
         windowManager().addView(flutterView, params)
+    }
+
+    /** The window for a [stage] (spec 015); see [OverlayGeometry.layoutFor]. */
+    private fun layoutParams(stage: String?, corner: String?): WindowManager.LayoutParams {
+        val d = context.resources.displayMetrics
+        val l = OverlayGeometry.layoutFor(stage, corner, d.density, d.widthPixels)
+        // Never focusable (constitution V); touches outside the window go to the app underneath. A walk-by
+        // spans the screen, so it takes no touches at all.
+        var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+        if (!l.touchable) flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        return WindowManager.LayoutParams(
+            l.widthPx,
+            l.heightPx,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            flags,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            // Flush to the screen edge so OJO is cropped by the real screen edges. We do not ask to draw
+            // over the system bars (no LAYOUT_IN_SCREEN / NO_LIMITS), so with the 3-button bar OJO peeks
+            // from just above it instead of hiding behind it.
+            val v = when (l.v) {
+                OverlayGeometry.V.TOP -> Gravity.TOP
+                OverlayGeometry.V.CENTER -> Gravity.CENTER_VERTICAL
+                OverlayGeometry.V.BOTTOM -> Gravity.BOTTOM
+            }
+            val h = when (l.h) {
+                OverlayGeometry.H.START -> Gravity.START
+                OverlayGeometry.H.CENTER -> Gravity.CENTER_HORIZONTAL
+                OverlayGeometry.H.END -> Gravity.END
+            }
+            gravity = v or h
+            x = 0
+            y = l.yPx
+        }
+    }
+
+    private fun moveWindow(stage: String?, corner: String?) {
+        val v = view ?: return
+        runCatching { windowManager().updateViewLayout(v, layoutParams(stage, corner)) }
     }
 
     private fun detachWindow() {

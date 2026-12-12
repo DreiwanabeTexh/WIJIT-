@@ -148,4 +148,34 @@ void main() {
     expect(partOfDay(DateTime(2026, 1, 1, 18)), TimeOfDayPart.evening);
     expect(partOfDay(DateTime(2026, 1, 1, 23)), TimeOfDayPart.night);
   });
+
+  group('upNextIndex', () {
+    TodayItem item(String key, int minutes) =>
+        TodayItem(key: key, minutes: minutes, type: WjType.alarm, title: key);
+    final items = [
+      item('jog', 6 * 60),
+      item('meds', 13 * 60),
+      item('call', 19 * 60),
+    ];
+
+    test('skips what already passed today, even if not marked done', () {
+      // 13:52: the 6:00 jog is over, so the 19:00 call is up next.
+      expect(upNextIndex(items, now, (_) => false), 2);
+    });
+
+    test('skips what is done', () {
+      final early = DateTime(2026, 12, 8, 5);
+      expect(upNextIndex(items, early, (t) => t.key == 'jog'), 1);
+    });
+
+    test('something due this very minute is still up next', () {
+      final at13 = DateTime(2026, 12, 8, 13);
+      expect(upNextIndex(items, at13, (_) => false), 1);
+    });
+
+    test('nothing left today means no Up next', () {
+      final late = DateTime(2026, 12, 8, 22);
+      expect(upNextIndex(items, late, (_) => false), -1);
+    });
+  });
 }

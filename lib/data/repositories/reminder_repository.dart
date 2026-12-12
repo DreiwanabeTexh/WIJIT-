@@ -24,6 +24,10 @@ abstract class ReminderRepository {
   /// ID descending, or `null` if none exists.
   Future<ReminderInstance?> getLatestInstance(int reminderId);
 
+  /// Instances the user acted on (done) at or after [since], for OJO's
+  /// nightly recap (D47).
+  Future<List<ReminderInstance>> getActedSince(DateTime since);
+
   Future<ReminderInstance> createInstance(ReminderInstanceDraft draft);
 
   Future<void> updateInstanceStatus(

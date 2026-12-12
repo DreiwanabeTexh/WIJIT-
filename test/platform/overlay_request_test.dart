@@ -68,5 +68,49 @@ void main() {
       expect(holding, isNot(req));
       expect(holding.copyWith(retractSeconds: 9).prop, 'cup');
     });
+    test(
+      'toMap adds the chat extras (emote, reveal) only when set (spec 014)',
+      () {
+        const joke = OverlayRequest(
+          pose: 'peek',
+          text: 'Why did the phone wear glasses?',
+          actionLabel: 'Why?',
+          corner: OverlayCorner.bottomLeft,
+          emote: 'heart',
+          reveal: 'It lost its contacts!',
+          revealLabel: 'Haha',
+          revealEmote: 'laugh',
+        );
+        final map = joke.toMap();
+        expect(map['emote'], 'heart');
+        expect(map['reveal'], 'It lost its contacts!');
+        expect(map['revealLabel'], 'Haha');
+        expect(map['revealEmote'], 'laugh');
+        for (final key in ['emote', 'reveal', 'revealLabel', 'revealEmote']) {
+          expect(req.toMap().containsKey(key), isFalse, reason: key);
+        }
+        expect(joke, isNot(req));
+        expect(joke.copyWith(retractSeconds: 9), isNot(joke));
+        expect(joke.copyWith(retractSeconds: 9).reveal, joke.reveal);
+        expect(joke.copyWith(retractSeconds: 9).revealEmote, 'laugh');
+      },
+    );
+    test(
+      'toMap adds the stage only when set, and copyWith keeps it (spec 015)',
+      () {
+        const walk = OverlayRequest(
+          pose: 'talk',
+          text: 'Just passing by!',
+          actionLabel: 'Hi!',
+          corner: OverlayCorner.bottomLeft,
+          stage: 'walk',
+        );
+        expect(walk.toMap()['stage'], 'walk');
+        expect(req.toMap().containsKey('stage'), isFalse);
+        expect(walk, isNot(req));
+        expect(walk.copyWith(retractSeconds: 9).stage, 'walk');
+        expect(req.copyWith(stage: 'edge').stage, 'edge');
+      },
+    );
   });
 }

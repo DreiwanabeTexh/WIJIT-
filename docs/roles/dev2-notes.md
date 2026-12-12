@@ -306,6 +306,39 @@ slider (8–12 s) really works; the bubble fits about 2 short lines.
 - **Why:** the home screen and the peek should sound like the same OJO. The grumpy lines are teasing,
   never blaming.
 
+## Experimental build: OJO chats (2026-12-09, for Dev 2 to review)
+
+### D38. Chats between reminders (spec 014, proposed by Dev 3)
+- **Proposed by Dev 3, not yet chosen by Dev 2.** Built in the experimental "WIJIT exp" build, which
+  installs next to v1.0. Dev 2 can change any rule or line; the lines are in
+  `lib/domain/ojo_chat_lines.dart` and the rules in `specs/014-ojo-companion/spec.md`.
+- **What:** now and then, when the phone is free and OJO has nothing to do, he peeks in with a
+  well-being check, a pep talk or short quote, a two-beat joke ("Why?" then the punchline), a witty
+  one-liner, a movie-night line, or a screen-time fact ("1h 20m straight on screen! Eyes ok? 👀").
+  Each kind has a pose and a small emote (heart, sparkles, star, laugh).
+- **Rules:** a chat is never stored, queued, snoozed or retried; reminders always win; none for
+  20 min after a reminder; about every 2 h (Sometimes, the default) or 45 min (Often), or Off; none
+  from 22:00 to 07:00; minimal tone means no chats; no line repeats within 20 chats.
+- **Why:** OJO felt like a timer that only talks about water. Chats make him a companion without
+  adding pressure: no guilt, nothing to dismiss twice, nothing online.
+
+### D39. Where OJO shows up (spec 015, proposed by Dev 3)
+- **Proposed by Dev 3, not yet chosen by Dev 2.** Experimental build only.
+- **What:** besides the corner, OJO can lean in from the side edge, hang upside down from the top, pop
+  up from the bottom middle, play hide-and-seek (peeks at the other corner, then the edge, then comes
+  in), or walk / run / trip across the bottom (chats only: the walk-by window lets taps through, so it
+  has no button).
+- **Rules:** setting "Peek spots": Corner only or Mix it up (default). Retries, welcome-backs and
+  night peeks always use the corner. Weights are in `specs/015-ojo-stages/spec.md` and
+  `lib/domain/ojo_stage.dart`; no two trips within 2 hours.
+
+### D40. Batch 2 of lines; pools grow to 12
+- **Chosen by Dev 2:** a second batch of lines (pop culture, OPM, Taglish jokes, new Home taps and
+  pokes). Dev 3 cleaned up spelling and the 40-character cap and placed them; the list is in
+  [`dev2-ojo-lines.md`](dev2-ojo-lines.md), "Batch 2".
+- **Rule change:** a pool may now hold **2–12 lines** (was 2–4, D36). The 40-character cap stays.
+- **Left out:** "Pax Silica ayaw, tubig din ayaw?" for Dev 2 to decide.
+
 ## Hand-offs from D33–D37 (2026-12-09)
 - **Dev 3:** replace `_reactions` and `_pokedLines` in `lib/ui/screens/sanctuary_screen.dart` with the
   "Home tap lines" in `dev2-ojo-lines.md` (D37). Keep `OjoDialogue.dayLines[water].first` as the
@@ -322,3 +355,70 @@ slider (8–12 s) really works; the bubble fits about 2 short lines.
 - **Dev 3** has been told that the screen-time number means continuous minutes (D6).
 - **Dev 3** has been told (2026-12-08) that `AppSettings.hardRemindersBypassDnd` defaults to `false`
   but is unused, while hard reminders always bypass DND (D9).
+
+## Fixes from the day-long device test (2026-12-12, for Dev 2 to review)
+Numbered after D40 on the experimental branch.
+
+### D41. A reminder with no saved hours keeps the 9 AM to 9 PM the app shows
+- **Found:** water and stretch peeked after 21:00. The seeded reminders have no saved hours, the
+  app showed 9:00 to 21:00 for them, but the brain read "no hours" as "no limit".
+- **Now:** with no hours saved, a repeating reminder (water, stretch, screen time) uses
+  `defaultActiveHours` (9:00 to 21:00), the same constant the app shows. A held one waits for
+  them too (D31). A timed reminder (bedtime) keeps no limit, so bedtime still peeks at night.
+- To get screen-time nudges at night, widen that reminder's hours in its editor.
+
+### D42. Each line once before any repeats
+- **Found:** lines felt repetitive. OJO only avoided the line it said last.
+- **Now:** each type works like a shuffled deck: every line in its pool is said once before any
+  line comes back, and the last line never opens the next round.
+
+### D43. OJO shows up away from the corner more often (spec 015, experimental build)
+- **Found:** in a day of use OJO walked by once and otherwise always peeked from the corner.
+- **Now:** reminders corner 35, edge 20, top 15, bottom 15, sneak 15. Chats that need a tap
+  corner 25, edge 25, top 15, bottom 15, sneak 20. Other chats walk 38, run 12, trip 5,
+  corner 10, edge 12, top 8, bottom 8, sneak 7. Retries, welcome-backs and night stay in
+  the corner, and "Peek spots: Corner only" still keeps him there.
+
+### D44. Wind-down: water and stretch stop an hour before bedtime (experimental build)
+- **Found:** water and stretch peeked while getting ready to sleep.
+- **Now:** the D21 pause starts 60 minutes before the bedtime reminder's time (23:00 bedtime:
+  22:00 to 06:00). Bedtime and screen time are not paused.
+
+### D45. Lying down: stretch says moves you can do in bed (spec 016, experimental build)
+- **Found:** "posture check" and neck lines while already lying down.
+- **Now:** one gravity reading per check tells upright, lying down or unknown (`postureOf`).
+  Lying down, stretch uses `lyingLines` (AI draft, 5 lines, Dev 2 to edit). Unknown changes nothing.
+
+### D46. Christmas chats and the user's first name (spec 014, experimental build)
+- **Christmas:** from Dec 16 (first Simbang Gabi) to Dec 25, about 35 % of chats come from
+  `christmasLines` (8 lines, AI draft, Dev 2 to edit). They sparkle and the button says "Merry! 🎄".
+- **Name:** with a profile name, about 20 % of other chats are `namedLines` check-ins with the
+  first name (only if it is 12 letters or fewer). The name is read from the phone's own settings
+  file and never leaves it.
+
+### D47. Nightly recap (spec 014, experimental build)
+- Once a day between 20:00 and 22:00, when OJO may chat (chats not off, tone not minimal, phone
+  free), he sums up what was done since midnight: "Today: 6 sips, 3 stretches 💛".
+- Nothing done means no recap: OJO never guilt-trips. The counts come from the stored
+  reminder instances (`getActedSince`) and are only shown, never stored again.
+- **Review fixes (2026-12-12):**
+  - The recap waits for the 20-minute quiet after a reminder.
+  - The recap keeps trying until 22:00 if nothing was done by 20:00.
+  - D44: a morning bedtime (wind-down starting 06:00 to noon, someone who sleeps by day) pauses
+    nothing. Before, a 07:00 bedtime paused water and stretch all day.
+  - D45: lying down only changes the kinds that have lying lines (stretch).
+
+### D48. Heads-up before events, meds and alarms (spec 017, experimental build)
+- Events stored a "remind before" time that nothing used. Now OJO peeks once before:
+  - an event, for its own lead (60 min by default);
+  - an all-day event or birthday, "Today: …" from 9:00 to 21:00;
+  - a med dose, 1 hour before, unless it was marked taken in the 2 hours before;
+  - an alarm, 30 minutes before.
+- It looks like a calm chat ("Got it!", talk pose, no walking), but it ignores the chat switch and
+  the minimal tone, since it is information. A busy phone delays it until the thing starts.
+- Chats keep the 20-minute quiet afterwards. Said once per occurrence, kept in memory only.
+- It cuts in while a reminder only waits on its snooze (nothing on screen): the snoozed reminder
+  is set aside and comes back with the same time left and its one retry. Found on the emulator:
+  an ignored water or screen-time nudge otherwise held the heads-up for 10 minutes or more.
+- **For Dev 2 to review:** the 1 h med and 30 min alarm leads, and whether a heads-up should also
+  show when chats are off (chosen: yes).

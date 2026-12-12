@@ -65,6 +65,12 @@ void main() {
       );
     });
 
+    test("reads the profile name for OJO's chats (D46)", () {
+      expect(nudgeSettingsFromJson({'profileName': 'Basty'}).name, 'Basty');
+      expect(nudgeSettingsFromJson({}).name, isNull);
+      expect(nudgeSettingsFromJson({'profileName': 3}).name, isNull);
+    });
+
     test('ignores malformed values instead of failing', () {
       final s = nudgeSettingsFromJson({
         'gate': 'yes',
@@ -111,4 +117,26 @@ void main() {
       expect(await FixedNudgeSettings(s).read(), s);
     },
   );
+  test('chats default to sometimes and read off/often (spec 014)', () {
+    expect(nudgeSettingsFromJson(const {}).chats, ChatFrequency.sometimes);
+    expect(nudgeSettingsFromJson({'chats': 'off'}).chats, ChatFrequency.off);
+    expect(
+      nudgeSettingsFromJson({'chats': 'often'}).chats,
+      ChatFrequency.often,
+    );
+    expect(nudgeSettingsFromJson({'chats': 7}).chats, ChatFrequency.sometimes);
+    expect(
+      nudgeSettingsFromJson({'chats': 'off'}),
+      isNot(const NudgeSettings.defaults()),
+    );
+  });
+  test('peek spots default to mix and read corner (spec 015)', () {
+    expect(nudgeSettingsFromJson(const {}).spots, SpotsMode.mix);
+    expect(nudgeSettingsFromJson({'spots': 'corner'}).spots, SpotsMode.corner);
+    expect(nudgeSettingsFromJson({'spots': true}).spots, SpotsMode.mix);
+    expect(
+      nudgeSettingsFromJson({'spots': 'corner'}),
+      isNot(const NudgeSettings.defaults()),
+    );
+  });
 }

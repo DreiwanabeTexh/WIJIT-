@@ -203,6 +203,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                                     : 'What is it for?'),
                           onChanged: (v) => d.title = v,
                         ),
+                        if (d.type == WjType.meds) DosageField(d: d),
                       ],
                       TimingFields(d: d, onChanged: () => setState(() {})),
                       if (!d.hasMessage) ...[
@@ -437,8 +438,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                     pose: d.pose,
                   );
                   app.showToast(
-                    err ??
-                        'OJO is peeking in. Switch to another app to see it.',
+                    err ?? 'OJO is peeking in now.',
                     err == null ? OjoPose.wave : OjoPose.curious,
                   );
                 },

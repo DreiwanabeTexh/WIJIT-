@@ -98,3 +98,22 @@ For `lib/ui/screens/sanctuary_screen.dart`. Each line is 40 characters or fewer.
 - Hoy! Ticklish ako! 😤
 - Hmph. Gentle pokes lang po.
 - Okay okay, gising na ako! 😾
+## Batch 2 (D40, 2026-12-09): Dev 2's new lines, cleaned up by Dev 3
+Added after the existing lines in each pool (the first line of each pool is unchanged). Only
+spelling, punctuation and the 40-character cap were touched.
+
+| Pool | New lines |
+|---|---|
+| Water, day | Even Thanos needs a water break. 💜 · Snow lands on top. Drink water. ❄️ · Tubig muna, hindi puro iced coffee! ☕ · Tubig check! Stay fresh, bes! 💦 · Sabi ng baso mo, inom ka na raw, bes. 🥛 · Pantropiko oh, drink a bit naman oh ☀️ · Tubig muna bago mag-relapse, hey! 💧 |
+| Water, welcome back | Welcome back! Isang shot ng tubig! 🥤 |
+| Stretch, day | I volunteer as stretch tribute! ✌️ · Hulk stretch! Unfold that spine! 💚 · Stand up, 'wag puro shrimp posture! 🦐 · Posture check! Hindi ka letter C. 🧍 · Tala, tala, tala! Stretch arms up! ⭐ · Gento, gento, mag-stretch! 💪 · Stretch ka muna like Dingdong Dantes 🕺 |
+| Stretch, welcome back | Nice game! Un-shrimp your back! 🦐 · Victory! Now stand and stretch! 🏆 |
+| Bedtime | Go to sleep, little mockingjay. 🐦 · Puyat is not the way, bes. 😴 · Kahit si Spider-Man natutulog, teh. 🕷️ · Matulog ka na, hindi ka si Batman. 🦇 · Hi gerl. Pikit na, seryoso pls. 🥺 · Sleep or ma-evict ka sa bahay ni Kuya! 🏠 |
+| Screen time, day | I can do this all day... ikaw, hindi! 📱 · Your eyes are begging for mercy na. 👁️ · Tama na scroll, 'di siya magcha-chat. 📵 · Time to recharge your batteries! 🔋 · Eyes up! Look at something green! 🌿 |
+| Screen time, night | Doomscrolling at this hour? Jail. 🚔 · Rest those pretty eyes muna! 👀 |
+| Chat jokes (spec 014) | Anong tanong kapag nauuhaw? → Edi what-er! 💦 · Why did the banana stretch? → To split! 🍌 · Anong hayop laging inaantok? → Edi ant-ok! 🐜 · Anong number ang hobby matulog? → Edi an-2-k! 😴 · Paano ka pinapainom ng ocean? → Edi nag-wave! 🌊 |
+| Home taps | Boop! Hello, gerl! 👋 · Ooh, may chika ka ba? 👀 · Psst! Kape na naman? Tubig! 💦 · Shh... nagtatago tayo sa bashers. 🥷 · Always here for you, bes. 💛 · Zzz... five more minutes, please. 😴 |
+| Home, 5 quick pokes | Hoy! Hindi ako stress ball! 😤 · Hmph! Gentle taps lang po, baby. · Sige, poke pa. Gising na ako! 😾 · Hala, personal space please! 🙈 · Stawp poking! Nakikiliti ako, hihi 🤭 |
+
+Left out, for Dev 2 to decide: "Pax Silica ayaw, tubig din ayaw?" (a news/politics reference that
+may not age well or read clearly to everyone).

@@ -1,6 +1,7 @@
 import '../../data/models/medication.dart';
 import '../../data/models/reminder.dart';
 import '../../data/models/schedule_event.dart';
+import '../../platform/nudge_settings.dart';
 import 'reminder_types.dart';
 import 'ui_prefs.dart';
 
@@ -44,8 +45,8 @@ List<TodayItem> buildToday({
       int? slot;
       if (r.scheduleType == ReminderScheduleType.interval &&
           r.intervalMinutes != null) {
-        final start = extra.start ?? 9 * 60;
-        final end = extra.end ?? 21 * 60;
+        final start = extra.start ?? defaultActiveHours.startMinute;
+        final end = extra.end ?? defaultActiveHours.endMinute;
         for (var t = start; t <= end; t += r.intervalMinutes!) {
           if (t >= nowMin) {
             slot = t;
@@ -119,6 +120,18 @@ List<TodayItem> buildToday({
 
   items.sort((a, b) => a.minutes.compareTo(b.minutes));
   return items;
+}
+
+/// The row marked "Up next": the first one that is not done and not over.
+/// A 6:00 alarm is not up next at 19:00 just because nobody ticked it.
+/// Returns -1 when nothing is left today.
+int upNextIndex(
+  List<TodayItem> items,
+  DateTime now,
+  bool Function(TodayItem) isDone,
+) {
+  final nowMin = now.hour * 60 + now.minute;
+  return items.indexWhere((t) => t.minutes >= nowMin && !isDone(t));
 }
 
 enum TimeOfDayPart { morning, afternoon, evening, night }

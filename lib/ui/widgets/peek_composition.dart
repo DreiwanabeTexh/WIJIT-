@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../overlay/peek_timeline.dart';
+import 'emote_burst.dart';
 import 'ojo.dart';
 import 'ojo_puppet_motion.dart';
 import 'ojo_puppet_parts.dart';
@@ -32,6 +33,8 @@ class PeekComposition extends StatelessWidget {
     this.hop,
     this.prop,
     this.face,
+    this.emote,
+    this.emoteT,
   });
 
   /// The window size in dp: OJO's visible part (about 101 x 106) plus the
@@ -53,6 +56,12 @@ class PeekComposition extends StatelessWidget {
   /// [_tailTip] dp in.
   static const _tailInset = 52.0, _tailTip = _tailInset + 8;
 
+  /// The emote's box (twice its glyph size) sits just past OJO's inner side
+  /// ([_emoteInset] from the corner's side), above his shoulder, its bottom
+  /// [_emoteBottom] above the floor: it ends under the bubble's bottom edge
+  /// ([_bubbleBottom]), so it never covers the bubble's button.
+  static const _emoteInset = 100.0, _emoteBottom = 36.0;
+
   final OjoPose pose;
   final bool left;
   final String text, actionLabel;
@@ -65,6 +74,11 @@ class PeekComposition extends StatelessWidget {
 
   /// A face over the mood's own (sad while he can't peek), if any.
   final PuppetFace? face;
+
+  /// An [EmoteBurst] name OJO pops out beside him and how far it has played
+  /// (0 to 1); nothing is drawn unless both are set.
+  final String? emote;
+  final double? emoteT;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +116,13 @@ class PeekComposition extends StatelessWidget {
                 ),
               ),
             ),
+            if (emote != null && emoteT != null)
+              Positioned(
+                bottom: _emoteBottom,
+                left: left ? _emoteInset : null,
+                right: left ? null : _emoteInset,
+                child: EmoteBurst(emote: emote!, t: emoteT!),
+              ),
             Positioned(
               bottom: _bubbleBottom,
               left: left ? _bubbleInset : null,
