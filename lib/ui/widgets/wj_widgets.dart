@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -859,7 +861,8 @@ class WjTextField extends StatelessWidget {
   }
 }
 
-/// −/+ stepper around a big time (minutes of day).
+/// −/+ stepper around a big time (minutes of day). Tap the time to pick it
+/// on a clock; hold −/+ to keep stepping.
 class TimeStepper extends StatelessWidget {
   const TimeStepper({
     super.key,
@@ -871,6 +874,15 @@ class TimeStepper extends StatelessWidget {
   final String label;
   final int value, step;
   final ValueChanged<int> onChanged;
+
+  Future<void> _pick(BuildContext context) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: value ~/ 60, minute: value % 60),
+      helpText: label.toUpperCase(),
+    );
+    if (picked != null) onChanged(picked.hour * 60 + picked.minute);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -889,24 +901,36 @@ class TimeStepper extends StatelessWidget {
             onTap: () => onChanged((value - step + 1440) % 1440),
           ),
           Expanded(
-            child: Column(
-              children: [
-                Text(
-                  label.toUpperCase(),
-                  style: WjText.overline.copyWith(color: c.ink3),
-                ),
-                FittedBox(
-                  child: Text(
-                    fmtTime(value),
-                    style: TextStyle(
-                      fontFamily: WjFonts.display,
-                      fontSize: 22,
-                      height: 28 / 22,
-                      color: c.ink,
+            child: Semantics(
+              button: true,
+              excludeSemantics: true,
+              label: '$label ${fmtTime(value)}. Change',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => _pick(context),
+                child: Column(
+                  children: [
+                    Text(
+                      label.toUpperCase(),
+                      style: WjText.overline.copyWith(color: c.ink3),
                     ),
-                  ),
+                    FittedBox(
+                      child: Text(
+                        fmtTime(value),
+                        style: TextStyle(
+                          fontFamily: WjFonts.display,
+                          fontSize: 22,
+                          height: 28 / 22,
+                          color: c.ink,
+                          decoration: TextDecoration.underline,
+                          decorationColor: c.primary.withValues(alpha: .35),
+                          decorationStyle: TextDecorationStyle.dotted,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
           _StepBtn(
@@ -920,7 +944,8 @@ class TimeStepper extends StatelessWidget {
   }
 }
 
-/// −/+ stepper around a number with a unit ("90 min").
+/// −/+ stepper around a number with a unit ("90 min"). Tap the number to
+/// type it; hold −/+ to keep counting.
 class NumberStepper extends StatelessWidget {
   const NumberStepper({
     super.key,
@@ -936,6 +961,15 @@ class NumberStepper extends StatelessWidget {
   final String unit;
   final ValueChanged<int> onChanged;
   final bool inCard;
+
+  Future<void> _type(BuildContext context) async {
+    final typed = await showDialog<int>(
+      context: context,
+      builder: (_) =>
+          _NumberDialog(value: value, unit: unit, min: min, max: max),
+    );
+    if (typed != null) onChanged(typed);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -955,30 +989,15 @@ class NumberStepper extends StatelessWidget {
             onTap: () => onChanged((value - step).clamp(min, max)),
           ),
           Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '$value',
-                    style: TextStyle(
-                      fontFamily: WjFonts.display,
-                      fontSize: inCard ? 30 : 22,
-                      color: c.ink,
-                    ),
-                  ),
-                  TextSpan(
-                    text: ' $unit',
-                    style: inCard
-                        ? WjText.label.copyWith(color: c.ink2)
-                        : TextStyle(
-                            fontFamily: WjFonts.display,
-                            fontSize: 22,
-                            color: c.ink,
-                          ),
-                  ),
-                ],
+            child: Semantics(
+              button: true,
+              excludeSemantics: true,
+              label: '$value $unit. Change',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => _type(context),
+                child: _number(c),
               ),
-              textAlign: TextAlign.center,
             ),
           ),
           _StepBtn(
@@ -991,9 +1010,100 @@ class NumberStepper extends StatelessWidget {
       ),
     );
   }
+
+  Widget _number(WjColors c) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '$value',
+            style: TextStyle(
+              fontFamily: WjFonts.display,
+              fontSize: inCard ? 30 : 22,
+              color: c.ink,
+              decoration: TextDecoration.underline,
+              decorationColor: c.primary.withValues(alpha: .35),
+              decorationStyle: TextDecorationStyle.dotted,
+            ),
+          ),
+          TextSpan(
+            text: ' $unit',
+            style: inCard
+                ? WjText.label.copyWith(color: c.ink2)
+                : TextStyle(
+                    fontFamily: WjFonts.display,
+                    fontSize: 22,
+                    color: c.ink,
+                  ),
+          ),
+        ],
+      ),
+      textAlign: TextAlign.center,
+    ),
+  );
 }
 
-class _StepBtn extends StatelessWidget {
+/// Type a number for [NumberStepper]; returns it kept inside [min]..[max].
+class _NumberDialog extends StatefulWidget {
+  const _NumberDialog({
+    required this.value,
+    required this.unit,
+    required this.min,
+    required this.max,
+  });
+  final int value, min, max;
+  final String unit;
+
+  @override
+  State<_NumberDialog> createState() => _NumberDialogState();
+}
+
+class _NumberDialogState extends State<_NumberDialog> {
+  late final _text = TextEditingController(text: '${widget.value}')
+    ..selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: '${widget.value}'.length,
+    );
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    final typed = int.tryParse(_text.text.trim());
+    Navigator.pop(context, typed?.clamp(widget.min, widget.max));
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('How many ${widget.unit}?'),
+    content: TextField(
+      controller: _text,
+      autofocus: true,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.done,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      decoration: InputDecoration(
+        suffixText: widget.unit,
+        helperText: 'From ${widget.min} to ${widget.max}',
+      ),
+      onSubmitted: (_) => _done(),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      TextButton(onPressed: _done, child: const Text('Set')),
+    ],
+  );
+}
+
+/// −/+ button: a tap moves one step, holding keeps stepping until let go.
+class _StepBtn extends StatefulWidget {
   const _StepBtn({
     required this.icon,
     required this.label,
@@ -1006,21 +1116,53 @@ class _StepBtn extends StatelessWidget {
   final bool filled;
 
   @override
+  State<_StepBtn> createState() => _StepBtnState();
+}
+
+class _StepBtnState extends State<_StepBtn> {
+  Timer? _repeat;
+
+  void _start() {
+    widget.onTap();
+    // widget.onTap, not a captured copy: each step rebuilds with the new value.
+    _repeat = Timer.periodic(
+      const Duration(milliseconds: 90),
+      (_) => widget.onTap(),
+    );
+  }
+
+  void _stop() {
+    _repeat?.cancel();
+    _repeat = null;
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.wj;
     return Semantics(
       button: true,
-      label: label,
-      child: Material(
-        color: filled ? c.surface2 : Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
+      label: widget.label,
+      child: GestureDetector(
+        onLongPressStart: (_) => _start(),
+        onLongPressEnd: (_) => _stop(),
+        onLongPressCancel: _stop,
+        child: Material(
+          color: widget.filled ? c.surface2 : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Icon(icon, size: 20, color: c.primary),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: widget.onTap,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Icon(widget.icon, size: 20, color: c.primary),
+            ),
           ),
         ),
       ),
