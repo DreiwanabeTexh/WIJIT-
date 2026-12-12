@@ -20,7 +20,10 @@ class OjoChat {
   String get pose => switch (kind) {
     ChatKind.wellbeing || ChatKind.motivation || ChatKind.season => 'happy',
     ChatKind.joke => 'peek',
-    ChatKind.oneLiner || ChatKind.movie || ChatKind.screenStat => 'talk',
+    ChatKind.oneLiner ||
+    ChatKind.movie ||
+    ChatKind.screenStat ||
+    ChatKind.headsUp => 'talk',
   };
 
   String? get prop => kind == ChatKind.screenStat ? 'phone' : null;
@@ -30,7 +33,7 @@ class OjoChat {
     ChatKind.motivation || ChatKind.season => 'sparkles',
     ChatKind.oneLiner => 'laugh',
     ChatKind.movie => 'star',
-    ChatKind.joke || ChatKind.screenStat => null,
+    ChatKind.joke || ChatKind.screenStat || ChatKind.headsUp => null,
   };
 
   String get button => switch (kind) {
@@ -41,6 +44,7 @@ class OjoChat {
     ChatKind.movie => 'Nice!',
     ChatKind.screenStat => 'Okay!',
     ChatKind.season => 'Merry! 🎄',
+    ChatKind.headsUp => 'Got it!',
   };
 
   @override

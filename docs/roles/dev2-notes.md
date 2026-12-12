@@ -407,3 +407,15 @@ Numbered after D40 on the experimental branch.
   - D44: a morning bedtime (wind-down starting 06:00 to noon, someone who sleeps by day) pauses
     nothing. Before, a 07:00 bedtime paused water and stretch all day.
   - D45: lying down only changes the kinds that have lying lines (stretch).
+
+### D48. Heads-up before events, meds and alarms (spec 017, experimental build)
+- Events stored a "remind before" time that nothing used. Now OJO peeks once before:
+  - an event, for its own lead (60 min by default);
+  - an all-day event or birthday, "Today: …" from 9:00 to 21:00;
+  - a med dose, 1 hour before, unless it was marked taken in the 2 hours before;
+  - an alarm, 30 minutes before.
+- It looks like a calm chat ("Got it!", talk pose, no walking), but it ignores the chat switch and
+  the minimal tone, since it is information. A busy phone delays it until the thing starts.
+- Chats keep the 20-minute quiet afterwards. Said once per occurrence, kept in memory only.
+- **For Dev 2 to review:** the 1 h med and 30 min alarm leads, and whether a heads-up should also
+  show when chats are off (chosen: yes).

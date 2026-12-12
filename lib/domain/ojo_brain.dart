@@ -13,6 +13,7 @@ import '../platform/nudge_settings.dart';
 import '../platform/overlay_request.dart';
 import 'clock.dart';
 import 'deferred_queue_rules.dart';
+import 'heads_up.dart';
 import 'ojo_chat.dart';
 import 'ojo_dialogue.dart';
 import 'ojo_state_machine.dart';
@@ -34,6 +35,7 @@ class OjoBrain {
     required this._clock,
     Random? random,
     this._userSettings = const FixedNudgeSettings(NudgeSettings.defaults()),
+    this._headsUps = const NoHeadsUps(),
   }) : _random = random ?? Random();
 
   final ContextGate _gate;
@@ -43,6 +45,12 @@ class OjoBrain {
   final SettingsRepository _settings;
   final Clock _clock;
   final NudgeSettingsSource _userSettings;
+
+  /// Events, doses and alarms coming up soon (D48).
+  final HeadsUpSource _headsUps;
+
+  /// The heads-ups already given, by key: each is said once (in memory only).
+  final _saidHeadsUps = <String>{};
 
   /// One injected source of chance for lines, chats and gaps (constitution II).
   final Random _random;
@@ -138,6 +146,7 @@ class OjoBrain {
       await _resurface();
     }
     await _scheduleDue(reason, snapshot.screenOnSince);
+    await _offerHeadsUp(reason);
     await _offerChat(reason, snapshot);
   }
 
@@ -179,6 +188,33 @@ class OjoBrain {
     _nextChatAt = now.add(_chatGap());
     if (chat == null) return; // night: try again a gap later
     await _showChat(chat);
+  }
+
+  /// D48: a heads-up before an event, dose or alarm, once, when the phone and
+  /// OJO are free. Unlike a chat it ignores the chat switch and the tone, and
+  /// a busy phone only delays it until the thing starts. Afterwards chats keep
+  /// the same 20-minute quiet as after a reminder.
+  Future<void> _offerHeadsUp(SuppressionReason? reason) async {
+    if (reason != null ||
+        _machine.state != OjoState.idle ||
+        _machine.current != null ||
+        _line.isNotEmpty) {
+      return;
+    }
+    final now = _clock.now();
+    for (final headsUp in await _headsUps.openAt(now)) {
+      if (!_saidHeadsUps.add(headsUp.key)) continue;
+      _keepChatsQuiet(now);
+      await _showChat(headsUpChat(headsUp, now));
+      return;
+    }
+  }
+
+  /// No chat for 20 minutes after [now] (AC2).
+  void _keepChatsQuiet(DateTime now) {
+    final quiet = now.add(const Duration(minutes: 20));
+    _quietUntil = quiet;
+    if (quiet.isAfter(_nextChatAt)) _nextChatAt = quiet;
   }
 
   /// D47: once a day, from 20:00 up to the 22:00 quiet hours.
@@ -423,9 +459,7 @@ class OjoBrain {
           }
           if (nudge.chat == null) {
             // AC2: after a real reminder bubble, no chat for 20 minutes.
-            final quiet = _clock.now().add(const Duration(minutes: 20));
-            _quietUntil = quiet;
-            if (quiet.isAfter(_nextChatAt)) _nextChatAt = quiet;
+            _keepChatsQuiet(_clock.now());
           }
           await _setStatus(nudge, ReminderInstanceStatus.shown);
           await _perform(_machine.overlayShown());

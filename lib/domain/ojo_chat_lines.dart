@@ -15,6 +15,9 @@ enum ChatKind {
   movie,
   screenStat,
   season,
+
+  /// A heads-up before an event, dose or alarm (D48); never picked at random.
+  headsUp,
 }
 
 /// One chat line. A [punchline] makes it a two-beat joke: the bubble asks,

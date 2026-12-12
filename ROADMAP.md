@@ -57,6 +57,8 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
   - in-bed stretches when the gravity reading says you are lying down (D45).
 - [~] Christmas chats Dec 16–25, the first name in chats (D46), the nightly recap (D47), and
   Settings > Fill with sample data for demos. Checked on the emulator (build 2032).
+- [~] Spec 017 OJO's heads-up: OJO peeks before events (their own lead), birthdays ("Today"),
+  med doses (1 h) and alarms (30 min) (D48).
 
 ## Spec index
 | ID | Name | Depends on | Owner | Status |
@@ -77,4 +79,5 @@ Agents: the first unchecked item in the **current milestone** is "what's next". 
 | 014 | OJO companion chats (experimental) | 003, 004, 005 | Dev 3 (lines: Dev 2 to review) | in progress |
 | 015 | OJO stages: spots, sneak, walk-bys (experimental) | 014, 005 | Dev 3 (as Dev 1 too) | in progress |
 | 016 | OJO reads the room: wind-down, lying down (experimental) | 015, 004 | Dev 3 (as Dev 1 too) | in progress |
+| 017 | OJO's heads-up before events, meds and alarms (experimental) | 008, 014 | Dev 3 | in progress |
 | — | brain inputs: "screen on since" fact (D6) + read-only nudge settings (`lib/platform/nudge_settings.dart`) | 004, 007 | Dev 1 | done |

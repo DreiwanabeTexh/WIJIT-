@@ -5,6 +5,7 @@ import 'package:wijit/data/models/deferred_nudge.dart';
 import 'package:wijit/data/models/reminder.dart';
 import 'package:wijit/data/wijit_data.dart';
 import 'package:wijit/domain/clock.dart';
+import 'package:wijit/domain/heads_up.dart';
 import 'package:wijit/domain/ojo_brain.dart';
 import 'package:wijit/domain/ojo_chat.dart';
 import 'package:wijit/domain/ojo_chat_lines.dart';
@@ -1090,6 +1091,138 @@ void main() {
       expect(bubble.prop, 'phone');
     });
   });
+
+  group('heads-ups before events, meds and alarms (D48)', () {
+    late TestHeadsUps source;
+
+    /// A fresh brain that knows about [source]'s heads-ups.
+    Future<void> restart({
+      ChatFrequency chats = ChatFrequency.off,
+      NudgeTone tone = NudgeTone.cheerful,
+    }) async {
+      await brain.dispose();
+      settings.value = userSettings(chats: chats, tone: tone);
+      brain = OjoBrain(
+        gate: gate,
+        reminders: data.reminders,
+        queue: data.deferredQueue,
+        quietApps: data.quietApps,
+        settings: data.settings,
+        clock: clock,
+        random: Random(1),
+        userSettings: settings,
+        headsUps: source,
+      );
+      await brain.start();
+    }
+
+    setUp(() {
+      source = TestHeadsUps()
+        ..items = [
+          HeadsUp(
+            key: 'event:1:19',
+            kind: HeadsUpKind.event,
+            title: 'Group call',
+            at: at(19),
+            from: at(18),
+            until: at(19),
+          ),
+        ];
+    });
+
+    Iterable<String> headsUps() =>
+        gate.shownRequests.map((r) => r.text).where((t) => t.contains('📅'));
+
+    Future<void> tickAt(DateTime t) async {
+      clock.advance(t.difference(clock.now()));
+      await brain.tick();
+    }
+
+    test('OJO says it once while the heads-up is open', () async {
+      await restart();
+      await tickAt(at(17, 59));
+      expect(headsUps(), isEmpty);
+      await tickAt(at(18, 30));
+      expect(headsUps(), ['Group call in 30 min 📅']);
+      expect(gate.shownRequests.last.actionLabel, 'Got it!');
+      await overlay(OverlayEvent.actionTapped);
+      await tickAt(at(18, 31));
+      await tickAt(at(18, 45));
+      expect(headsUps(), hasLength(1));
+    });
+
+    test('chats off or a minimal tone still get heads-ups', () async {
+      await restart(chats: ChatFrequency.off, tone: NudgeTone.minimal);
+      await tickAt(at(18, 30));
+      expect(headsUps(), hasLength(1));
+    });
+
+    test(
+      'busy (gaming): OJO waits and says it once the phone is free',
+      () async {
+        await restart();
+        gate.phone = gaming;
+        await tickAt(at(18, 10));
+        expect(headsUps(), isEmpty);
+        gate.phone = free;
+        await tickAt(at(18, 20));
+        expect(headsUps(), ['Group call in 40 min 📅']);
+      },
+    );
+
+    test('never while another bubble is up', () async {
+      await restart();
+      await tickAt(at(17, 30));
+      await addSoft(ReminderKind.water, interval: 60); // due 18:30
+      await tickAt(at(18, 30)); // water and the heads-up both: water first
+      expect(gate.shownRequests, hasLength(1));
+      expect(headsUps(), isEmpty);
+      await overlay(OverlayEvent.actionTapped);
+      await tickAt(at(18, 31));
+      expect(headsUps(), hasLength(1));
+    });
+
+    test('closed before the phone was free: it is dropped', () async {
+      await restart();
+      gate.phone = gaming;
+      await tickAt(at(18, 30));
+      gate.phone = free;
+      await tickAt(at(19));
+      expect(headsUps(), isEmpty);
+    });
+
+    test(
+      'a heads-up keeps chats away for 20 minutes, like a reminder',
+      () async {
+        await restart(chats: ChatFrequency.often);
+        await tickAt(at(18, 30));
+        await overlay(OverlayEvent.actionTapped);
+        final shown = gate.shownRequests.length;
+        for (var m = 31; m < 50; m++) {
+          await tickAt(at(18, m));
+          if (gate.shownRequests.length > shown) {
+            await overlay(OverlayEvent.retracted);
+          }
+        }
+        expect(gate.shownRequests.length, shown);
+      },
+    );
+
+    test('the brain without a source has no heads-ups', () async {
+      await tickAt(at(18, 30));
+      expect(headsUps(), isEmpty);
+    });
+  });
+}
+
+/// Heads-ups the test sets; open ones are returned like the real feed does.
+class TestHeadsUps implements HeadsUpSource {
+  List<HeadsUp> items = [];
+  @override
+  Future<List<HeadsUp>> openAt(DateTime now) async => [
+    for (final h in items)
+      if (h.isOpenAt(now)) h,
+  ];
 }
 
 /// A Random that always says 0.

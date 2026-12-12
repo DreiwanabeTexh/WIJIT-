@@ -192,7 +192,8 @@ class OjoDialogue {
       return bubble.copyWith(
         stage: _stages.pick(
           chat: true,
-          needsTap: chat.punchline != null,
+          // A heads-up stays put like a joke: no walking by (D48).
+          needsTap: chat.punchline != null || chat.kind == ChatKind.headsUp,
           mode: spots,
           now: now,
         ),
