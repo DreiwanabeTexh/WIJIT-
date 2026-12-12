@@ -27,6 +27,7 @@ class EditDraft {
     Set<int>? days,
     DateTime? date,
     this.dosage = '',
+    this.headsUpMinutes = 60,
   }) : message = message ?? type.info.presets.first,
        pose = pose ?? type.info.pose,
        days = days ?? {},
@@ -44,6 +45,9 @@ class EditDraft {
   Set<int> days;
   DateTime date;
   String dosage;
+
+  /// Events: how long before it OJO gives a heads-up (0 = off).
+  int headsUpMinutes;
 
   /// The user picked "Custom" for the interval. Null = not chosen yet, so it
   /// follows whether the value matches a preset chip.
@@ -152,6 +156,7 @@ class EditDraft {
     enabled: e.enabled,
     time: e.eventDate.hour * 60 + e.eventDate.minute,
     date: e.eventDate,
+    headsUpMinutes: e.remindBeforeMinutes,
   );
 }
 
@@ -239,7 +244,7 @@ Future<String?> saveDraft(AppController app, EditDraft d) async {
         if (d.isNew) {
           await m.meds.addMedication(
             name: title,
-            dosage: d.dosage,
+            dosage: d.dosage.trim(),
             scheduleMinutesOfDay: [d.time],
             repeatDays: d.days,
           );
@@ -250,6 +255,7 @@ Future<String?> saveDraft(AppController app, EditDraft d) async {
           await m.meds.editMedication(
             old.copyWith(
               name: title,
+              dosage: d.dosage.trim(),
               scheduleMinutesOfDay: times,
               repeatDays: d.days,
               enabled: d.enabled,
@@ -275,6 +281,7 @@ Future<String?> saveDraft(AppController app, EditDraft d) async {
             isBirthday: birthday,
             isAllDay: birthday,
             recurYearly: birthday,
+            remindBeforeMinutes: d.headsUpMinutes,
           );
         } else {
           final old = m.events.events.firstWhere((x) => x.id == d.id);
@@ -282,6 +289,7 @@ Future<String?> saveDraft(AppController app, EditDraft d) async {
             old.copyWith(
               title: title,
               eventDate: at,
+              remindBeforeMinutes: d.headsUpMinutes,
               enabled: d.enabled,
               updatedAt: now,
             ),

@@ -203,6 +203,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                                     : 'What is it for?'),
                           onChanged: (v) => d.title = v,
                         ),
+                        if (d.type == WjType.meds) DosageField(d: d),
                       ],
                       TimingFields(d: d, onChanged: () => setState(() {})),
                       if (!d.hasMessage) ...[
