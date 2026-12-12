@@ -36,8 +36,10 @@ android {
         if (project.hasProperty("wijitExp")) {
             applicationIdSuffix = ".exp"
             manifestPlaceholders["appLabel"] = "WIJIT exp"
+            manifestPlaceholders["demoTrigger"] = "true" // adb-fired bubbles for the video
         } else {
             manifestPlaceholders["appLabel"] = "WIJIT"
+            manifestPlaceholders["demoTrigger"] = "false"
         }
         testInstrumentationRunner = "pl.leancode.patrol.PatrolJUnitRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"

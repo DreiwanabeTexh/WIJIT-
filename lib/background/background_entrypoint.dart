@@ -6,18 +6,21 @@
 // queue) runs here while background mode is on, checking every 30 s. The
 // `nudgeIn` demo bubble below is a development aid only (tool/background_debug.dart).
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../app_data.dart';
 import 'brain_runner.dart';
+import 'demo_trigger.dart';
 import '../platform/context_gate.dart';
 import '../platform/method_channel_context_gate.dart';
 import '../platform/overlay_request.dart';
 
 /// Private channel between the service and this headless engine.
-/// Native -> Dart: `nudgeIn` (seconds, debug only). Dart -> native: `ready`.
+/// Native -> Dart: `nudgeIn` (seconds, debug only) and `demo` (video demos,
+/// experimental build only: see [DemoTrigger]). Dart -> native: `ready`.
 const _backgroundChannel = MethodChannel('com.wijit/background');
 
 /// Kept for the life of the service so its alarm listener stays attached.
@@ -31,10 +34,17 @@ void backgroundMain() {
   WidgetsFlutterBinding.ensureInitialized();
   final gate = MethodChannelContextGate();
   final nudger = DemoNudger(gate);
+  final demo = DemoTrigger(Random());
 
   _backgroundChannel.setMethodCallHandler((call) async {
     if (call.method == 'nudgeIn' && call.arguments is int) {
       nudger.nudgeIn(Duration(seconds: call.arguments as int));
+    } else if (call.method == 'demo' && call.arguments is Map) {
+      final args = {
+        for (final e in (call.arguments as Map).entries)
+          '${e.key}': '${e.value}',
+      };
+      debugPrint(await demo.fire(gate, args, DateTime.now()));
     }
     return null;
   });
