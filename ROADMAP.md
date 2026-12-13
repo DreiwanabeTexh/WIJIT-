@@ -1,12 +1,12 @@
 # ROADMAP
 
-Agents: the first unchecked item in the **current milestone** is "what's next". Tick items when their Definition of Done (see AGENTS.md) is met. Owners are Dev 1/2/3 and Assets 1/2; see `docs/roles/`.
+The first unchecked item in the **current milestone** is "what's next". Tick items when their Definition of Done (see CONTRIBUTING.md) is met. Owners are Dev 1/2/3 and Assets 1/2; see `docs/roles/`.
 
 **Status legend:** `[ ]` todo · `[~]` in progress · `[x]` done
 
 ## Milestone 0: Foundations
 - [x] Project scaffolding: `flutter create` ✓, drift ✓, patrol ✓ (Gradle runner + `patrol_test/app_smoke_test.dart` and `overlay_test.dart`; emulator run verified 2026-11-21, see docs/SETUP.md), Kotlin channel stub, local check script (`tool/check.ps1` / `tool/check.sh`), CI on every PR
-- [x] Spec Kit initialised (Claude + Codex) and agent skills installed
+- [x] Spec Kit initialised
 - [x] Constitution confirmed by lead (v1.0)
 - [x] ADR-0001 overlay mechanism decided (hybrid; see `docs/adr/0001-overlay-mechanism.md`)
 - [x] Role split + owners assigned (3 devs + 2 assets; see `docs/roles/`)

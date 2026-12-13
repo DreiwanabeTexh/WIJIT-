@@ -1,7 +1,7 @@
 # HANDOFF: taking over from Dev 1 (2026-12-08)
 
 For **Dev 3**, who takes over Dev 1's work (native bridge, overlay, background service, integration,
-reviews, release). Read this first, then `AGENTS.md`, `docs/roles/dev1-native-overlay.md` and
+reviews, release). Read this first, then `CONTRIBUTING.md`, `docs/roles/dev1-native-overlay.md` and
 `docs/RELEASE.md`. Where the team stands is always in `ROADMAP.md` and `docs/PROGRESS.md`
 (regenerate with `dart run tool/progress.dart`).
 
@@ -93,7 +93,7 @@ repo-wide they reformat other people's files, and `dart fix` adds `test_api` to 
 
 ## 6. Rules that still apply
 
-From `AGENTS.md` and the constitution: no network, analytics or runtime AI; never store or send
+From `CONTRIBUTING.md` and the constitution: no network, analytics or runtime AI; never store or send
 foreground-app data; permissions only after an explanation screen; the overlay never takes focus and
 leaves within 12 s; no Flutter imports in `lib/domain/`; the native side reports facts only; keep the
 graded widget hierarchies (`MyApp → MaterialApp → MyHomePage → Scaffold`, the speech bubble

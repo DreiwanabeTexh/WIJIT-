@@ -59,7 +59,7 @@ A `soft` nudge is suppressed if any of: `isGameLikely`, `isFullscreenLandscapeVi
 No internet permission in the release APK, no network or analytics libraries, backups off, foreground-app data only in memory. Permissions are requested progressively after a plain explanation.
 
 ## UI hierarchy (course requirement)
-See AGENTS.md "Required UI structure".
+See CONTRIBUTING.md "Required UI structure".
 
 ## Overlay mechanism
 Decided: hybrid, a native overlay window hosting a short-lived second FlutterEngine. See `docs/adr/0001-overlay-mechanism.md`.

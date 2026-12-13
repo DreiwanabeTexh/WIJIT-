@@ -28,7 +28,7 @@ There is no limit on AI use in this role. The split is: **Dev 2 owns the ideas a
 - The AI may brainstorm, propose alternatives, draft specs, write tests and code, and review. When a choice shapes OJO's behaviour (a rule, a dialogue style, an edge case), the AI should present options and let Dev 2 choose, then record the choice.
 - Test first as for every role: the failing test, then the minimum code, then refactor.
 - Keep a short **decision log** in `docs/roles/dev2-notes.md`: after each checkpoint, a few lines on the idea or decision, the options considered, and why this one. Dev 2 reviews everything the AI wrote and must be able to explain every file at the final defense.
-- Read `AGENTS.md` and `docs/ARCHITECTURE.md` (FSM and Suppression policy sections) first.
+- Read `CONTRIBUTING.md` and `docs/ARCHITECTURE.md` (FSM and Suppression policy sections) first.
 - The app has no runtime AI or LLM. OJO's "brain" is deterministic rules.
 
 ## First step (do this before coding each spec)

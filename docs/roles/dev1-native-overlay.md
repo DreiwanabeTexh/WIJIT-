@@ -21,7 +21,7 @@ ADR-0001 (spike), **004** `context_gate`, **005** overlay engine, **009** permis
 `ContextGate`, `ContextSnapshot`, `OverlayRequest` (pose, text, action label, corner). Draft in `docs/ARCHITECTURE.md`. Freeze them early: Dev 2 builds against `FakeContextGate`.
 
 ## AI instructions
-- Read `AGENTS.md` and `docs/ARCHITECTURE.md` first.
+- Read `CONTRIBUTING.md` and `docs/ARCHITECTURE.md` first.
 - Native code **only reports facts**. All decisions stay in Dart.
 - The overlay must never be focusable and must never stay up longer than 12 s.
 - Never request permissions up front. Show an explanation screen first.

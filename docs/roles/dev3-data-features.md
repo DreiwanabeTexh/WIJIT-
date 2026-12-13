@@ -21,7 +21,7 @@ Dev 3 builds the local database and the logic behind notes, alarm, timer, meds a
 Repository interfaces (`ReminderRepository`, `DeferredQueueRepository`, and one per data type) and one view-model per screen, each with a fake. Dev 2 uses the repository interfaces. Assets 1 and Assets 2 use the view-models.
 
 ## AI instructions
-- Read `AGENTS.md` and `docs/ARCHITECTURE.md` (Data model section) first.
+- Read `CONTRIBUTING.md` and `docs/ARCHITECTURE.md` (Data model section) first.
 - Data is 100% local. No network calls, no analytics, no cloud sync.
 - Use drift with an in-memory database in tests. After changing tables run `dart run build_runner build --delete-conflicting-outputs`.
 - Publish fakes **before** the real implementation, and keep the interface identical when swapping them.

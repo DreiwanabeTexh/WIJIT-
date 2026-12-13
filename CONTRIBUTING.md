@@ -1,15 +1,14 @@
-# AGENTS.md: WIJIT
+# Contributing to WIJIT
 
-Single source of truth for every coding agent (Codex CLI, Claude Code, others). `CLAUDE.md` just imports this file.
+Rules, commands, folder map and Definition of Done for everyone on the team.
 
-## First thing every AI agent must do: ask who the user is
-Before reading further, answering questions or touching any file, **ask the user which role they are: Dev 1, Dev 2, Dev 3, Assets 1 or Assets 2.** Do not guess and do not continue until they answer. Then read that role's file in `docs/roles/` and follow its checkpoints and "AI instructions". Stay inside that role's folders. Roles are identified by number only, never by personal names; do not ask for or write real names into the repo.
+## First: know your role
+Every change belongs to one role: **Dev 1, Dev 2, Dev 3, Assets 1 or Assets 2.** Read that role's file in `docs/roles/` and follow its checkpoints. Stay inside that role's folders. Roles are identified by number only, never by personal names; do not ask for or write real names into the repo.
 
 ## What this is
 WIJIT is an Android reminder companion. A mascot (**OJO**) peeks in through a translucent corner overlay with short, non-intrusive nudges, and stays quiet while the user is gaming, on a call, in fullscreen video or in DND. Full requirements: `docs/PRD.md`. Architecture: `docs/ARCHITECTURE.md`. What to do next: `ROADMAP.md`.
 
 ## Where to look, in order
-0. New to the repo, or handing it to your own AI? Start with `docs/AI_ONBOARDING.md`.
 0.4. `docs/SETUP.md`: machine setup and verification.
 0.5. `docs/roles/README.md` and your role file: your checkpoints and what you own.
 1. `ROADMAP.md`: the current milestone and the next unchecked spec. **"What's next?" is answered from here.**
@@ -49,7 +48,7 @@ specs/  docs/  .specify/
 2. **Plan + tasks** → each task names the failing test that proves it.
 3. **TDD**: write the test, run it, **watch it fail for the right reason**, write the minimum code, run it green, refactor. One task per commit.
 4. Branch per spec: `feat/NNN-short-name`. Never commit to `main` directly.
-5. **Cross-review**: the agent that did *not* write the code reviews the diff and runs the full suite.
+5. **Cross-review**: the teammate who did *not* write the code reviews the diff and runs the full suite.
 6. Tick `ROADMAP.md`. Add an ADR if you made a design decision.
 
 ## Definition of Done

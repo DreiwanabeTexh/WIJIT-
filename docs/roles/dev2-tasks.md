@@ -67,7 +67,7 @@ The settings screens already save these, and `lib/platform/nudge_settings.dart` 
 
 **Prompt to paste:**
 ```
-I am Dev 2, task A (use the user's settings). Read AGENTS.md, docs/roles/dev2-tasks.md ("START HERE",
+I am Dev 2, task A (use the user's settings). Read CONTRIBUTING.md, docs/roles/dev2-tasks.md ("START HERE",
 task A), docs/roles/dev2-notes.md and lib/platform/nudge_settings.dart. From a fresh main, create
 branch feat/006-user-settings. First ask me the three "decide first" questions one at a time with
 2-3 options each and record my answers in docs/roles/dev2-notes.md as the next D numbers. Then,
@@ -114,7 +114,7 @@ How to test it by hand: in the app, go to **Add reminder → Doomscroll check �
 
 **Prompt to paste:**
 ```
-I am Dev 2, task B (screen-time nudge). Read AGENTS.md, docs/roles/dev2-tasks.md ("START HERE",
+I am Dev 2, task B (screen-time nudge). Read CONTRIBUTING.md, docs/roles/dev2-tasks.md ("START HERE",
 task B), docs/roles/dev2-notes.md (D6, D7, D13) and lib/platform/context_snapshot.dart
 (screenOnSince). From a fresh main, create branch feat/002-screen-time. First ask me the "decide
 first" question with 2-3 options and record it in dev2-notes.md. Then, tests first, make
@@ -134,7 +134,7 @@ Start after task B is merged. Follow **"Checkpoint 7"** at the end of this file.
 
 *The sections below are the original guide for checkpoints 2–7, kept for reference. Checkpoints 2–6 are done.*
 
-Written by Dev 1 on 2026-12-08, after checkpoint 1 was merged (PR #38). **For Dev 2's AI agent:** read `AGENTS.md`, `docs/roles/dev2-brain-scheduler.md`, `docs/roles/dev2-next-steps.md`, `docs/roles/dev2-notes.md` and `docs/roles/dev2-state-diagram.md` first. This file turns the remaining checkpoints into concrete tasks. It does not replace those files.
+Written by Dev 1 on 2026-12-08, after checkpoint 1 was merged (PR #38). **For Dev 2:** read `CONTRIBUTING.md`, `docs/roles/dev2-brain-scheduler.md`, `docs/roles/dev2-next-steps.md`, `docs/roles/dev2-notes.md` and `docs/roles/dev2-state-diagram.md` first. This file turns the remaining checkpoints into concrete tasks. It does not replace those files.
 
 **Order:** checkpoints **2, 3 and 4 don't depend on each other**, so they can be done in any order. If you're already on 4, finish it, then do 2 and 3. Checkpoint 5 needs 2. Checkpoint 6 needs 2 to 5, and 7 comes last. Finish and merge one checkpoint before starting the next, so each pull request stays small.
 
@@ -215,7 +215,7 @@ Written by Dev 1 on 2026-12-08, after checkpoint 1 was merged (PR #38). **For De
 
 **Prompt to paste:**
 ```
-I am Dev 2, checkpoint 2 (suppression policy). Read AGENTS.md, docs/roles/dev2-tasks.md
+I am Dev 2, checkpoint 2 (suppression policy). Read CONTRIBUTING.md, docs/roles/dev2-tasks.md
 (checkpoint 2), docs/roles/dev2-notes.md (D3, D4, D9) and docs/roles/dev2-state-diagram.md.
 Branch feat/003-suppression-policy. Build a pure Dart function in lib/domain/suppression_policy.dart
 that takes ContextSnapshot, ReminderPriority, a Set<String> of quiet package names and NudgeSettings
@@ -275,7 +275,7 @@ Pure reducers are easy to test without any fakes, and Dev 1 wires the effects to
 
 **Prompt to paste:**
 ```
-I am Dev 2, checkpoint 3 (OJO state machine). Read AGENTS.md, docs/roles/dev2-tasks.md (checkpoint 3),
+I am Dev 2, checkpoint 3 (OJO state machine). Read CONTRIBUTING.md, docs/roles/dev2-tasks.md (checkpoint 3),
 docs/roles/dev2-state-diagram.md and docs/roles/dev2-notes.md (D13, D14, D16). Branch feat/003-ojo-fsm.
 Implement the diagram as a pure reducer in lib/domain/ojo_fsm.dart: (state, input) -> (new state,
 list of effects such as showBubble, enqueue, setRetryAt, markActed). First ask me what happens when a
@@ -321,7 +321,7 @@ No Flutter imports. Run tool\check.ps1, tick checkpoint 3, and stop for my revie
 
 **Prompt to paste:**
 ```
-I am Dev 2, checkpoint 4 (dialogue and pose selection). Read AGENTS.md, docs/roles/dev2-tasks.md
+I am Dev 2, checkpoint 4 (dialogue and pose selection). Read CONTRIBUTING.md, docs/roles/dev2-tasks.md
 (checkpoint 4), docs/roles/dev2-notes.md (D1, D2, D5, D13, D15) and the pose table in
 docs/roles/dev2-state-diagram.md. Branch feat/003-dialogue. Before coding, ask me the four questions
 in checkpoint 4 one at a time with 2-3 options each, and record my answers in dev2-notes.md. Then
@@ -368,7 +368,7 @@ Run tool\check.ps1, tick checkpoint 4, and stop for my review.
 
 **Prompt to paste:**
 ```
-I am Dev 2, checkpoint 5 (spec 002, soft reminder scheduler). Read AGENTS.md,
+I am Dev 2, checkpoint 5 (spec 002, soft reminder scheduler). Read CONTRIBUTING.md,
 docs/roles/dev2-tasks.md (checkpoint 5), docs/roles/dev2-next-steps.md (what already exists) and
 docs/roles/dev2-notes.md (D6, D9). First run:
 /speckit-specify Spec 002: soft reminder scheduler deciding when a soft nudge (water, stretch,
@@ -411,7 +411,7 @@ and stop for my review.
 
 **Prompt to paste:**
 ```
-I am Dev 2, checkpoint 6 (spec 006, deferred queue). Read AGENTS.md, docs/roles/dev2-tasks.md
+I am Dev 2, checkpoint 6 (spec 006, deferred queue). Read CONTRIBUTING.md, docs/roles/dev2-tasks.md
 (checkpoint 6) and docs/roles/dev2-notes.md (D7, D8, D10, D11, D12, D16). First run:
 /speckit-specify Spec 006: deferred queue. Soft nudges suppressed during game, fullscreen video,
 call, DND or a Quiet App are queued with a per-kind expiry and resurface one at a time (the winner)
@@ -465,7 +465,7 @@ Test it end to end with `FakeContextGate`, `WijitData.inMemory()`, `FixedNudgeSe
 
 **Prompt to paste:**
 ```
-I am Dev 2, checkpoint 7 (Milestone 2 exit). Read AGENTS.md and docs/roles/dev2-tasks.md
+I am Dev 2, checkpoint 7 (Milestone 2 exit). Read CONTRIBUTING.md and docs/roles/dev2-tasks.md
 (checkpoint 7). OjoBrain is wired in by Dev 1 and runs only while "Keep OJO running" is on. Write a Patrol test in patrol_test/ that proves zero
 soft nudges while a game is in front and that the held nudge shows after the game ends, using the
 existing patrol setup. Write a short manual test checklist in specs/006-deferred-queue/verification.md.

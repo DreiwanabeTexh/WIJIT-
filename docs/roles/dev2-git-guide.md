@@ -1,6 +1,6 @@
 # Dev 2: how to commit, push and open a pull request
 
-**For Dev 2's AI agent.** Follow this exactly, every time. It matches how Dev 1 and Dev 3 work (PRs #1–#33), so the history stays uniform and nothing breaks for anyone else. If something here conflicts with what you would normally do, this file wins. If something goes wrong, stop and tell Dev 2. Never "fix" it with a force push or by deleting things.
+**For Dev 2.** Follow this exactly, every time. It matches how Dev 1 and Dev 3 work (PRs #1–#33), so the history stays uniform and nothing breaks for anyone else. If something here conflicts with what you would normally do, this file wins. If something goes wrong, stop and tell Dev 2. Never "fix" it with a force push or by deleting things.
 
 ## The rules
 

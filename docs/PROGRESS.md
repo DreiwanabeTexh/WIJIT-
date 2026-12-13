@@ -1,6 +1,6 @@
 # Project progress
 
-Generated 2026-12-09 by `dart run tool/progress.dart` from the checkpoint ticks in `docs/roles/*.md` and from `ROADMAP.md` **on the current branch** (normally `main`). Work that is not merged yet is listed under "Unmerged branches". Do not edit by hand.
+Generated 2026-12-13 by `dart run tool/progress.dart` from the checkpoint ticks in `docs/roles/*.md` and from `ROADMAP.md` **on the current branch** (normally `main`). Work that is not merged yet is listed under "Unmerged branches". Do not edit by hand.
 
 **All roles: 28 of 30 checkpoints done** ███████████████████░
 
@@ -19,7 +19,7 @@ Generated 2026-12-09 by `dart run tool/progress.dart` from the checkpoint ticks 
 ### Milestone 0: Foundations: 5/5
 
 - ✅ Project scaffolding: `flutter create` ✓, drift ✓, patrol ✓ (Gradle runner + `pa…
-- ✅ Spec Kit initialised (Claude + Codex) and agent skills installed
+- ✅ Spec Kit initialised
 - ✅ Constitution confirmed by lead (v1.0)
 - ✅ ADR-0001 overlay mechanism decided (hybrid; see `docs/adr/0001-overlay-mechanis…
 - ✅ Role split + owners assigned (3 devs + 2 assets; see `docs/roles/`)
@@ -45,17 +45,17 @@ Generated 2026-12-09 by `dart run tool/progress.dart` from the checkpoint ticks 
 - ✅ 009 progressive permission onboarding (`SYSTEM_ALERT_WINDOW`, `PACKAGE_USAGE_ST…
 - ✅ Quick-reminder bar (`Container → Row → Columns → (Icon, Container → Text)`) (#3…
 
-### Milestone 4: Closed Campus Beta (PDF Phase 3): 1/3
+### Milestone 4: Closed Campus Beta (PDF Phase 3): 2/3
 
 - ✅ Release APK build: signed arm64 beta APK, audited in `docs/PRIVACY_AUDIT.md` an…
-- ⬜ Feedback form: pop-up timing, interaction rate, non-intrusiveness
-- ⬜ Fixes from beta
+- ⬜ ~~Feedback form: pop-up timing, interaction rate, non-intrusiveness~~ *Skipped …
+- ✅ Fixes from beta → done as the defense polish instead (#59, #60, #61, #62): Draw…
 
-### Milestone 5: Final Defense (PDF Phase 4): 0/3
+### Milestone 5: Final Defense (PDF Phase 4): 1/3
 
-- ⬜ Demo script + rehearsed flow
-- ⬜ Slides tying to class schemas, SDG 3, privacy
-- ⬜ Freeze, final APK
+- ⬜ Demo script + rehearsed flow *(Assets 1 + Assets 2)*
+- ⬜ Slides tying to class schemas, SDG 3, privacy *(Assets 1 + Assets 2)*
+- ✅ Freeze, final APK — tagged `v1.0` at #64 (signed arm64 + armv7 release APKs, wj…
 
 ## Specs
 
@@ -74,16 +74,11 @@ Generated 2026-12-09 by `dart run tool/progress.dart` from the checkpoint ticks 
 | 011 | background service (OJO keeps watch with the app closed) | Dev 1 | ✅ done |
 | 012 | alarms ring with the app closed + background mode after reboot | Dev 1 | ✅ done |
 | 013 | installed apps list for Quiet Apps (native method + contract) | Dev 1 (screen: Assets 1, storage: Dev 3, rule: Dev 2) | ✅ done |
+| 014 | OJO companion chats (experimental) | Dev 3 (lines: Dev 2 to review) | 🟡 in progress |
+| 015 | OJO stages: spots, sneak, walk-bys (experimental) | Dev 3 (as Dev 1 too) | 🟡 in progress |
+| 016 | OJO reads the room: wind-down, lying down (experimental) | Dev 3 (as Dev 1 too) | 🟡 in progress |
+| 017 | OJO's heads-up before events, meds and alarms (experimental) | Dev 3 | 🟡 in progress |
 
 ## Unmerged branches
 
-Work pushed to GitHub that is not in `main` yet (waiting for a pull request or a merge):
-
-- `origin/docs/dev2-next-tasks`: 1 commit, last on 2026-12-08
-- `origin/docs/handoff-dev3`: 1 commit, last on 2026-12-08
-- `origin/docs/suppression-verified`: 1 commit, last on 2026-12-08
-- `origin/feat/002-screen-time`: 6 commits, last on 2026-12-08
-- `origin/feat/006-user-line`: 2 commits, last on 2026-12-08
-- `origin/feat/006-user-settings`: 6 commits, last on 2026-12-08
-- `origin/feat/006-wire-user-settings`: 1 commit, last on 2026-12-08
-- `origin/fix/001-settings-cleanup`: 1 commit, last on 2026-12-09
+No unmerged branches: everything pushed to GitHub is in `main`.

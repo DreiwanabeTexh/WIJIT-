@@ -122,7 +122,7 @@ test/ui/
 └── events/events_view_model_test.dart
 ```
 
-**Structure Decision**: Strictly obeys Dev 3's folder ownership in `AGENTS.md` and `docs/roles/dev3-data-features.md` (`lib/data/`, `test/data/`, and `*_view_model.dart` under `lib/ui/` with matching tests under `test/ui/`). Never touches `android/`, `lib/platform/`, `lib/domain/`, or Assets 1 screen widgets.
+**Structure Decision**: Strictly obeys Dev 3's folder ownership in `CONTRIBUTING.md` and `docs/roles/dev3-data-features.md` (`lib/data/`, `test/data/`, and `*_view_model.dart` under `lib/ui/` with matching tests under `test/ui/`). Never touches `android/`, `lib/platform/`, `lib/domain/`, or Assets 1 screen widgets.
 
 ## Complexity Tracking
 

@@ -12,7 +12,7 @@ A small Dart contract (`ContextGate`, `ContextSnapshot`, `OverlayRequest`) that 
 
 **Language/Version**: Dart 3.12 / Flutter 3.44; Kotlin (Android)
 
-**Primary Dependencies**: none new in the app. Kotlin side uses Android framework APIs only. One test-only dependency added for Kotlin unit tests: `junit:junit:4.13.2` (needed so `./gradlew test` can check the game-detection logic; AGENTS.md requires native unit tests to run there).
+**Primary Dependencies**: none new in the app. Kotlin side uses Android framework APIs only. One test-only dependency added for Kotlin unit tests: `junit:junit:4.13.2` (needed so `./gradlew test` can check the game-detection logic; CONTRIBUTING.md requires native unit tests to run there).
 
 **Storage**: N/A (foreground-app data is in memory only, constitution IV)
 
@@ -81,7 +81,7 @@ android/app/src/test/kotlin/com/wijit/wijit/contextgate/GameDetectorTest.kt
 tool/context_gate_probe.dart           # dev-only: `flutter run -t` screen that prints snapshots
 ```
 
-**Structure Decision**: follows the AGENTS.md folder map (`lib/platform/` for the Dart interface and channel client, thin Kotlin under `android/`). The probe lives in `tool/`, outside `lib/`, so it never ships.
+**Structure Decision**: follows the CONTRIBUTING.md folder map (`lib/platform/` for the Dart interface and channel client, thin Kotlin under `android/`). The probe lives in `tool/`, outside `lib/`, so it never ships.
 
 ## Complexity Tracking
 

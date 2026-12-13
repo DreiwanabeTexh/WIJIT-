@@ -22,7 +22,7 @@ Keep these recognisable in code:
 (The speech bubble `Container -> Row -> (Text, Button)` is built by Assets 2.)
 
 ## AI instructions
-- Read `AGENTS.md` first. Follow the MVVM rule: widgets read from a view-model and never touch the database.
+- Read `CONTRIBUTING.md` first. Follow the MVVM rule: widgets read from a view-model and never touch the database.
 - Build against Dev 3's fake view-models. Do not create your own data classes for the same thing.
 - Use placeholder images under the final file names until Assets 2 delivers art.
 - Request permissions only from the explanation screens, never up front.

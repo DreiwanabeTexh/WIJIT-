@@ -1,6 +1,6 @@
 # Dev 3: next steps (after all 6 checkpoints)
 
-Written by Dev 1 on 2026-12-07 from what is on `main` (`d19cc57`, after PR #31). **For Dev 3's AI agent:** read `AGENTS.md`, then `docs/roles/dev3-data-features.md`, then this file. Work on the tasks below in order, one branch and one pull request per task.
+Written by Dev 1 on 2026-12-07 from what is on `main` (`d19cc57`, after PR #31). **For Dev 3:** read `CONTRIBUTING.md`, then `docs/roles/dev3-data-features.md`, then this file. Work on the tasks below in order, one branch and one pull request per task.
 
 ## Where things stand (do not redo)
 
@@ -105,7 +105,7 @@ If you think one of these is stuck, tell Dev 1 instead of building it.
 ## Prompt to paste into your AI
 
 ```
-I am Dev 3. Read AGENTS.md, docs/roles/dev3-data-features.md and docs/roles/dev3-next-steps.md.
+I am Dev 3. Read CONTRIBUTING.md, docs/roles/dev3-data-features.md and docs/roles/dev3-next-steps.md.
 Do the first task in dev3-next-steps.md that is not done yet. Use a new branch
 (feat/dev3-<short-name>), write the failing test first, stay inside my folders, and run
 tool\check.ps1 before opening the pull request. When the task's "Done when" is met, add

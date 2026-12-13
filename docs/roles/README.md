@@ -20,7 +20,7 @@ The team is **3 developers + 2 assets members**. Each role has its own file with
 4. Start your AI agent in the repo. **It will first ask which role you are; answer with Dev 1, Dev 2, Dev 3, Assets 1 or Assets 2.** Then paste this prompt (change the role file name):
 
 ```
-Read AGENTS.md and docs/roles/<my-role-file>.md. I am that role. Work on the first
+Read CONTRIBUTING.md and docs/roles/<my-role-file>.md. I am that role. Work on the first
 unchecked checkpoint in my role file. Follow the "AI instructions" section of my role
 file exactly. When a checkpoint's "Done when" is met, tick it in my role file and in
 ROADMAP.md, then stop and tell me what to review.
@@ -49,11 +49,11 @@ Rule: when a real part is ready, it replaces the fake **without changing the int
 After a contract is frozen, changing it needs a note in the spec and a heads-up to everyone who uses it.
 
 ## Freedom within your role
-You decide how to build your own part, as long as it completes the app, matches the project proposal (`docs/PRD.md`, `docs/ARCHITECTURE.md`, `AGENTS.md`) and stays inside your role and folders. Changing a written rule needs a short ADR and the lead's approval. Touching another role's folders needs that person's agreement.
+You decide how to build your own part, as long as it completes the app, matches the project proposal (`docs/PRD.md`, `docs/ARCHITECTURE.md`, `CONTRIBUTING.md`) and stays inside your role and folders. Changing a written rule needs a short ADR and the lead's approval. Touching another role's folders needs that person's agreement.
 
 ## Shared rules
 - One branch per spec. Write the test first and watch it fail.
 - Review pairs: **Dev 1 ↔ Dev 2**, **Dev 3 reviews Assets 1 and Assets 2**, **Assets 1 ↔ Assets 2** read each other's UI pull requests. Dev 1 takes a final look at anything near the overlay.
 - Shared files (`pubspec.yaml`, `lib/main.dart`, `AndroidManifest.xml`, `ROADMAP.md`): small separate commits, rebase before pushing. Only Dev 1 edits `AndroidManifest.xml`. Assets 2 owns the `assets:` entries in `pubspec.yaml`.
 - Tick `ROADMAP.md` and your role file when a checkpoint is done.
-- Full rules and Definition of Done: `AGENTS.md`.
+- Full rules and Definition of Done: `CONTRIBUTING.md`.

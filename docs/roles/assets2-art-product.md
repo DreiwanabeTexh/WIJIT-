@@ -22,7 +22,7 @@ Speech bubble: `Container -> Row -> (Text, Button)`. Keep it recognisable in cod
 Poses go in `assets/ojo/` as `ojo_<pose>.png`, for example `ojo_idle.png`, `ojo_peek.png`, `ojo_talk.png`. The final pose list comes from Dev 2's state diagram. Create **placeholder files with the final names first**, so developers can reference them now and you replace the files later without code changes.
 
 ## AI instructions
-- Read `AGENTS.md` first.
+- Read `CONTRIBUTING.md` first.
 - The speech bubble takes **only data**: text, a button label and a callback. It must not depend on the database, the overlay, or the FSM.
 - It must fit inside the overlay: small, translucent, and readable over any app.
 - The beta form must collect only: pop-up timing, interaction rate and non-intrusiveness. No analytics SDKs and no network calls in the app itself (use an external form link if needed).

@@ -7,7 +7,7 @@ Use this on every pull request. Pairs: Dev 1 ↔ Dev 2, Dev 3 reviews Assets 1 a
 - [ ] Every acceptance scenario in `spec.md` is covered by a test or by a recorded device check in `verification.md`.
 - [ ] Anything not verified is listed honestly (not hidden).
 
-## 2. Project rules (`AGENTS.md`, constitution)
+## 2. Project rules (`CONTRIBUTING.md`, constitution)
 - [ ] Test-first: tests exist and would fail without the code.
 - [ ] `lib/domain/` has no Flutter or platform imports; time comes from `Clock`.
 - [ ] Kotlin only reports facts; no decisions or business rules in native code.
